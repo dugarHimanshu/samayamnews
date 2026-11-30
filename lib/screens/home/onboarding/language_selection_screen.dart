@@ -64,10 +64,12 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
         _state ??= _loc.states.isNotEmpty ? _loc.states.first : null;
       });
     } catch (_) {
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _loading = false;
         _error = 'Could not load districts. Check your internet and try again.';
       });
+      }
     }
   }
 

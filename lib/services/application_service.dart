@@ -78,7 +78,7 @@ class ApplicationService {
       if (password != null && !AuthService.instance.isLoggedIn) 'password': password,
       if (address != null && address.isNotEmpty) 'address': address,
       'districtId': districtId,
-      if (mandalId != null) 'mandalId': mandalId,
+      'mandalId': ?mandalId,
     });
     return ContributorApplication.fromApi(Map<String, dynamic>.from(res as Map));
   }
@@ -102,7 +102,7 @@ class ApplicationService {
   }
 
   Future<void> approve(String id, {String? role}) =>
-      _api.post('/admin/applications/$id/review', {'decision': 'approve', if (role != null) 'role': role});
+      _api.post('/admin/applications/$id/review', {'decision': 'approve', 'role': ?role});
 
   Future<void> reject(String id, String reason) =>
       _api.post('/admin/applications/$id/review', {'decision': 'reject', 'reason': reason});

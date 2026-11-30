@@ -8,7 +8,7 @@ import '../../services/app_strings.dart';
 /// system inset. Screens add this as bottom padding so nothing is hidden behind the bar.
 const double kNewsBottomBarSpace = 82;
 
-/// Tabs, in the order the client asked for: Home · News · Headlines · Reels · Area/Location.
+/// Tabs, in order: Home · Category · Reels · Location.
 class NewsBottomNavigation extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onItemSelected;
@@ -59,22 +59,12 @@ class NewsBottomNavigation extends StatelessWidget {
                     ),
                     Expanded(
                       child: _NavigationItem(
-                        icon: Icons.newspaper_outlined,
-                        selectedIcon: Icons.newspaper_rounded,
-                        label: AppStrings.t('news', language),
-                        color: const Color(0xFF1E88E5),
-                        selected: currentIndex == 1,
-                        onTap: () => onItemSelected(1),
-                      ),
-                    ),
-                    Expanded(
-                      child: _NavigationItem(
                         icon: Icons.view_module_outlined,
                         selectedIcon: Icons.view_module_rounded,
-                        label: AppStrings.t('headlines', language),
+                        label: AppStrings.t('category', language),
                         color: const Color(0xFFFB8C00),
-                        selected: currentIndex == 2,
-                        onTap: () => onItemSelected(2),
+                        selected: currentIndex == 1,
+                        onTap: () => onItemSelected(1),
                       ),
                     ),
                     Expanded(
@@ -83,8 +73,8 @@ class NewsBottomNavigation extends StatelessWidget {
                         selectedIcon: Icons.play_circle_fill_rounded,
                         label: AppStrings.t('reels', language),
                         color: const Color(0xFF8E24AA),
-                        selected: currentIndex == 3,
-                        onTap: () => onItemSelected(3),
+                        selected: currentIndex == 2,
+                        onTap: () => onItemSelected(2),
                       ),
                     ),
                     Expanded(
@@ -93,8 +83,8 @@ class NewsBottomNavigation extends StatelessWidget {
                         selectedIcon: Icons.location_on_rounded,
                         label: AppStrings.t('location', language),
                         color: const Color(0xFF43A047),
-                        selected: currentIndex == 4,
-                        onTap: () => onItemSelected(4),
+                        selected: currentIndex == 3,
+                        onTap: () => onItemSelected(3),
                       ),
                     ),
                   ],

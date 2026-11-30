@@ -119,7 +119,7 @@ class _StoryTimelinesOverviewScreenState extends State<StoryTimelinesOverviewScr
               Expanded(
                 child: ListView.separated(
                   itemCount: _allPublishedNews.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (_, i) {
                     final article = _allPublishedNews[i];
                     final hasTimeline = _timelineService.hasLinkedStories(article.id);

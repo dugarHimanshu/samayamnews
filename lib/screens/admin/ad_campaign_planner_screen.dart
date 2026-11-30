@@ -526,7 +526,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
   int? _targetStateId;
   int? _targetDistrictId;
   DateTime _startDate = DateTime.now();
-  int _customDays = 7;
+  final int _customDays = 7;
 
   // 4 Slides
   late final List<TextEditingController> _headlineControllers;

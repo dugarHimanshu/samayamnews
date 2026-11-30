@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/location_data.dart';
 import '../../services/location_repository.dart';
+import '../../widgets/common/full_story_word_limit.dart';
 import '../../models/news_submission.dart';
 import '../../services/editor_service.dart';
 import '../../models/news_article.dart';
@@ -343,10 +344,12 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
   }
 
   void _markDirty() {
-    if (!_dirty || _previewed) setState(() {
+    if (!_dirty || _previewed) {
+      setState(() {
       _dirty = true;
       _previewed = false;
     });
+    }
   }
 
   // ============================================================
@@ -928,7 +931,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
 
                 const SizedBox(height: 12),
 
-                _field('Full Story Content', _contentController, maxLines: 10),
+                FullStoryContentField(controller: _contentController),
 
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1207,10 +1210,12 @@ class _RelatedStoryPickerState extends State<_RelatedStoryPicker> {
   Future<void> _latest() async {
     try {
       final r = await NewsRepository.instance.page(limit: 30);
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _items = r.items;
         _loading = false;
       });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -1220,10 +1225,12 @@ class _RelatedStoryPickerState extends State<_RelatedStoryPicker> {
     if (q.trim().length < 2) return _latest();
     setState(() => _loading = true);
     final r = await NewsRepository.instance.search(q);
-    if (mounted) setState(() {
+    if (mounted) {
+      setState(() {
       _items = r;
       _loading = false;
     });
+    }
   }
 
   @override

@@ -79,10 +79,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
     _cursor = null;
     try {
       final res = await NewsRepository.instance.page(videoOnly: true, cursor: c, limit: 10);
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _items.addAll(res.items);
         _cursor = res.nextCursor;
       });
+      }
     } catch (_) {
       _cursor = c;
     }

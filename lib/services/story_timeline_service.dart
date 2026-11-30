@@ -156,7 +156,7 @@ class StoryTimelineService extends ChangeNotifier {
       } else if (isLatest) {
         phase = 'Latest Development';
       } else {
-        phase = 'Follow-up #${i}';
+        phase = 'Follow-up #$i';
       }
 
       items.add(

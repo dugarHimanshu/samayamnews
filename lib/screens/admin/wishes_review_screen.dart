@@ -33,10 +33,12 @@ class _WishesReviewScreenState extends State<WishesReviewScreen> {
     setState(() => _loading = true);
     try {
       final w = await _svc.wishQueue(status: _status);
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _items = w;
         _loading = false;
       });
+      }
     } catch (e) {
       if (mounted) setState(() => _loading = false);
       _snack(e is ApiException ? e.message : 'Could not load wishes.');

@@ -100,11 +100,11 @@ class CommunityService {
   }) async =>
       Wish.fromApi(Map<String, dynamic>.from(await _api.post('/wishes', {
         'kind': kind,
-        if (photoMediaId != null) 'photoMediaId': photoMediaId,
+        'photoMediaId': ?photoMediaId,
         'recipientName': recipientName,
         'message': message,
         'fromNames': fromNames,
-        if (districtId != null) 'districtId': districtId,
+        'districtId': ?districtId,
       }) as Map));
 
   Future<List<Wish>> wishQueue({String status = 'pending'}) async {

@@ -560,7 +560,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: candidates.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (ctx, i) {
                 final art = candidates[i];
                 final isSelected = _selectedArticleIds.contains(art.id);

@@ -140,7 +140,7 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
                                         children: [
                                           Text(_name(u), style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
                                           Text(
-                                            [freelancer ? 'Freelancer' : 'Reporter', if (district != null) district, (u['email'] ?? '').toString()].where((x) => x.isNotEmpty).join(' • '),
+                                            [freelancer ? 'Freelancer' : 'Reporter', ?district, (u['email'] ?? '').toString()].where((x) => x.isNotEmpty).join(' • '),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.inter(fontSize: 11.5, color: Colors.black54),

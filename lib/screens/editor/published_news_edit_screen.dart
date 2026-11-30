@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/location_data.dart';
 import '../../services/location_repository.dart';
+import '../../widgets/common/full_story_word_limit.dart';
 import '../../models/news_article.dart';
 import '../../services/editor_service.dart';
 import '../../services/story_timeline_service.dart';
@@ -419,7 +420,7 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _field('Full Story Content', _contentController, maxLines: 10),
+              FullStoryContentField(controller: _contentController),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

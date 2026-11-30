@@ -56,10 +56,12 @@ class _LatestNewsScreenState extends State<LatestNewsScreen> with AutomaticKeepA
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _loading = false;
         _error = 'Could not load news. Pull down to retry.';
       });
+      }
     }
   }
 

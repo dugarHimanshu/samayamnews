@@ -48,10 +48,12 @@ class _WishesScreenState extends State<WishesScreen> {
   Future<void> _load() async {
     try {
       final w = await CommunityService.instance.wishes(kind: widget.kind);
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _items = w;
         _loading = false;
       });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }

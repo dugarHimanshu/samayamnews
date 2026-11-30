@@ -95,7 +95,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
   /// Body text; the follow-up anchor word is highlighted and opens the earlier story.
   Widget _bodyText(String text) {
-    final style = GoogleFonts.inter(fontSize: 15.5, height: 1.8, fontWeight: FontWeight.w400, color: Colors.black87);
+    final style = GoogleFonts.inter(fontSize: 16.5, height: 1.8, fontWeight: FontWeight.w400, color: Colors.black87);
     final anchor = _article.relatedAnchor?.trim() ?? '';
     final relatedId = _article.relatedArticleId;
     final at = anchor.isEmpty ? -1 : text.indexOf(anchor);

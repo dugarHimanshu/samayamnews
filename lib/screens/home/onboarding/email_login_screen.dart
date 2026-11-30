@@ -188,6 +188,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
           }
         }
 
+        if (!mounted) return;
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const LanguageSelectionScreen()),

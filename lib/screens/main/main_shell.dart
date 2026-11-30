@@ -11,7 +11,6 @@ import '../../services/session_prefs.dart';
 import '../home/news_home_screen.dart';
 import '../category/category_screen.dart';
 import '../search/search_screen.dart';
-import '../news/latest_news_screen.dart';
 import '../reels/reels_screen.dart';
 import '../home/onboarding/welcome_screen.dart';
 import '../location/location_screen.dart';
@@ -20,6 +19,7 @@ import '../contributor/contributor_gate.dart'; // decides form vs. registration
 import '../contributor/reporter_registration_screen.dart';
 import '../magazine/magazine_list_screen.dart';
 import '../settings/settings_screen.dart';
+import '../about/about_us_screen.dart';
 import '../../services/app_theme_state.dart';
 import '../../utils/display_formatters.dart';
 
@@ -203,12 +203,6 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
               RepaintBoundary(
-                child: LatestNewsScreen(
-                  key: ValueKey('news_$_currentLanguage'),
-                  selectedLanguage: _currentLanguage,
-                ),
-              ),
-              RepaintBoundary(
                 child: CategoryScreen(
                   key: ValueKey('category_$_currentLanguage'),
                   selectedLanguage: _currentLanguage,
@@ -220,7 +214,7 @@ class _MainShellState extends State<MainShell> {
                 key: ValueKey('reels_$_currentLanguage'),
                 selectedLanguage: _currentLanguage,
                 active: _currentIndex,
-                tabIndex: 3,
+                tabIndex: 2,
               ),
               RepaintBoundary(
                 child: LocationScreen(
@@ -485,9 +479,10 @@ class _MenuSheet extends StatelessWidget {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             Container(
               width: 38,
               height: 4,
@@ -645,7 +640,23 @@ class _MenuSheet extends StatelessWidget {
                 );
               },
             ),
+
+            // 8) About Us (About Us, Terms, Privacy, Contact, Office Address, Copyright)
+            _MenuItem(
+              icon: Icons.info_outline_rounded,
+              title: AppStrings.t('about_us', selectedLanguage),
+              onTap: () {
+                final nav = Navigator.of(context);
+                Navigator.pop(context);
+                nav.push(
+                  MaterialPageRoute(
+                    builder: (_) => AboutUsScreen(selectedLanguage: selectedLanguage),
+                  ),
+                );
+              },
+            ),
           ],
+        ),
         ),
       ),
     );
@@ -952,9 +963,10 @@ class _ProfileSheetState extends State<_ProfileSheet> {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             // Drag handle
             Container(
               width: 38,
@@ -1107,6 +1119,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

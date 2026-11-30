@@ -213,10 +213,12 @@ class _CommentsSheetState extends State<CommentsSheet> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _loading = false;
         _error = 'Could not load comments.';
       });
+      }
     }
   }
 

@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -34,6 +38,7 @@ class _LocationScreenState extends State<LocationScreen> {
   bool _isLoading = true;
 
   late final MapController _mapController;
+  final Set<String> _readMapNewsIds = {};
 
   final NewsRepository _repo = NewsRepository.instance;
 
@@ -113,7 +118,7 @@ class _LocationScreenState extends State<LocationScreen> {
   void _recenterMap() {
     if (_position == null) return;
 
-    _mapController.move(LatLng(_position!.latitude, _position!.longitude), 15);
+    _mapController.move(LatLng(_position!.latitude, _position!.longitude), 17.5);
   }
 
   // ============================================================
@@ -685,6 +690,8 @@ class _LocationScreenState extends State<LocationScreen> {
     final position = _position!;
 
     final currentLatLng = LatLng(position.latitude, position.longitude);
+    final double radiusMeters = position.accuracy.clamp(250, 500).toDouble();
+    final nearbyNews = _nearbyMapNews(currentLatLng, radiusMeters);
 
     return FlutterMap(
       mapController: _mapController,
@@ -707,11 +714,11 @@ class _LocationScreenState extends State<LocationScreen> {
           circles: [
             CircleMarker(
               point: currentLatLng,
-              radius: position.accuracy.clamp(25, 80),
+              radius: radiusMeters,
               useRadiusInMeter: true,
-              color: Colors.blue.withValues(alpha: 0.10),
-              borderColor: Colors.blue.withValues(alpha: 0.25),
-              borderStrokeWidth: 1,
+              color: Colors.blue.withValues(alpha: 0.12),
+              borderColor: Colors.blue.withValues(alpha: 0.35),
+              borderStrokeWidth: 1.5,
             ),
           ],
         ),
@@ -749,10 +756,383 @@ class _LocationScreenState extends State<LocationScreen> {
                 ],
               ),
             ),
+            for (final item in nearbyNews)
+              Marker(
+                point: item.point,
+                width: 92,
+                height: 100,
+                alignment: Alignment.topCenter,
+                child: Builder(
+                  builder: (context) {
+                    final readKey = item.article.id.isNotEmpty ? item.article.id : item.article.title;
+                    final isRead = _readMapNewsIds.contains(readKey);
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() => _readMapNewsIds.add(readKey));
+                        _showMapNewsPopup(item.article);
+                      },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 92,
+                            height: 92,
+                            child: Container(
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.96),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.blue.withValues(alpha: 0.35),
+                                  width: 1,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.14),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    flex: 5,
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        if ((item.article.thumbUrl.isNotEmpty
+                                                ? item.article.thumbUrl
+                                                : item.article.imageUrl)
+                                            .isNotEmpty)
+                                          CachedNetworkImage(
+                                            imageUrl: item.article.thumbUrl.isNotEmpty
+                                                ? item.article.thumbUrl
+                                                : item.article.imageUrl,
+                                            fit: BoxFit.cover,
+                                            errorWidget: (_, _, _) => Container(
+                                              color: const Color(0xFFE3F2FD),
+                                              child: const Icon(
+                                                Icons.article_outlined,
+                                                size: 18,
+                                                color: Color(0xFF1565C0),
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          Container(
+                                            color: const Color(0xFFE3F2FD),
+                                            child: const Icon(
+                                              Icons.article_outlined,
+                                              size: 18,
+                                              color: Color(0xFF1565C0),
+                                            ),
+                                          ),
+                                        Positioned(
+                                          top: 5,
+                                          left: 5,
+                                          child: Container(
+                                            width: 9,
+                                            height: 9,
+                                            decoration: BoxDecoration(
+                                              color: isRead
+                                                  ? const Color(0xFF2E7D32)
+                                                  : const Color(0xFFE53935),
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: Colors.white,
+                                                width: 1.4,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Expanded(
+                                    flex: 4,
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+                                      child: Text(
+                                        item.article.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 8.8,
+                                          height: 1.18,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFF1A1A1A),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Transform.translate(
+                            offset: const Offset(0, -1),
+                            child: CustomPaint(
+                              size: const Size(14, 8),
+                              painter: _MapPopupPointerPainter(
+                                fillColor: Colors.white.withValues(alpha: 0.96),
+                                borderColor: Colors.blue.withValues(alpha: 0.35),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ],
     );
+  }
+
+  void _showMapNewsPopup(NewsArticle article) {
+    final img = article.imageUrl.isNotEmpty ? article.imageUrl : article.thumbUrl;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340, maxHeight: 340),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (img.isNotEmpty)
+                  SizedBox(
+                    height: 132,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CachedNetworkImage(
+                          imageUrl: img,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) => Container(
+                            color: const Color(0xFFE3F2FD),
+                            child: const Icon(
+                              Icons.article_outlined,
+                              size: 30,
+                              color: Color(0xFF1565C0),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 10,
+                          left: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              article.category.isNotEmpty ? article.category : 'Local',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Material(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => Navigator.pop(ctx),
+                              child: const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(Icons.close_rounded, size: 18, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (img.isEmpty)
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE3F2FD),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  article.category.isNotEmpty ? article.category : 'Local',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF1565C0),
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 20),
+                                onPressed: () => Navigator.pop(ctx),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ],
+                          ),
+                        Text(
+                          article.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1.22,
+                            color: const Color(0xFF1A1A1A),
+                          ),
+                        ),
+                        if (article.description.trim().isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Expanded(
+                            child: Text(
+                              article.description,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                height: 1.4,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ),
+                        ] else
+                          const Spacer(),
+                        const SizedBox(height: 6),
+                        Text(
+                          [article.location, article.publishedAt].where((s) => s.isNotEmpty).join(' • '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(fontSize: 11, color: Colors.black54),
+                        ),
+                        if (!article.id.startsWith('test-map-')) ...[
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                _openArticle(article);
+                              },
+                              child: const Text('View Story'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<({NewsArticle article, LatLng point})> _nearbyMapNews(
+    LatLng center,
+    double radiusMeters,
+  ) {
+    const distanceCalc = Distance();
+    final sourceArticles = _localArticles.isNotEmpty
+        ? _localArticles
+        : <NewsArticle>[
+            NewsArticle(
+              id: 'test-map-1',
+              title: 'Traffic cleared near main junction after morning rush',
+              description: 'Commuters reported smooth traffic flow following signal timing adjustments by local authorities.',
+              category: 'Local',
+              author: 'Samayam Desk',
+              source: 'Samayam News',
+              publishedAt: 'Just now',
+              imageUrl: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
+              location: '${widget.selectedDistrict}, ${widget.selectedState}',
+              content: '',
+              districtName: widget.selectedDistrict,
+              stateName: widget.selectedState,
+            ),
+            NewsArticle(
+              id: 'test-map-2',
+              title: 'Community health camp opens today for local residents',
+              description: 'Free general check-ups and eye screening are available until 5 PM at the ward community hall.',
+              category: 'Health',
+              author: 'Samayam Desk',
+              source: 'Samayam News',
+              publishedAt: '15m ago',
+              imageUrl: 'https://images.unsplash.com/photo-1517976487507-5b3b4b45a49c?auto=format&fit=crop&w=600&q=80',
+              location: '${widget.selectedDistrict}, ${widget.selectedState}',
+              content: '',
+              districtName: widget.selectedDistrict,
+              stateName: widget.selectedState,
+            ),
+            NewsArticle(
+              id: 'test-map-3',
+              title: 'Evening weather update: light breeze expected across area',
+              description: 'Temperatures are forecast to remain pleasant through the evening with clear skies.',
+              category: 'Weather',
+              author: 'Samayam Desk',
+              source: 'Samayam News',
+              publishedAt: '1h ago',
+              imageUrl: 'https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=600&q=80',
+              location: '${widget.selectedDistrict}, ${widget.selectedState}',
+              content: '',
+              districtName: widget.selectedDistrict,
+              stateName: widget.selectedState,
+            ),
+          ];
+
+    final results = <({NewsArticle article, LatLng point})>[];
+    final withoutCoords = <NewsArticle>[];
+
+    for (final article in sourceArticles) {
+      if (article.latitude != null && article.longitude != null) {
+        final pt = LatLng(article.latitude!, article.longitude!);
+        if (distanceCalc.as(LengthUnit.Meter, center, pt) <= radiusMeters) {
+          results.add((article: article, point: pt));
+        }
+      } else {
+        withoutCoords.add(article);
+      }
+    }
+
+    // Place local/test articles that only have area names strictly inside the blue radius.
+    final remainingSlots = (5 - results.length).clamp(0, 5);
+    for (var i = 0; i < withoutCoords.length && i < remainingSlots; i++) {
+      final article = withoutCoords[i];
+      final angle = (i * (2 * math.pi / remainingSlots)) + 0.45;
+      final dist = radiusMeters * (0.42 + (i % 2) * 0.22);
+      final pt = distanceCalc.offset(center, dist, angle * 180 / math.pi);
+      results.add((article: article, point: pt));
+    }
+
+    return results.take(5).toList();
   }
 
   // ============================================================
@@ -1029,4 +1409,42 @@ class _LocationScreenState extends State<LocationScreen> {
       ),
     );
   }
+}
+
+class _MapPopupPointerPainter extends CustomPainter {
+  final Color fillColor;
+  final Color borderColor;
+
+  const _MapPopupPointerPainter({
+    required this.fillColor,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fillPath = ui.Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..lineTo(size.width, 0)
+      ..close();
+
+    canvas.drawPath(fillPath, Paint()..color = fillColor);
+
+    final borderPath = ui.Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..lineTo(size.width, 0);
+
+    canvas.drawPath(
+      borderPath,
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MapPopupPointerPainter oldDelegate) =>
+      oldDelegate.fillColor != fillColor || oldDelegate.borderColor != borderColor;
 }

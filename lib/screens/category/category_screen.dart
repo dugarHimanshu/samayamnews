@@ -11,17 +11,17 @@
 
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/news_article.dart';
 import '../../services/app_strings.dart';
 import '../../services/category_repository.dart';
 import '../../services/news_service.dart';
-import '../../widgets/common/app_media_viewer.dart';
+import '../../services/saved_news_store.dart';
 import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
-import '../home/news_story_page.dart';
+import '../home/news_home_screen.dart';
 import '../wishes/wishes_screen.dart';
 
 /// Colour + icon for a headline tile, chosen from its slug (fallbacks rotate).
@@ -132,7 +132,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
             height: 40,
             child: Center(
               child: Text(
-                AppStrings.t('headlines', widget.selectedLanguage),
+                AppStrings.t('categories', widget.selectedLanguage),
                 style: GoogleFonts.notoSansTelugu(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFFBF360C)),
               ),
             ),
@@ -232,7 +232,8 @@ class _HeadlineTile extends StatelessWidget {
 }
 
 // ============================================================================
-// One headline's news, as pages turned sideways (fixed 4 stories per page)
+// One category's news, scrolling naturally upwards with the same card layout
+// as the Home page (no Reels snapping, no Full Story option)
 // ============================================================================
 
 class HeadlinePagesScreen extends StatefulWidget {
@@ -247,27 +248,37 @@ class HeadlinePagesScreen extends StatefulWidget {
 }
 
 class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
-  static const perPage = 4; // fixed by the page design
-  final _pager = PageController();
+  final ScrollController _scrollController = ScrollController();
   final List<NewsArticle> _items = [];
+  final Set<String> _likedIds = {};
+  final Set<String> _initiallyLiked = {};
+  final SavedNewsStore _savedStore = SavedNewsStore.instance;
   String? _cursor;
   bool _loading = true;
-  double _page = 0;
+  bool _loadingMore = false;
 
   @override
   void initState() {
     super.initState();
-    _pager.addListener(() => setState(() => _page = _pager.page ?? 0));
+    _scrollController.addListener(_onScroll);
     _load();
   }
 
   @override
   void dispose() {
-    _pager.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
+  void _onScroll() {
+    if (_loadingMore || _cursor == null) return;
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 400) {
+      _load(more: true);
+    }
+  }
+
   Future<void> _load({bool more = false}) async {
+    if (more) setState(() => _loadingMore = true);
     try {
       final res = await NewsRepository.instance.page(category: widget.category.slug, cursor: more ? _cursor : null, limit: 24);
       if (!mounted) return;
@@ -275,142 +286,84 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
         _items.addAll(res.items);
         _cursor = res.nextCursor;
         _loading = false;
+        _loadingMore = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadingMore = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = (_items.length / perPage).ceil();
     final look = _looks[widget.category.slug];
     final colors = look?.colors ?? _fallbackColors.first;
+    final bottomInset = 12 + MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1E8),
+      backgroundColor: const Color(0xFFF7F7F5),
       appBar: AppBar(
         backgroundColor: colors.last,
         foregroundColor: Colors.white,
         title: Text(widget.title, style: GoogleFonts.notoSansTelugu(fontWeight: FontWeight.w800, fontSize: 18)),
-        actions: [
-          if (pages > 0)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Text('${_page.round() + 1} / $pages', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
-              ),
-            ),
-        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
-              ? Center(child: Text('No news in this headline yet', style: GoogleFonts.inter(color: Colors.black54)))
-              : PageView.builder(
-                  controller: _pager,
-                  itemCount: pages,
-                  onPageChanged: (i) {
-                    if (i >= pages - 2 && _cursor != null) _load(more: true);
-                  },
-                  itemBuilder: (_, p) {
-                    // Page-turn effect: the page rotates around its left edge as you swipe.
-                    final delta = (p - _page).clamp(-1.0, 1.0);
-                    final slice = _items.skip(p * perPage).take(perPage).toList();
-                    return Transform(
-                      alignment: delta > 0 ? Alignment.centerLeft : Alignment.centerRight,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.0012)
-                        ..rotateY(delta * -0.9),
-                      child: Opacity(
-                        opacity: (1 - delta.abs() * 0.5).clamp(0.0, 1.0),
-                        child: _NewsPage(articles: slice, language: widget.language, accent: colors.last),
-                      ),
+              ? Center(child: Text('No news in this category yet', style: GoogleFonts.inter(color: Colors.black54)))
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Match the Home page card height so photo size, word limit,
+                    // font size and layout are identical while scrolling naturally.
+                    final cardHeight = constraints.maxHeight;
+                    return ListView.separated(
+                      controller: _scrollController,
+                      itemCount: _items.length + (_loadingMore ? 1 : 0),
+                      separatorBuilder: (_, _) => const Divider(height: 8, thickness: 8, color: Color(0xFFECECE8)),
+                      itemBuilder: (_, index) {
+                        if (index >= _items.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final article = _items[index];
+                        final articleKey = article.id.isNotEmpty ? article.id : '${article.title}-$index';
+                        return SizedBox(
+                          height: cardHeight,
+                          child: HomeNewsStoryCard(
+                            key: ValueKey('cat_${widget.category.slug}_$articleKey'),
+                            article: article,
+                            allArticles: _items,
+                            liked: _likedIds.contains(articleKey),
+                            likedInitially: _initiallyLiked.contains(articleKey),
+                            bookmarked: _savedStore.isSaved(article.id),
+                            enableFullStoryTap: false,
+                            bottomPadding: bottomInset,
+                            onLike: () {
+                              HapticFeedback.lightImpact();
+                              setState(() {
+                                if (!_likedIds.add(articleKey)) {
+                                  _likedIds.remove(articleKey);
+                                }
+                              });
+                            },
+                            onBookmark: () async {
+                              await _savedStore.toggle(article);
+                              if (mounted) setState(() {});
+                            },
+                            selectedLanguage: widget.language,
+                            selectedDistrict: article.districtName,
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
-    );
-  }
-}
-
-class _NewsPage extends StatelessWidget {
-  final List<NewsArticle> articles;
-  final String language;
-  final Color accent;
-
-  const _NewsPage({required this.articles, required this.language, required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(10, 10, 10, 14),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(2, 6))],
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < _HeadlinePagesScreenState.perPage; i++) ...[
-            if (i > 0) Divider(height: 10, color: Colors.black.withValues(alpha: 0.08)),
-            // Every slot has the same height whether or not a story fills it.
-            Expanded(child: i < articles.length ? _StoryCell(article: articles[i], language: language, accent: accent) : const SizedBox()),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _StoryCell extends StatelessWidget {
-  final NewsArticle article;
-  final String language;
-  final Color accent;
-
-  const _StoryCell({required this.article, required this.language, required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    final img = article.thumbUrl.isNotEmpty ? article.thumbUrl : article.imageUrl;
-    return InkWell(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewsStoryPage(article: article, selectedLanguage: language))),
-      child: Row(
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: img.isEmpty
-                  ? Container(color: accent.withValues(alpha: 0.12))
-                  : isVideoUrl(img)
-                      ? Container(color: Colors.black87, child: const Icon(Icons.play_circle_fill_rounded, color: Colors.white))
-                      : CachedNetworkImage(imageUrl: img, fit: BoxFit.cover, errorWidget: (_, _, _) => Container(color: accent.withValues(alpha: 0.12))),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  article.title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.notoSansTelugu(fontSize: 14.5, fontWeight: FontWeight.w800, height: 1.3, color: const Color(0xFF1A1A1A)),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  [article.districtName, article.publishedAt].where((x) => x.isNotEmpty).join(' • '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(fontSize: 11, color: accent, fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -26,6 +26,8 @@ class NewsArticle {
   // Follow-up link: tapping [relatedAnchor] in the body opens [relatedArticleId].
   final String? relatedArticleId;
   final String? relatedAnchor;
+  final double? latitude;
+  final double? longitude;
 
   /// Category name in the reader's language (falls back to English).
   String categoryIn(String language) {
@@ -60,6 +62,8 @@ class NewsArticle {
     this.commentCount = 0,
     this.relatedArticleId,
     this.relatedAnchor,
+    this.latitude,
+    this.longitude,
   });
 
   /// From the API's article DTO (/v1/feed, /v1/articles, /v1/articles/:id).
@@ -95,6 +99,8 @@ class NewsArticle {
       commentCount: (j['commentCount'] as num?)?.toInt() ?? 0,
       relatedArticleId: j['relatedArticleId']?.toString(),
       relatedAnchor: j['relatedAnchor']?.toString(),
+      latitude: (j['latitude'] as num? ?? loc['latitude'] as num?)?.toDouble(),
+      longitude: (j['longitude'] as num? ?? loc['longitude'] as num?)?.toDouble(),
     );
   }
 

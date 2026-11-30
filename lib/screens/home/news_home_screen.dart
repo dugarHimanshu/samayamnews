@@ -979,7 +979,7 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
     final article = item as NewsArticle;
     final articleKey = article.id.isNotEmpty ? article.id : '${article.title}-$index';
 
-    return _SinglePageStory(
+    return HomeNewsStoryCard(
       key: ValueKey(articleKey),
       article: article,
       allArticles: _articles,
@@ -1110,7 +1110,7 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
 // One full news page: hero image, title, text, action buttons
 // ============================================================
 
-class _SinglePageStory extends StatefulWidget {
+class HomeNewsStoryCard extends StatefulWidget {
   final NewsArticle article;
   final bool liked;
   final bool likedInitially; // liked when the feed loaded (already included in likeCount)
@@ -1120,8 +1120,10 @@ class _SinglePageStory extends StatefulWidget {
   final String selectedLanguage;
   final String selectedDistrict;
   final List<NewsArticle>? allArticles;
+  final bool enableFullStoryTap;
+  final double? bottomPadding;
 
-  const _SinglePageStory({
+  const HomeNewsStoryCard({
     super.key,
     required this.article,
     required this.liked,
@@ -1132,13 +1134,15 @@ class _SinglePageStory extends StatefulWidget {
     required this.selectedLanguage,
     required this.selectedDistrict,
     this.allArticles,
+    this.enableFullStoryTap = true,
+    this.bottomPadding,
   });
 
   @override
-  State<_SinglePageStory> createState() => _SinglePageStoryState();
+  State<HomeNewsStoryCard> createState() => _HomeNewsStoryCardState();
 }
 
-class _SinglePageStoryState extends State<_SinglePageStory> {
+class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   bool _isTranslating = false; // true while a translation is running
   late String _lang; // currently selected reading language
   late String _title, _desc, _body; // text shown on the page (may be translated)
@@ -1176,7 +1180,7 @@ class _SinglePageStoryState extends State<_SinglePageStory> {
 
   // Re-initialise when the article or language changes
   @override
-  void didUpdateWidget(covariant _SinglePageStory oldWidget) {
+  void didUpdateWidget(covariant HomeNewsStoryCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.article.id != widget.article.id ||
         oldWidget.selectedLanguage != widget.selectedLanguage) {
@@ -1357,15 +1361,21 @@ class _SinglePageStoryState extends State<_SinglePageStory> {
             // ARTICLE INFO & COMPACT CONTENT
             Expanded(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + kNewsBottomBarSpace + MediaQuery.of(context).padding.bottom),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  12,
+                  16,
+                  widget.bottomPadding ?? (12 + kNewsBottomBarSpace + MediaQuery.of(context).padding.bottom),
+                ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final availableHeight = constraints.maxHeight;
                     final isSmallScreen = availableHeight < 360;
-                    final isMediumScreen = availableHeight >= 360 && availableHeight < 460;
                     final titleLines = isSmallScreen ? 2 : 3;
-                    final descLines = isSmallScreen ? 2 : (isMediumScreen ? 4 : 5);
-                    final bodyLines = isSmallScreen ? 4 : (isMediumScreen ? 6 : 9);
+                    final descFontSize = isSmallScreen ? 14.5 : 16.0;
+                    final bodyFontSize = isSmallScreen ? 15.0 : 16.5;
+                    const descLineHeight = 1.45;
+                    const bodyLineHeight = 1.5;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1375,7 +1385,7 @@ class _SinglePageStoryState extends State<_SinglePageStory> {
                         Expanded(
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: _openFullStory,
+                            onTap: widget.enableFullStoryTap ? _openFullStory : null,
                             child: ClipRect(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1427,38 +1437,58 @@ class _SinglePageStoryState extends State<_SinglePageStory> {
                                 ),
                                 const SizedBox(height: 8),
                                 // Short description / Caption with increased font size
-                                if (_desc.trim().isNotEmpty) ...[
+                                if (_desc.trim().isNotEmpty && _body.trim().isNotEmpty) ...[
                                   Text(
                                     _desc,
-                                    maxLines: descLines,
+                                    maxLines: isSmallScreen ? 2 : 4,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.inter(
-                                      fontSize: isSmallScreen ? 13.5 : 15,
-                                      height: 1.42,
+                                      fontSize: descFontSize,
+                                      height: descLineHeight,
                                       fontWeight: FontWeight.w500,
                                       color: Colors.black87,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                ],
-                                // Main body text (news item displayed below) with increased font size
-                                if (_body.trim().isNotEmpty)
-                                  Text(
-                                    _body,
-                                    maxLines: bodyLines,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: isSmallScreen ? 14 : 15.5,
-                                      height: 1.48,
-                                      fontWeight: FontWeight.w400,
-                                      color: const Color(0xFF222222),
+                                ] else if (_desc.trim().isNotEmpty)
+                                  Expanded(
+                                    child: LayoutBuilder(
+                                      builder: (context, textConstraints) {
+                                        final lines = (textConstraints.maxHeight / (descFontSize * descLineHeight)).floor().clamp(1, 30);
+                                        return Text(
+                                          _desc,
+                                          maxLines: lines,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.inter(
+                                            fontSize: descFontSize,
+                                            height: descLineHeight,
+                                            fontWeight: FontWeight.w500,
+                                            color: Colors.black87,
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
-                                const Spacer(),
-                                Text(
-                                  'Read full story →',
-                                  style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF1565C0)),
-                                ),
+                                // Main body text fills remaining available space on the page
+                                if (_body.trim().isNotEmpty)
+                                  Expanded(
+                                    child: LayoutBuilder(
+                                      builder: (context, textConstraints) {
+                                        final lines = (textConstraints.maxHeight / (bodyFontSize * bodyLineHeight)).floor().clamp(1, 40);
+                                        return Text(
+                                          _body,
+                                          maxLines: lines,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.inter(
+                                            fontSize: bodyFontSize,
+                                            height: bodyLineHeight,
+                                            fontWeight: FontWeight.w400,
+                                            color: const Color(0xFF222222),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
                               ],
                             ),
                             ),
@@ -1497,177 +1527,6 @@ class _SinglePageStoryState extends State<_SinglePageStory> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// AD PAGE
-// A rich, responsive sponsored feature page
-// ============================================================
-
-class _AdPage extends StatelessWidget {
-  final AdvertisementItem ad;
-
-  const _AdPage({required this.ad});
-
-  @override
-  Widget build(BuildContext context) {
-    final currentAd = ad;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    return Container(
-      color: const Color(0xFFF3F1EC),
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 480),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Ad Media Header
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                    child: Stack(
-                      children: [
-                        CachedNetworkImage(
-                          imageUrl: currentAd.imageUrl,
-                          height: screenHeight < 680 ? 150 : 200,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, _, _) => Container(
-                            height: 180,
-                            color: Colors.black12,
-                            child: const Center(
-                              child: Icon(Icons.campaign_outlined, size: 40, color: Colors.black38),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 14,
-                          left: 14,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.75),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              currentAd.tag,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Ad Body Content
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          currentAd.sponsor.toUpperCase(),
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.0,
-                            color: Colors.black45,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          currentAd.headline,
-                          style: GoogleFonts.playfairDisplay(
-                            fontSize: screenHeight < 680 ? 18 : 22,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          currentAd.description,
-                          style: GoogleFonts.inter(
-                            fontSize: screenHeight < 680 ? 11 : 13,
-                            height: 1.45,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.black,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              elevation: 0,
-                            ),
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              Analytics.instance.track('ad_click', currentAd.id);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Opening ${currentAd.sponsor}...'),
-                                  duration: const Duration(seconds: 1),
-                                  behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  currentAd.ctaText,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Icon(Icons.arrow_forward_rounded, size: 16),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );
