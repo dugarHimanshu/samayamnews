@@ -25,11 +25,17 @@ function mapFor(rows: LocationRow[]) {
   return m
 }
 
+/** Every category, retired ones included, so older stories keep their category name. */
 export async function categoryIndex(): Promise<Map<number, CategoryRow>> {
-  const { rows } = await cached('ref:categories', 5 * 60_000, async () => ({
-    rows: await db.select().from(categories).where(eq(categories.isActive, true)).orderBy(asc(categories.sortOrder)),
+  const { rows } = await cached('ref:categories:all', 5 * 60_000, async () => ({
+    rows: await db.select().from(categories).orderBy(asc(categories.sortOrder)),
   }))
   return new Map(rows.map((r) => [r.id, r]))
+}
+
+/** Categories the app lists and newsroom staff can file under (the client's current list). */
+export async function activeCategories(): Promise<CategoryRow[]> {
+  return [...(await categoryIndex()).values()].filter((c) => c.isActive)
 }
 
 export interface FeedConfig {

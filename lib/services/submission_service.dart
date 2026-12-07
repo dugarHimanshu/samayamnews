@@ -76,7 +76,8 @@ class SubmissionService {
     final mandal = loc.mandal(s.state, s.district, s.region);
     if (mandal != null && s.village != null) await loc.loadChildren(mandal.id);
     final village = loc.village(s.state, s.district, s.region, s.village);
-    final category = CategoryRepository.instance.byName(s.category) ?? CategoryRepository.instance.byName('other');
+    final cats = CategoryRepository.instance;
+    final category = cats.byName(s.category) ?? (cats.items.isNotEmpty ? cats.items.first : null);
 
     try {
       await _api.post('/submissions', {

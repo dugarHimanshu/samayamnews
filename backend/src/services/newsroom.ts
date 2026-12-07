@@ -47,8 +47,9 @@ export async function assertStoryRefs(f: Partial<StoryFields>, current?: Partial
     }
   }
   if (f.categoryId !== undefined) {
-    const cats = await categoryIndex()
-    if (!cats.has(f.categoryId)) throw badRequest('Unknown category')
+    const cat = (await categoryIndex()).get(f.categoryId)
+    if (!cat) throw badRequest('Unknown category')
+    if (!cat.isActive) throw badRequest('This category is no longer used. Please pick another one.')
   }
   const touched = ['stateId', 'districtId', 'mandalId', 'villageId'].some((k) => k in f)
   if (!touched) return

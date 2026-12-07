@@ -24,17 +24,20 @@ import 'my_submissions_screen.dart';
 // Categories come from the API (/v1/categories); the fixed list is only a fallback if it's unreachable.
 const List<String> _fallbackCategories = [
   'Politics',
-  'Local',
-  'National',
-  'International',
-  'Business',
+  'Movies',
   'Sports',
-  'Entertainment',
-  'Technology',
-  'Health',
-  'Education',
-  'Crime',
-  'Other',
+  'Business',
+  'National News',
+  'World News',
+  'Devotional',
+  'Weather',
+  'Telangana Excise Department',
+  'Telangana Revenue Department',
+  'Telangana Police Department',
+  'Real Estate',
+  'Houses',
+  'Lands / Plots',
+  'Job Opportunities',
 ];
 
 List<String> get kNewsCategories {

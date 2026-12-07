@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'services/supabase_config.dart';
 import 'services/session_prefs.dart';
+import 'services/read_news_store.dart';
 import 'services/app_theme_state.dart';
 import 'services/auth_service.dart';
 import 'services/category_repository.dart';
@@ -33,6 +34,7 @@ void main() async {
 
   unawaited(StoryTimelineService.instance.load());
   unawaited(LocationRepository.instance.init().catchError((Object e) => debugPrint('Locations not loaded: $e')));
+  unawaited(ReadNewsStore.instance.init());
   unawaited(CategoryRepository.instance.init().catchError((Object e) => debugPrint('Categories not loaded: $e')));
 }
 

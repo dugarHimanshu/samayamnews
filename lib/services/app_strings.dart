@@ -13,6 +13,8 @@ class AppStrings {
     'headlines': {'english': 'Headlines', 'hindi': 'हेडलाइंस', 'telugu': 'ముఖ్యాంశాలు'},
     'category': {'english': 'Category', 'hindi': 'श्रेणी', 'telugu': 'వర్గం'},
     'reels': {'english': 'Reels', 'hindi': 'रील्स', 'telugu': 'రీల్స్'},
+    'all_news': {'english': 'All News', 'hindi': 'सभी समाचार', 'telugu': 'ఆల్ న్యూస్'},
+    'unread': {'english': 'Unread', 'hindi': 'अपठित', 'telugu': 'చదవనివి'},
     'latest_news': {'english': 'Latest News', 'hindi': 'ताज़ा समाचार', 'telugu': 'తాజా వార్తలు'},
     'wishes': {'english': 'Wishes', 'hindi': 'शुभकामनाएँ', 'telugu': 'శుభాకాంక్షలు'},
     'birthday_wishes': {'english': 'Birthday Wishes', 'hindi': 'जन्मदिन की शुभकामनाएँ', 'telugu': 'పుట్టినరోజు శుభాకాంక్షలు'},

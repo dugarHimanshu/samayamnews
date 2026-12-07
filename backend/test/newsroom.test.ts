@@ -25,7 +25,7 @@ beforeAll(async () => {
     summary: 'A short summary of the test story',
     body: 'The body of the story, long enough to pass validation.',
     language: 'en',
-    categoryId: 1,
+    categoryId: 2,
     stateId: d!.stateId,
     districtId: d!.id,
     mandalId: d!.mandalId,
@@ -95,5 +95,27 @@ describe('editor workflow', () => {
     expect(mine.status).toBe('rejected')
     expect(mine.rejectionReason).toBe('Please add a second source.')
     expect(JSON.stringify(mine)).not.toContain(editorA.id)
+  })
+})
+
+describe('client category list', () => {
+  it('lists only the active categories, in the client order', async () => {
+    const { activeCategories } = await import('../src/services/reference.js')
+    const slugs = (await activeCategories()).map((c) => c.slug)
+    expect(slugs[0]).toBe('politics')
+    expect(slugs).toContain('tg-police')
+    expect(slugs).not.toContain('local')
+  })
+
+  it('refuses new stories under a retired category', async () => {
+    await expect(createSubmission(employee, { ...story, categoryId: 1 })).rejects.toThrow(/no longer used/i)
+  })
+
+  it('filters published news by state', async () => {
+    const { listArticles } = await import('../src/services/articles.js')
+    const res = await listArticles({ stateId: story.stateId, limit: 50 })
+    const items = res.items as { location: { state: { id: number } | null } }[]
+    expect(items.length).toBeGreaterThan(0)
+    expect(items.every((a) => a.location.state?.id === story.stateId)).toBe(true)
   })
 })

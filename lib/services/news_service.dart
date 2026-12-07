@@ -123,9 +123,10 @@ class NewsRepository extends ChangeNotifier {
   }
 
   /// One page of a plain newest-first list (News tab, Reels, category pages).
-  Future<({List<NewsArticle> items, String? nextCursor})> page({String? category, bool videoOnly = false, String? cursor, int limit = 20}) async {
+  Future<({List<NewsArticle> items, String? nextCursor})> page({String? category, int? stateId, bool videoOnly = false, String? cursor, int limit = 20}) async {
     final res = await _api.get('/articles', query: {
       'category': category,
+      'state': stateId,
       if (videoOnly) 'video': '1',
       'cursor': cursor,
       'limit': limit,

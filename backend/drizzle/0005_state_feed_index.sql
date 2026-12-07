@@ -1,0 +1,1 @@
+CREATE INDEX "articles_state_feed_idx" ON "app"."articles" USING btree ("state_id","published_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE status = 'live';

@@ -42,9 +42,9 @@ class _SearchScreenState extends State<SearchScreen>
   final List<String> _filters = [
     'All',
     'Politics',
-    'Business',
-    'Technology',
+    'Movies',
     'Sports',
+    'Business',
     'World',
     'India',
   ];

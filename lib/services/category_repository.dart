@@ -19,7 +19,7 @@ class CategoryRepository {
   List<Category> get items => _items;
 
   // App category keys that differ from the API slugs.
-  static const Map<String, String> _aliases = {'world': 'international', 'india': 'national', 'lifestyle': 'health'};
+  static const Map<String, String> _aliases = {'international': 'world', 'india': 'national', 'entertainment': 'movies', 'cinema': 'movies'};
 
   Future<void> init() async {
     if (_items.isNotEmpty) return;

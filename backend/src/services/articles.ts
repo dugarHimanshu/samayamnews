@@ -259,6 +259,7 @@ async function interleave(list: ArticleDto[], servedBefore: number, cfg: Awaited
 
 /** Newest-first list with optional filters (category screen, location screen). */
 export async function listArticles(params: {
+  stateId?: number
   districtId?: number
   mandalId?: number
   categoryId?: number
@@ -270,6 +271,7 @@ export async function listArticles(params: {
   const where = and(
     live,
     params.videoOnly ? sql`(${media.variants} ->> 'video') IS NOT NULL` : undefined,
+    params.stateId ? eq(articles.stateId, params.stateId) : undefined,
     params.districtId ? eq(articles.districtId, params.districtId) : undefined,
     params.mandalId ? eq(articles.mandalId, params.mandalId) : undefined,
     params.categoryId ? eq(articles.categoryId, params.categoryId) : undefined,

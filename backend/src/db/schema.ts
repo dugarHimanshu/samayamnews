@@ -237,6 +237,9 @@ export const articles = app.table(
     index('articles_district_feed_idx')
       .on(t.districtId, t.publishedAt.desc(), t.id.desc())
       .where(sql`status = 'live'`),
+    index('articles_state_feed_idx')
+      .on(t.stateId, t.publishedAt.desc(), t.id.desc())
+      .where(sql`status = 'live'`),
     index('articles_category_feed_idx')
       .on(t.categoryId, t.publishedAt.desc(), t.id.desc())
       .where(sql`status = 'live'`),

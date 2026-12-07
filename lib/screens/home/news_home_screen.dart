@@ -17,6 +17,7 @@ import '../../models/news_article.dart';
 import '../../models/advertisement_campaign.dart';
 import '../../services/news_service.dart';
 import '../../services/saved_news_store.dart';
+import '../../services/read_news_store.dart';
 import '../../services/magazine_store.dart';
 import '../../services/article_translator.dart';
 import '../../services/story_timeline_service.dart';
@@ -839,7 +840,10 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
   void _trackPage(int index) {
     if (index < 0 || index >= _feedItems.length) return;
     final item = _feedItems[index];
-    if (item is NewsArticle) Analytics.instance.track('view', item.id);
+    if (item is NewsArticle) {
+      Analytics.instance.track('view', item.id);
+      ReadNewsStore.instance.markRead(item.id); // for the "Unread" category
+    }
     if (item is AdvertisementItem) Analytics.instance.track('ad_impression', item.id);
   }
 
@@ -889,6 +893,7 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
         _lastPage = 0;
       });
       _loadMyLikes(page.articles);
+      _trackPage(0); // the first page is on screen now (later pages report through onPageChanged)
       // Go back to the first page after reloading
       _flipKey.currentState?.jumpToPage(0);
     } catch (e) {

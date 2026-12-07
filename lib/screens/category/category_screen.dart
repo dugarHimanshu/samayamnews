@@ -1,13 +1,15 @@
 // screens/category/category_screen.dart
 //
-// "Headlines" tab.
-//  • Every headline (category) fits on ONE screen — no scrolling. The tile size and
-//    font shrink to fit however many headlines the newsroom configures.
-//  • The headline list comes from the server (/v1/categories), so changing the
+// "Categories" tab.
+//  • Every tile fits on ONE screen — no scrolling. Tile size and font shrink to
+//    fit however many categories the newsroom configures.
+//  • The topic categories come from the server (/v1/categories), so changing the
 //    list never needs a new app release.
+//  • The app adds four tiles of its own, in the client's order: All News (every
+//    story), Telangana and Andhra Pradesh (stories from that state) and Unread
+//    (stories this phone hasn't shown yet).
 //  • Names are always in the reader's chosen language.
-//  • Opening a headline shows its news as pages you turn sideways, with a fixed
-//    number of stories per page.
+//  • Opening a tile shows its news scrolling normally, laid out like Home.
 
 import 'dart:math' as math;
 
@@ -18,6 +20,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/news_article.dart';
 import '../../services/app_strings.dart';
 import '../../services/category_repository.dart';
+import '../../services/location_repository.dart';
+import '../../services/read_news_store.dart';
 import '../../services/news_service.dart';
 import '../../services/saved_news_store.dart';
 import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
@@ -46,7 +50,20 @@ const Map<String, _Look> _looks = {
   'weather': _Look(Icons.cloud_rounded, [Color(0xFF4FC3F7), Color(0xFF0288D1)]),
   'devotional': _Look(Icons.temple_hindu_rounded, [Color(0xFFFFB74D), Color(0xFFE65100)]),
   'cinema': _Look(Icons.theaters_rounded, [Color(0xFFF06292), Color(0xFFC2185B)]),
+  'movies': _Look(Icons.theaters_rounded, [Color(0xFFF06292), Color(0xFFC2185B)]),
+  'world': _Look(Icons.public_rounded, [Color(0xFF29B6F6), Color(0xFF0277BD)]),
+  'tg-excise': _Look(Icons.local_drink_rounded, [Color(0xFF8D6E63), Color(0xFF4E342E)]),
+  'tg-revenue': _Look(Icons.account_balance_wallet_rounded, [Color(0xFF26C6DA), Color(0xFF00838F)]),
+  'tg-police': _Look(Icons.local_police_rounded, [Color(0xFF5C6BC0), Color(0xFF1A237E)]),
+  'real-estate': _Look(Icons.apartment_rounded, [Color(0xFFAB47BC), Color(0xFF6A1B9A)]),
+  'houses': _Look(Icons.home_work_rounded, [Color(0xFFFF8A65), Color(0xFFD84315)]),
+  'lands-plots': _Look(Icons.landscape_rounded, [Color(0xFF9CCC65), Color(0xFF558B2F)]),
   'jobs': _Look(Icons.work_rounded, [Color(0xFF4DB6AC), Color(0xFF00695C)]),
+  // The app's own tiles
+  '_all': _Look(Icons.dashboard_rounded, [Color(0xFFE53935), Color(0xFFB71C1C)]),
+  '_state0': _Look(Icons.map_rounded, [Color(0xFFEC407A), Color(0xFF8E24AA)]),
+  '_state1': _Look(Icons.map_rounded, [Color(0xFF26A69A), Color(0xFF00695C)]),
+  '_unread': _Look(Icons.mark_email_unread_rounded, [Color(0xFF7E57C2), Color(0xFF4527A0)]),
 };
 const List<List<Color>> _fallbackColors = [
   [Color(0xFF8D6E63), Color(0xFF5D4037)],
@@ -86,7 +103,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   Future<void> _load() async {
     try {
-      await CategoryRepository.instance.init();
+      await Future.wait([
+        CategoryRepository.instance.init(),
+        LocationRepository.instance.init(), // for the Telangana / Andhra Pradesh tiles
+      ]);
     } catch (_) {}
     if (!mounted) return;
     setState(() {
@@ -98,17 +118,53 @@ class _CategoryScreenState extends State<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final tiles = <_TileData>[
-      for (final (i, c) in _cats.indexed)
-        _TileData(
-          label: _name(c),
-          look: _looks[c.slug] ?? _Look(Icons.article_rounded, _fallbackColors[i % _fallbackColors.length]),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => HeadlinePagesScreen(category: c, title: _name(c), language: widget.selectedLanguage)),
+    _TileData feedTile(String key, String label, {String? category, int? stateId, bool unread = false, _Look? look}) {
+      final l = look ?? _looks[key] ?? _Look(Icons.article_rounded, _fallbackColors[key.hashCode.abs() % _fallbackColors.length]);
+      return _TileData(
+        label: label,
+        look: l,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => HeadlinePagesScreen(
+              feedKey: key,
+              categorySlug: category,
+              stateId: stateId,
+              unreadOnly: unread,
+              colors: l.colors,
+              title: label,
+              language: widget.selectedLanguage,
+            ),
           ),
         ),
+      );
+    }
+
+    final states = LocationRepository.instance.states;
+    final stateTiles = [
+      for (final (i, st) in states.indexed) feedTile('_state$i', st.display(_lang), stateId: st.id, look: _looks['_state${i % 2}']),
     ];
+    final unreadTile = feedTile('_unread', AppStrings.t('unread', widget.selectedLanguage), unread: true);
+
+    // Client's order: All News · Politics · Movies · Sports · Business · Telangana ·
+    // Andhra Pradesh · National · World · Devotional · Weather · Unread · the rest.
+    // The state tiles go after Business and Unread after Weather (or at the end if
+    // those categories are ever removed).
+    final tiles = <_TileData>[feedTile('_all', AppStrings.t('all_news', widget.selectedLanguage))];
+    var statesPlaced = false, unreadPlaced = false;
+    for (final c in _cats) {
+      tiles.add(feedTile(c.slug, _name(c), category: c.slug));
+      if (c.slug == 'business' && !statesPlaced) {
+        tiles.addAll(stateTiles);
+        statesPlaced = true;
+      }
+      if (c.slug == 'weather' && !unreadPlaced) {
+        tiles.add(unreadTile);
+        unreadPlaced = true;
+      }
+    }
+    if (!statesPlaced) tiles.addAll(stateTiles);
+    if (!unreadPlaced) tiles.add(unreadTile);
 
     return Container(
       decoration: const BoxDecoration(
@@ -226,11 +282,24 @@ class _HeadlineTile extends StatelessWidget {
 // ============================================================================
 
 class HeadlinePagesScreen extends StatefulWidget {
-  final Category category;
+  final String feedKey; // category slug, or the app's own tile key (_all, _state0, _unread)
+  final String? categorySlug; // only this category's news
+  final int? stateId; // only news from this state
+  final bool unreadOnly; // only stories this phone hasn't shown yet
+  final List<Color> colors;
   final String title;
   final String language;
 
-  const HeadlinePagesScreen({super.key, required this.category, required this.title, required this.language});
+  const HeadlinePagesScreen({
+    super.key,
+    required this.feedKey,
+    this.categorySlug,
+    this.stateId,
+    this.unreadOnly = false,
+    required this.colors,
+    required this.title,
+    required this.language,
+  });
 
   @override
   State<HeadlinePagesScreen> createState() => _HeadlinePagesScreenState();
@@ -259,24 +328,45 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
     super.dispose();
   }
 
+  double _cardExtent = 0; // card height + separator, set during layout
+
   void _onScroll() {
+    _markVisibleRead();
     if (_loadingMore || _cursor == null) return;
     if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 400) {
       _load(more: true);
     }
   }
 
+  // The story filling the screen counts as read (for the Unread category).
+  void _markVisibleRead() {
+    if (_cardExtent <= 0 || _items.isEmpty) return;
+    final offset = _scrollController.hasClients ? _scrollController.offset : 0.0;
+    final i = (offset / _cardExtent).round().clamp(0, _items.length - 1);
+    ReadNewsStore.instance.markRead(_items[i].id);
+  }
+
   Future<void> _load({bool more = false}) async {
     if (more) setState(() => _loadingMore = true);
     try {
-      final res = await NewsRepository.instance.page(category: widget.category.slug, cursor: more ? _cursor : null, limit: 24);
+      if (widget.unreadOnly) await ReadNewsStore.instance.init();
+      final added = <NewsArticle>[];
+      String? cursor = more ? _cursor : null;
+      // Unread skips stories already seen, so it may need a few pages to fill the screen.
+      for (var tries = 0; tries < (widget.unreadOnly ? 6 : 1); tries++) {
+        final res = await NewsRepository.instance.page(category: widget.categorySlug, stateId: widget.stateId, cursor: cursor, limit: 24);
+        added.addAll(widget.unreadOnly ? res.items.where((a) => !ReadNewsStore.instance.isRead(a.id)) : res.items);
+        cursor = res.nextCursor;
+        if (cursor == null || added.length >= 6) break;
+      }
       if (!mounted) return;
       setState(() {
-        _items.addAll(res.items);
-        _cursor = res.nextCursor;
+        _items.addAll(added);
+        _cursor = cursor;
         _loading = false;
         _loadingMore = false;
       });
+      if (!more) WidgetsBinding.instance.addPostFrameCallback((_) => _markVisibleRead());
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -289,8 +379,7 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final look = _looks[widget.category.slug];
-    final colors = look?.colors ?? _fallbackColors.first;
+    final colors = widget.colors;
     final bottomInset = 12 + MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
@@ -303,12 +392,13 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
-              ? Center(child: Text('No news in this category yet', style: GoogleFonts.inter(color: Colors.black54)))
+              ? Center(child: Text(widget.unreadOnly ? 'You have read all the latest news' : 'No news in this category yet', style: GoogleFonts.inter(color: Colors.black54)))
               : LayoutBuilder(
                   builder: (context, constraints) {
                     // Match the Home page card height so photo size, word limit,
                     // font size and layout are identical while scrolling naturally.
                     final cardHeight = constraints.maxHeight;
+                    _cardExtent = cardHeight + 8; // + separator
                     return ListView.separated(
                       controller: _scrollController,
                       itemCount: _items.length + (_loadingMore ? 1 : 0),
@@ -325,7 +415,7 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
                         return SizedBox(
                           height: cardHeight,
                           child: HomeNewsStoryCard(
-                            key: ValueKey('cat_${widget.category.slug}_$articleKey'),
+                            key: ValueKey('cat_${widget.feedKey}_$articleKey'),
                             article: article,
                             allArticles: _items,
                             liked: _likedIds.contains(articleKey),
