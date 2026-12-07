@@ -1134,7 +1134,7 @@ class HomeNewsStoryCard extends StatefulWidget {
     required this.selectedLanguage,
     required this.selectedDistrict,
     this.allArticles,
-    this.enableFullStoryTap = true,
+    this.enableFullStoryTap = false, // client: no Full Story / Read More — the page shows everything
     this.bottomPadding,
   });
 
@@ -1161,6 +1161,55 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   late int _likeCount;
   late int _commentCount;
 
+  /// Story text that fits the page. If the editor linked this story to an earlier
+  /// one, the chosen word is highlighted and opens that earlier story when tapped.
+  Widget _storyText(String text, int lines, TextStyle style) {
+    final anchor = widget.article.relatedAnchor?.trim() ?? '';
+    final relatedId = widget.article.relatedArticleId;
+    final at = anchor.isEmpty ? -1 : text.indexOf(anchor);
+    if (relatedId == null || at < 0) {
+      return Text(text, maxLines: lines, overflow: TextOverflow.ellipsis, style: style);
+    }
+    return Text.rich(
+      TextSpan(style: style, children: [
+        TextSpan(text: text.substring(0, at)),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: GestureDetector(
+            onTap: () => _openRelated(relatedId),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(5)),
+              child: Text(
+                anchor,
+                style: style.copyWith(
+                  color: const Color(0xFFD84315),
+                  fontWeight: FontWeight.w800,
+                  decoration: TextDecoration.underline,
+                  decorationColor: const Color(0xFFD84315),
+                ),
+              ),
+            ),
+          ),
+        ),
+        TextSpan(text: text.substring(at + anchor.length)),
+      ]),
+      maxLines: lines,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  Future<void> _openRelated(String id) async {
+    final a = await NewsRepository.instance.getArticle(id);
+    if (!mounted) return;
+    if (a == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The earlier story is no longer available.')));
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => NewsStoryPage(article: a, selectedLanguage: widget.selectedLanguage)));
+  }
+
   void _openFullStory() {
     Navigator.push(
       context,
@@ -1174,7 +1223,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   void _initContent() {
     _title = widget.article.title;
     _desc = widget.article.description;
-    // Feed items carry only the summary (shown above); the full story opens on tap.
+    // Summary and story text are both shown on the page; nothing opens on tap.
     _body = widget.article.content;
   }
 
@@ -1455,11 +1504,10 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                                     child: LayoutBuilder(
                                       builder: (context, textConstraints) {
                                         final lines = (textConstraints.maxHeight / (descFontSize * descLineHeight)).floor().clamp(1, 30);
-                                        return Text(
+                                        return _storyText(
                                           _desc,
-                                          maxLines: lines,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
+                                          lines,
+                                          GoogleFonts.inter(
                                             fontSize: descFontSize,
                                             height: descLineHeight,
                                             fontWeight: FontWeight.w500,
@@ -1475,11 +1523,10 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                                     child: LayoutBuilder(
                                       builder: (context, textConstraints) {
                                         final lines = (textConstraints.maxHeight / (bodyFontSize * bodyLineHeight)).floor().clamp(1, 40);
-                                        return Text(
+                                        return _storyText(
                                           _body,
-                                          maxLines: lines,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
+                                          lines,
+                                          GoogleFonts.inter(
                                             fontSize: bodyFontSize,
                                             height: bodyLineHeight,
                                             fontWeight: FontWeight.w400,

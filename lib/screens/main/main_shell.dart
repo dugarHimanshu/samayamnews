@@ -20,6 +20,7 @@ import '../contributor/reporter_registration_screen.dart';
 import '../magazine/magazine_list_screen.dart';
 import '../settings/settings_screen.dart';
 import '../about/about_us_screen.dart';
+import '../wishes/wishes_screen.dart';
 import '../../services/app_theme_state.dart';
 import '../../utils/display_formatters.dart';
 
@@ -640,6 +641,22 @@ class _MenuSheet extends StatelessWidget {
                 );
               },
             ),
+
+            // Birthday & Marriage Day wishes (moved out of Categories, which lists only
+            // the newsroom's categories)
+            for (final (kind, key, icon) in const [
+              ('birthday', 'birthday_wishes', Icons.cake_outlined),
+              ('anniversary', 'anniversary_wishes', Icons.favorite_border_rounded),
+            ])
+              _MenuItem(
+                icon: icon,
+                title: AppStrings.t(key, selectedLanguage),
+                onTap: () {
+                  final nav = Navigator.of(context);
+                  Navigator.pop(context);
+                  nav.push(MaterialPageRoute(builder: (_) => WishesScreen(kind: kind, language: selectedLanguage)));
+                },
+              ),
 
             // 8) About Us (About Us, Terms, Privacy, Contact, Office Address, Copyright)
             _MenuItem(

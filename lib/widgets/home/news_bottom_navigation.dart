@@ -8,7 +8,7 @@ import '../../services/app_strings.dart';
 /// system inset. Screens add this as bottom padding so nothing is hidden behind the bar.
 const double kNewsBottomBarSpace = 82;
 
-/// Tabs, in order: Home · Category · Reels · Location.
+/// Tabs, in order: Home · Categories · Reels · Location.
 class NewsBottomNavigation extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onItemSelected;
@@ -61,7 +61,7 @@ class NewsBottomNavigation extends StatelessWidget {
                       child: _NavigationItem(
                         icon: Icons.view_module_outlined,
                         selectedIcon: Icons.view_module_rounded,
-                        label: AppStrings.t('category', language),
+                        label: AppStrings.t('categories', language),
                         color: const Color(0xFFFB8C00),
                         selected: currentIndex == 1,
                         onTap: () => onItemSelected(1),

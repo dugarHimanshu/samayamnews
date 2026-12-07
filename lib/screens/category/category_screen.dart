@@ -22,7 +22,6 @@ import '../../services/news_service.dart';
 import '../../services/saved_news_store.dart';
 import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
 import '../home/news_home_screen.dart';
-import '../wishes/wishes_screen.dart';
 
 /// Colour + icon for a headline tile, chosen from its slug (fallbacks rotate).
 class _Look {
@@ -109,16 +108,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
             MaterialPageRoute(builder: (_) => HeadlinePagesScreen(category: c, title: _name(c), language: widget.selectedLanguage)),
           ),
         ),
-      _TileData(
-        label: AppStrings.t('birthday_wishes', widget.selectedLanguage),
-        look: const _Look(Icons.cake_rounded, [Color(0xFFFF80AB), Color(0xFFD81B60)]),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WishesScreen(kind: 'birthday', language: widget.selectedLanguage))),
-      ),
-      _TileData(
-        label: AppStrings.t('anniversary_wishes', widget.selectedLanguage),
-        look: const _Look(Icons.favorite_rounded, [Color(0xFFFFB74D), Color(0xFFE53935)]),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WishesScreen(kind: 'anniversary', language: widget.selectedLanguage))),
-      ),
     ];
 
     return Container(

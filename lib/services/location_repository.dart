@@ -36,6 +36,10 @@ class LocationRepository extends ChangeNotifier {
   final Map<int, List<Place>> _children = {}; // parentId → children (sorted by name)
   final List<Place> _states = [];
   final Set<int> _loading = {};
+  final Set<int> _failed = {};
+
+  /// True when the last attempt to load [parentId]'s children failed (show a Retry).
+  bool loadFailed(int? parentId) => parentId != null && _failed.contains(parentId);
   bool _ready = false;
 
   bool get isReady => _ready;
@@ -70,6 +74,7 @@ class LocationRepository extends ChangeNotifier {
   Future<void> _loadChildren(int parentId, {bool notify = true}) async {
     if (_children.containsKey(parentId) || _loading.contains(parentId)) return;
     _loading.add(parentId);
+    _failed.remove(parentId);
     try {
       final items = _parse(await ApiClient.instance.get('/locations', query: {'parent': parentId}));
       for (final p in items) {
@@ -79,6 +84,8 @@ class LocationRepository extends ChangeNotifier {
       if (notify) notifyListeners();
     } catch (e) {
       debugPrint('Location load failed for $parentId: $e');
+      _failed.add(parentId);
+      if (notify) notifyListeners();
     } finally {
       _loading.remove(parentId);
     }
@@ -94,6 +101,7 @@ class LocationRepository extends ChangeNotifier {
   }
 
   Future<List<Place>> loadChildren(int parentId) async {
+    if (_failed.remove(parentId)) notifyListeners(); // Retry tapped: show the spinner again
     await _loadChildren(parentId);
     return _children[parentId] ?? const [];
   }

@@ -238,8 +238,26 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
     );
   }
 
-  Widget _districtChips() {
-    final list = [..._loc.childrenOf(_state?.id)]..sort((a, b) => _name(a).compareTo(_name(b)));
+  // Rebuilds when the districts arrive (or fail), so a slow or dropped first
+  // request never leaves the screen spinning forever.
+  Widget _districtChips() => ListenableBuilder(listenable: _loc, builder: (context, _) => _districtChipsNow());
+
+  Widget _districtChipsNow() {
+    final stateId = _state?.id;
+    if (_loc.loadFailed(stateId)) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Could not load districts.', style: TextStyle(color: Colors.black54)),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: stateId == null ? null : () => _loc.loadChildren(stateId),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Retry'),
+          ),
+        ]),
+      );
+    }
+    final list = [..._loc.childrenOf(stateId)]..sort((a, b) => _name(a).compareTo(_name(b)));
     if (list.isEmpty) return const Center(child: CircularProgressIndicator());
     final stateIndex = _loc.states.indexWhere((s) => s.id == _state?.id);
     final colors = _stateColors[(stateIndex < 0 ? 0 : stateIndex) % _stateColors.length];
