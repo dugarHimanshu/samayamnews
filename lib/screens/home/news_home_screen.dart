@@ -1442,9 +1442,9 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                   ),
                   // Client's logos at the bottom of the photo: M2M left, Samayam right
                   Positioned(
-                    left: 8,
-                    bottom: 8,
-                    child: _BrandBadge(asset: 'assets/public/images/brand/m2m_banner.jpg', width: logoW),
+                    left: 0,
+                    bottom: 0,
+                    child: M2MCornerTag(width: logoW),
                   ),
                   Positioned(
                     right: 8,

@@ -235,9 +235,9 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
                       // Client's logos at the bottom of the photo: M2M left, Samayam right
                       Positioned(
-                        left: 12,
-                        bottom: 12,
-                        child: _StoryBrandBadge(asset: 'assets/public/images/brand/m2m_banner.jpg', width: (screenWidth * 0.36).clamp(110.0, 170.0)),
+                        left: 0,
+                        bottom: 0,
+                        child: M2MCornerTag(width: (screenWidth * 0.36).clamp(110.0, 170.0)),
                       ),
                       Positioned(
                         right: 12,
@@ -538,6 +538,24 @@ class _StoryBrandBadge extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+      ),
+    );
+  }
+}
+
+/// The M2M tag, styled like the client's reference: flush in the photo's
+/// bottom-left corner, no frame, slightly see-through, rounded only on the inside corner.
+class M2MCornerTag extends StatelessWidget {
+  final double width;
+  const M2MCornerTag({super.key, required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: 0.92,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.only(topRight: Radius.circular(8)),
+        child: Image.asset('assets/public/images/brand/m2m_banner.jpg', width: width, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
       ),
     );
   }
