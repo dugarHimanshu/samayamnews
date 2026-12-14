@@ -108,7 +108,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                 // Header
                 Row(
                   children: [
-                    Image.asset('assets/public/images/app_logo.png', width: 44, height: 44),
+                    Image.asset('assets/public/images/brand/m2m_logo.png', width: 58, height: 42, fit: BoxFit.contain),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(

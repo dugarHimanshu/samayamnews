@@ -43,6 +43,7 @@ flutter:
 
   assets:
     - assets/public/images/app_logo.png
+    - assets/public/images/brand/
     - assets/public/images/watermark/watermark_top_right.png
     - assets/public/images/watermark/watermark_bottom_left.png
     - assets/magazines/dummy.pdf

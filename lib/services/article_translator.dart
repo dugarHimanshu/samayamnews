@@ -877,54 +877,47 @@ class ArticleTranslator {
   // ---------------------------------------------------------------------------
 
   /// Translates title, description and body into the requested language.
+  /// Language code for a picker id or app language ('English', 'telugu', 'te'…).
+  static String? codeFor(String language) {
+    final l = language.trim().toLowerCase();
+    for (final e in languageCodes.entries) {
+      if (e.key.toLowerCase() == l || e.value == l) return e.value;
+    }
+    return null;
+  }
+
+  /// Translates a story into [targetLanguage]. The source language is detected,
+  /// so a Telugu story can become English and an English one Telugu or Hindi.
+  /// Throws [TranslationFailed] when the translation service can't be reached,
+  /// so the screen can tell the reader instead of silently showing the original.
   static Future<Map<String, String>> translateArticle({
     required String title,
     required String description,
     required String body,
     required String targetLanguage,
   }) async {
-    if (targetLanguage == 'English' ||
-        !languageCodes.containsKey(targetLanguage)) {
-      return {
-        'title': title,
-        'description': description,
-        'body': body,
-      };
-    }
+    final code = codeFor(targetLanguage);
+    if (code == null) return {'title': title, 'description': description, 'body': body};
+    final isHinglish = targetLanguage.trim().toLowerCase() == 'hinglish';
 
-    final code = languageCodes[targetLanguage] ?? 'en';
-    final isHinglish = targetLanguage == 'Hinglish';
+    Future<String> tr(String text) async {
+      if (text.trim().isEmpty) return text;
+      final out = (await _translator.translate(text, to: code).timeout(const Duration(seconds: 15))).text;
+      return isHinglish ? toHinglish(out) : out;
+    }
 
     try {
-      final results = await Future.wait([
-        _translator.translate(title, to: code),
-        _translator.translate(description, to: code),
-        body.trim().isEmpty ? Future.value(null) : _translator.translate(body, to: code),
-      ]);
-
-      var translatedTitle = results[0]!.text;
-      var translatedDescription = results[1]!.text;
-      var translatedBody = results[2]?.text ?? body;
-
-      if (isHinglish) {
-        translatedTitle = toHinglish(translatedTitle);
-        translatedDescription = toHinglish(translatedDescription);
-        translatedBody = toHinglish(translatedBody);
-      }
-
-      return {
-        'title': translatedTitle,
-        'description': translatedDescription,
-        'body': translatedBody,
-      };
-    } catch (_) {
-      // If translation fails, return the original article
-      // instead of crashing the news screen.
-      return {
-        'title': title,
-        'description': description,
-        'body': body,
-      };
+      final results = await Future.wait([tr(title), tr(description), tr(body)]);
+      return {'title': results[0], 'description': results[1], 'body': results[2]};
+    } catch (e) {
+      throw TranslationFailed('$e');
     }
   }
+}
+
+class TranslationFailed implements Exception {
+  final String reason;
+  TranslationFailed(this.reason);
+  @override
+  String toString() => 'Translation failed: $reason';
 }

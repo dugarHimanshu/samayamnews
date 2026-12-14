@@ -26,6 +26,10 @@ class NewsArticle {
   // Follow-up link: tapping [relatedAnchor] in the body opens [relatedArticleId].
   final String? relatedArticleId;
   final String? relatedAnchor;
+  // Feed lists: the first ~90 words of the story and its full length, so a news
+  // page can show up to 85 words and offer "Read More" for the rest.
+  final String bodyPreview;
+  final int bodyWords;
   final double? latitude;
   final double? longitude;
 
@@ -62,6 +66,8 @@ class NewsArticle {
     this.commentCount = 0,
     this.relatedArticleId,
     this.relatedAnchor,
+    this.bodyPreview = '',
+    this.bodyWords = 0,
     this.latitude,
     this.longitude,
   });
@@ -99,6 +105,8 @@ class NewsArticle {
       commentCount: (j['commentCount'] as num?)?.toInt() ?? 0,
       relatedArticleId: j['relatedArticleId']?.toString(),
       relatedAnchor: j['relatedAnchor']?.toString(),
+      bodyPreview: (j['bodyPreview'] ?? '').toString(),
+      bodyWords: (j['bodyWords'] as num?)?.toInt() ?? 0,
       latitude: (j['latitude'] as num? ?? loc['latitude'] as num?)?.toDouble(),
       longitude: (j['longitude'] as num? ?? loc['longitude'] as num?)?.toDouble(),
     );
@@ -161,6 +169,8 @@ class NewsArticle {
         commentCount: commentCount,
         relatedArticleId: relatedArticleId,
         relatedAnchor: relatedAnchor,
+        bodyPreview: bodyPreview,
+        bodyWords: bodyWords,
       );
 
   static String _fmt(DateTime d) =>

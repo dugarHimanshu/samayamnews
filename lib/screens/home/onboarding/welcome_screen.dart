@@ -182,22 +182,17 @@ class WelcomeScreen extends StatelessWidget {
   // LOGO
   // ============================================================
 
+  // First page: "Sreeja Sree Publication presents M2M — Minute 2 Minute Short News"
+  // (the client's first-page logo). Sized to the screen so small phones still fit
+  // the sign-in buttons.
   Widget _buildLogo() {
-    return Column(
-      children: [
-        Container(
-          width: 112,
-          height: 112,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [BoxShadow(color: const Color(0xFF1A237E).withValues(alpha: 0.18), blurRadius: 24, offset: const Offset(0, 10))],
-          ),
-          child: Image.asset('assets/public/images/app_logo.png'),
-        ),
-        const SizedBox(height: 10),
-        Text('సమయం న్యూస్', style: GoogleFonts.notoSansTelugu(fontSize: 22, fontWeight: FontWeight.w900, color: const Color(0xFF1A237E))),
-      ],
-    );
+    return Builder(builder: (context) {
+      final h = MediaQuery.of(context).size.height;
+      return SizedBox(
+        height: (h * 0.27).clamp(150.0, 240.0),
+        child: Image.asset('assets/public/images/brand/m2m_presents.png', fit: BoxFit.contain),
+      );
+    });
   }
 
   // ============================================================

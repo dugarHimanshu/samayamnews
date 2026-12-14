@@ -11,8 +11,9 @@ class AppStrings {
     'home': {'english': 'Home', 'hindi': 'होम', 'telugu': 'హోమ్'},
     'news': {'english': 'News', 'hindi': 'समाचार', 'telugu': 'వార్తలు'},
     'headlines': {'english': 'Headlines', 'hindi': 'हेडलाइंस', 'telugu': 'ముఖ్యాంశాలు'},
-    'category': {'english': 'Category', 'hindi': 'श्रेणी', 'telugu': 'వర్గం'},
+    'category': {'english': 'Category', 'hindi': 'श्रेणी', 'telugu': 'కేటగిరీ'},
     'reels': {'english': 'Reels', 'hindi': 'रील्स', 'telugu': 'రీల్స్'},
+    'read_more': {'english': 'Read More', 'hindi': 'और पढ़ें', 'telugu': 'ఇంకా చదవండి'},
     'all_news': {'english': 'All News', 'hindi': 'सभी समाचार', 'telugu': 'ఆల్ న్యూస్'},
     'unread': {'english': 'Unread', 'hindi': 'अपठित', 'telugu': 'చదవనివి'},
     'latest_news': {'english': 'Latest News', 'hindi': 'ताज़ा समाचार', 'telugu': 'తాజా వార్తలు'},
@@ -22,7 +23,7 @@ class AppStrings {
     'categories': {
       'english': 'Categories',
       'hindi': 'श्रेणियाँ',
-      'telugu': 'వర్గాలు',
+      'telugu': 'కేటగిరీలు',
     },
     'search': {'english': 'Search', 'hindi': 'खोजें', 'telugu': 'శోధించండి'},
     'saved': {

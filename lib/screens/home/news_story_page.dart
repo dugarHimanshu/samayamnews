@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:translator/translator.dart';
 
 import '../../models/news_article.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/api_client.dart';
 import '../../services/news_service.dart';
+import '../../services/article_translator.dart';
 import '../../widgets/news/news_actions.dart';
 import '../../data/demo_news.dart';
 import '../../widgets/common/app_media_viewer.dart';
@@ -45,13 +45,6 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
   late String _originalDescription;
   late String _originalBody;
 
-  final GoogleTranslator _translator = GoogleTranslator();
-
-  final Map<String, String> _languageCodes = {
-    'English': 'en',
-    'Hindi': 'hi',
-    'Telugu': 'te',
-  };
 
   @override
   void initState() {
@@ -133,222 +126,33 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => NewsStoryPage(article: a, selectedLanguage: widget.selectedLanguage)));
   }
 
-  // ---- Custom Hinglish transliterator ----
-  String _toHinglish(String devanagariText) {
-    final Map<String, String> map = {
-      'नमस्ते': 'Namaste',
-      'धन्यवाद': 'Dhanyavaad',
-      'शुक्रिया': 'Shukriya',
-      'महात्मा गांधी': 'Mahatma Gandhi',
-      'भारत': 'Bharat',
-      'हिंदी': 'Hindi',
-      'अंग्रेज़ी': 'Angrezi',
-      'क्या': 'Kya',
-      'हाँ': 'Haan',
-      'नहीं': 'Nahi',
-      'मुझे': 'Mujhe',
-      'तुम': 'Tum',
-      'आप': 'Aap',
-      'हम': 'Hum',
-      'उन्हें': 'Unhein',
-      'उसका': 'Uska',
-      'मेरा': 'Mera',
-      'तेरा': 'Tera',
-      'अच्छा': 'Accha',
-      'बुरा': 'Bura',
-      'छोटा': 'Chhota',
-      'बड़ा': 'Bada',
-      'नया': 'Naya',
-      'पुराना': 'Purana',
-      'घर': 'Ghar',
-      'पानी': 'Paani',
-      'खाना': 'Khana',
-      'पीना': 'Peena',
-      'सोना': 'Sona',
-      'जाना': 'Jaana',
-      'आना': 'Aana',
-      'देना': 'Dena',
-      'लेना': 'Lena',
-      'करना': 'Karna',
-      'होना': 'Hona',
-      'रहना': 'Rehna',
-      'चाहिए': 'Chahiye',
-      'वह': 'Vah',
-      'वे': 'Ve',
-      'यह': 'Yeh',
-      'ये': 'Ye',
-      'क्ष': 'ksh',
-      'त्र': 'tr',
-      'ज्ञ': 'gya',
-      'श्र': 'shr',
-      'क्र': 'kr',
-      'ग्र': 'gr',
-      'प्र': 'pr',
-      'ब्र': 'br',
-      'द्व': 'dv',
-      'द्य': 'dy',
-      'द्र': 'dr',
-      'न्य': 'ny',
-      'त्य': 'ty',
-      'स्य': 'sy',
-      'ह्य': 'hy',
-      'क्य': 'ky',
-      'ग्य': 'gy',
-      'भ्य': 'bhy',
-      'म्य': 'my',
-      'व्य': 'vy',
-      'श्य': 'shy',
-      'ष्ट': 'sht',
-      'ष्ठ': 'shth',
-      'ष्ण': 'shn',
-      'स्व': 'sv',
-      'हृ': 'hri',
-      'कृ': 'kri',
-      'दृ': 'dri',
-      'अ': 'a',
-      'आ': 'aa',
-      'इ': 'i',
-      'ई': 'ee',
-      'उ': 'u',
-      'ऊ': 'oo',
-      'ए': 'e',
-      'ऐ': 'ai',
-      'ओ': 'o',
-      'औ': 'au',
-      'ऋ': 'ri',
-      'ॠ': 'ree',
-      'ऌ': 'li',
-      'ॡ': 'lee',
-      'क': 'k',
-      'ख': 'kh',
-      'ग': 'g',
-      'घ': 'gh',
-      'ङ': 'ng',
-      'च': 'ch',
-      'छ': 'chh',
-      'ज': 'j',
-      'झ': 'jh',
-      'ञ': 'ny',
-      'ट': 't',
-      'ठ': 'th',
-      'ड': 'd',
-      'ढ': 'dh',
-      'ण': 'n',
-      'त': 't',
-      'थ': 'th',
-      'द': 'd',
-      'ध': 'dh',
-      'न': 'n',
-      'प': 'p',
-      'फ': 'ph',
-      'ब': 'b',
-      'भ': 'bh',
-      'म': 'm',
-      'य': 'y',
-      'र': 'r',
-      'ल': 'l',
-      'व': 'v',
-      'श': 'sh',
-      'ष': 'sh',
-      'स': 's',
-      'ह': 'h',
-      'ा': 'a',
-      'ि': 'i',
-      'ी': 'ee',
-      'ु': 'u',
-      'ू': 'oo',
-      'े': 'e',
-      'ै': 'ai',
-      'ो': 'o',
-      'ौ': 'au',
-      'ृ': 'ri',
-      'ॄ': 'ree',
-      'ॅ': 'e',
-      'ॉ': 'o',
-      'ॆ': 'e',
-      'ॊ': 'o',
-      'ं': 'n',
-      'ः': 'h',
-      '्': '',
-      'ॐ': 'om',
-      '।': '.',
-      '॥': '..',
-      '०': '0',
-      '१': '1',
-      '२': '2',
-      '३': '3',
-      '४': '4',
-      '५': '5',
-      '६': '6',
-      '७': '7',
-      '८': '8',
-      '९': '9',
-    };
-
-    List<String> keys = map.keys.toList();
-    keys.sort((a, b) => b.length.compareTo(a.length));
-
-    String result = devanagariText;
-    for (String key in keys) {
-      result = result.replaceAll(key, map[key]!);
-    }
-
-    result = result.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return result;
-  }
-
   Future<void> _translateContent(String language) async {
-    if (language == 'English') {
-      setState(() {
-        _translatedTitle = _originalTitle;
-        _translatedDescription = _originalDescription;
-        _translatedBody = _originalBody;
-      });
-      return;
-    }
-
     setState(() => _isTranslating = true);
-
     try {
-      String code = _languageCodes[language] ?? 'en';
-      bool isHinglish = (language == 'Hinglish');
-
-      final results = await Future.wait([
-        _translator.translate(_originalTitle, to: code),
-        _translator.translate(_originalDescription, to: code),
-        _translator.translate(_originalBody, to: code),
-      ]);
-
-      String title = results[0].text;
-      String description = results[1].text;
-      String body = results[2].text;
-
-      if (isHinglish) {
-        title = _toHinglish(title);
-        description = _toHinglish(description);
-        body = _toHinglish(body);
-      }
-
-      if (mounted) {
-        setState(() {
-          _translatedTitle = title;
-          _translatedDescription = description;
-          _translatedBody = body;
-          _isTranslating = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isTranslating = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Translation failed: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      // Same translator as the news pages: detects the story's language, so
+      // English works for Telugu stories too.
+      final t = await ArticleTranslator.translateArticle(
+        title: _originalTitle,
+        description: _originalDescription,
+        body: _originalBody,
+        targetLanguage: language,
+      );
+      if (!mounted) return;
+      setState(() {
+        _translatedTitle = t['title'] ?? _originalTitle;
+        _translatedDescription = t['description'] ?? _originalDescription;
+        _translatedBody = t['body'] ?? _originalBody;
+        _isTranslating = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isTranslating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not translate right now. Check your internet and try again.')),
+      );
     }
   }
+
 
   Future<void> _toggleLike() async {
     HapticFeedback.lightImpact();
@@ -398,7 +202,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverAppBar(
-                expandedHeight: MediaQuery.of(context).size.height * 0.55,
+                expandedHeight: MediaQuery.of(context).size.height * 0.45, // same 45% photo as the news pages
                 pinned: true,
                 backgroundColor: Colors.black,
                 elevation: 0,
@@ -429,55 +233,21 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                         ),
                       ),
 
-                      // App Logo — Top Left (Responsive Scale)
+                      // Client's logos at the bottom of the photo: M2M left, Samayam right
                       Positioned(
-                        top: topPad + 12,
-                        left: 16,
-                        child: Image.asset(
-                          'assets/public/images/watermark/app_logo.png',
-                          width: screenWidth * 0.085,
-                          height: screenWidth * 0.085,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const SizedBox.shrink(),
-                        ),
+                        left: 12,
+                        bottom: 12,
+                        child: _StoryBrandBadge(asset: 'assets/public/images/brand/m2m_banner.jpg', width: (screenWidth * 0.36).clamp(110.0, 170.0)),
                       ),
-
-                      // Top-Right Watermark (Responsive Scale & Increased Width)
                       Positioned(
-                        top: topPad + 10,
-                        right: 16,
-                        child: Transform.translate(
-                          offset: const Offset(4, -4),
-                          child: Image.asset(
-                            'assets/public/images/watermark/watermark_top_right.png',
-                            width: screenWidth * 0.14,
-                            height: screenWidth * 0.14,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const SizedBox.shrink(),
-                          ),
-                        ),
-                      ),
-
-                      // Bottom-Left Watermark (Responsive Scale & Increased Width)
-                      Positioned.fill(
-                        child: Align(
-                          alignment: Alignment.bottomLeft,
-                          child: Transform.translate(
-                            offset: const Offset(-5, 29),
-                            child: Image.asset(
-                              'assets/public/images/watermark/watermark_bottom_left.png',
-                              width: screenWidth * 0.42,
-                              height: (screenWidth * 0.42) * 0.45,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const SizedBox.shrink(),
-                            ),
-                          ),
-                        ),
+                        right: 12,
+                        bottom: 12,
+                        child: _StoryBrandBadge(asset: 'assets/public/images/brand/samayam_wide.jpg', width: (screenWidth * 0.36).clamp(110.0, 170.0)),
                       ),
 
                       Positioned(
                         left: 20,
-                        bottom: 20,
+                        bottom: 20 + (screenWidth * 0.36).clamp(110.0, 170.0) * 0.36 + 10, // above the logos
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -746,5 +516,29 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
   String _initial(String name) {
     return name.trim().isEmpty ? '•' : name.trim()[0].toUpperCase();
+  }
+}
+
+/// A client logo on the story photo, on a white card so it reads on any picture.
+class _StoryBrandBadge extends StatelessWidget {
+  final String asset;
+  final double width;
+  const _StoryBrandBadge({required this.asset, required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+      ),
+    );
   }
 }

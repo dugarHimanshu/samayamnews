@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../services/news_service.dart';
+import '../../services/location_repository.dart';
 import '../../models/news_article.dart';
 import '../../widgets/home/news_card.dart';
 import '../../services/location_service.dart';
@@ -46,22 +47,36 @@ class _LocationScreenState extends State<LocationScreen> {
     if (mounted) setState(() {});
   }
 
-  bool _same(String a, String b) => a.trim().toLowerCase() == b.trim().toLowerCase();
+  static String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9ఀ-౿]'), '');
 
-  // Stories from the reader's district; falls back to the whole state.
+  // The reader's district, resolved to its id once the location list has loaded.
+  int? _districtId;
+
+  // Only stories tagged with the reader's district. There is no fallback to the
+  // whole state: other districts' news must not appear in this section.
   List<NewsArticle> get _localArticles {
-    final byDistrict = _repo.articles.where((a) => _same(a.districtName, widget.selectedDistrict)).toList();
-    if (byDistrict.isNotEmpty) return byDistrict;
-    return _repo.articles.where((a) => _same(a.stateName, widget.selectedState)).toList();
+    final id = _districtId;
+    final name = _norm(widget.selectedDistrict);
+    return _repo.articles.where((a) {
+      if (id != null && a.districtId != null) return a.districtId == id;
+      return name.isNotEmpty && _norm(a.districtName) == name;
+    }).toList();
+  }
+
+  Future<void> _loadDistrictNews() async {
+    // District ids come from the location list, which may still be loading.
+    await LocationRepository.instance.init().catchError((_) {});
+    final id = NewsService.instance.districtIdFor(widget.selectedState, widget.selectedDistrict);
+    if (!mounted) return;
+    setState(() => _districtId = id);
+    if (id != null) await _repo.loadDistrict(id);
   }
 
   @override
   void initState() {
     super.initState();
     _repo.addListener(_onRepoChanged);
-    final districtId = NewsService.instance.districtIdFor(widget.selectedState, widget.selectedDistrict);
-    if (districtId != null) _repo.loadDistrict(districtId);
-    _repo.refreshLatest();
+    _loadDistrictNews();
 
     _mapController = MapController();
 
@@ -1061,52 +1076,7 @@ class _LocationScreenState extends State<LocationScreen> {
     double radiusMeters,
   ) {
     const distanceCalc = Distance();
-    final sourceArticles = _localArticles.isNotEmpty
-        ? _localArticles
-        : <NewsArticle>[
-            NewsArticle(
-              id: 'test-map-1',
-              title: 'Traffic cleared near main junction after morning rush',
-              description: 'Commuters reported smooth traffic flow following signal timing adjustments by local authorities.',
-              category: 'Local',
-              author: 'Samayam Desk',
-              source: 'Samayam News',
-              publishedAt: 'Just now',
-              imageUrl: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=600&q=80',
-              location: '${widget.selectedDistrict}, ${widget.selectedState}',
-              content: '',
-              districtName: widget.selectedDistrict,
-              stateName: widget.selectedState,
-            ),
-            NewsArticle(
-              id: 'test-map-2',
-              title: 'Community health camp opens today for local residents',
-              description: 'Free general check-ups and eye screening are available until 5 PM at the ward community hall.',
-              category: 'Health',
-              author: 'Samayam Desk',
-              source: 'Samayam News',
-              publishedAt: '15m ago',
-              imageUrl: 'https://images.unsplash.com/photo-1517976487507-5b3b4b45a49c?auto=format&fit=crop&w=600&q=80',
-              location: '${widget.selectedDistrict}, ${widget.selectedState}',
-              content: '',
-              districtName: widget.selectedDistrict,
-              stateName: widget.selectedState,
-            ),
-            NewsArticle(
-              id: 'test-map-3',
-              title: 'Evening weather update: light breeze expected across area',
-              description: 'Temperatures are forecast to remain pleasant through the evening with clear skies.',
-              category: 'Weather',
-              author: 'Samayam Desk',
-              source: 'Samayam News',
-              publishedAt: '1h ago',
-              imageUrl: 'https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=600&q=80',
-              location: '${widget.selectedDistrict}, ${widget.selectedState}',
-              content: '',
-              districtName: widget.selectedDistrict,
-              stateName: widget.selectedState,
-            ),
-          ];
+    final sourceArticles = _localArticles;
 
     final results = <({NewsArticle article, LatLng point})>[];
     final withoutCoords = <NewsArticle>[];

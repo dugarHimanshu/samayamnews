@@ -168,32 +168,20 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
-/// First screen: app logo and name only.
+/// First screen while the app starts: the client's publication logo
+/// (Sreeja Sree Publication · M2M · Minute 2 Minute Short News).
 class AppSplash extends StatelessWidget {
   const AppSplash({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8EE),
+      backgroundColor: Colors.white,
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset('assets/public/images/app_logo.png', width: 150, height: 150),
-            const SizedBox(height: 18),
-            const Text(
-              'సమయం న్యూస్',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF1A237E)),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'SAMAYAM NEWS',
-              style: TextStyle(fontSize: 12, letterSpacing: 3, fontWeight: FontWeight.w700, color: Color(0xFFC62828)),
-            ),
-          ],
-        ),
+        child: Image.asset('assets/public/images/brand/m2m_publication.jpg', width: (w * 0.72).clamp(200.0, 360.0), fit: BoxFit.contain),
       ),
     );
   }
 }
+

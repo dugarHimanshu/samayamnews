@@ -18,6 +18,7 @@ import '../../models/advertisement_campaign.dart';
 import '../../services/news_service.dart';
 import '../../services/saved_news_store.dart';
 import '../../services/read_news_store.dart';
+import '../../services/app_strings.dart';
 import '../../services/magazine_store.dart';
 import '../../services/article_translator.dart';
 import '../../services/story_timeline_service.dart';
@@ -1166,43 +1167,90 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   late int _likeCount;
   late int _commentCount;
 
-  /// Story text that fits the page. If the editor linked this story to an earlier
-  /// one, the chosen word is highlighted and opens that earlier story when tapped.
-  Widget _storyText(String text, int lines, TextStyle style) {
-    final anchor = widget.article.relatedAnchor?.trim() ?? '';
-    final relatedId = widget.article.relatedArticleId;
-    final at = anchor.isEmpty ? -1 : text.indexOf(anchor);
-    if (relatedId == null || at < 0) {
-      return Text(text, maxLines: lines, overflow: TextOverflow.ellipsis, style: style);
-    }
-    return Text.rich(
-      TextSpan(style: style, children: [
-        TextSpan(text: text.substring(0, at)),
-        WidgetSpan(
-          alignment: PlaceholderAlignment.baseline,
-          baseline: TextBaseline.alphabetic,
-          child: GestureDetector(
-            onTap: () => _openRelated(relatedId),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(5)),
-              child: Text(
-                anchor,
-                style: style.copyWith(
-                  color: const Color(0xFFD84315),
-                  fontWeight: FontWeight.w800,
-                  decoration: TextDecoration.underline,
-                  decorationColor: const Color(0xFFD84315),
-                ),
-              ),
+  String get _bodySource => widget.article.content.isNotEmpty ? widget.article.content : widget.article.bodyPreview;
+
+  static const int _maxPageWords = 85; // client: show up to ~85 words, Read More for the rest
+
+  static List<String> _words(String t) => t.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+
+  /// Summary then story text, cut to [_maxPageWords] words and to the space on the
+  /// page, with "Read More" when the story continues.
+  Widget _pageText(BoxConstraints box, double descSize, double bodySize, double descLh, double bodyLh) {
+    final descStyle = GoogleFonts.inter(fontSize: descSize, height: descLh, fontWeight: FontWeight.w500, color: Colors.black87);
+    final bodyStyle = GoogleFonts.inter(fontSize: bodySize, height: bodyLh, fontWeight: FontWeight.w400, color: const Color(0xFF222222));
+
+    final descW = _words(_desc);
+    final descShown = descW.take(_maxPageWords).join(' ');
+    final bodyBudget = (_maxPageWords - descW.length).clamp(0, _maxPageWords);
+    final bodyW = _words(_body);
+    var bodyShown = bodyW.take(bodyBudget).join(' ');
+    // Story length in words before any translation (the feed sends the body's count).
+    final totalWords = _words(widget.article.description).length +
+        (widget.article.content.isNotEmpty ? _words(widget.article.content).length : widget.article.bodyWords);
+    final cutByWords = totalWords > _maxPageWords || descW.length > _maxPageWords || bodyW.length > bodyBudget;
+    if (cutByWords && bodyShown.isNotEmpty) bodyShown = '$bodyShown…';
+
+    TextSpan spans({bool plain = false}) => TextSpan(children: [
+          if (descShown.isNotEmpty) TextSpan(text: descShown, style: descStyle),
+          if (descShown.isNotEmpty && bodyShown.isNotEmpty) TextSpan(text: '\n', style: bodyStyle.copyWith(height: 1.9)),
+          if (bodyShown.isNotEmpty) ...(plain ? [TextSpan(text: bodyShown, style: bodyStyle)] : _bodySpans(bodyShown, bodyStyle)),
+        ]);
+
+    final lineH = bodySize * bodyLh;
+    const readMoreH = 34.0;
+    final allLines = (box.maxHeight / lineH).floor().clamp(1, 40);
+    final tp = TextPainter(text: spans(plain: true), maxLines: allLines, textDirection: Directionality.of(context))
+      ..layout(maxWidth: box.maxWidth);
+    final needMore = cutByWords || tp.didExceedMaxLines;
+    tp.dispose();
+    final lines = needMore ? ((box.maxHeight - readMoreH) / lineH).floor().clamp(1, 40) : allLines;
+
+    final text = Text.rich(spans(), maxLines: lines, overflow: TextOverflow.ellipsis);
+    if (!needMore) return text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(child: text),
+        SizedBox(
+          height: readMoreH,
+          child: TextButton(
+            onPressed: _openFullStory,
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            child: Text(
+              '${AppStrings.t('read_more', widget.selectedLanguage)} →',
+              style: GoogleFonts.notoSansTelugu(fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF1565C0)),
             ),
           ),
         ),
-        TextSpan(text: text.substring(at + anchor.length)),
-      ]),
-      maxLines: lines,
-      overflow: TextOverflow.ellipsis,
+      ],
     );
+  }
+
+  /// Story text spans; the editor's linked word is highlighted and opens the earlier story.
+  List<InlineSpan> _bodySpans(String text, TextStyle style) {
+    final anchor = widget.article.relatedAnchor?.trim() ?? '';
+    final relatedId = widget.article.relatedArticleId;
+    final at = anchor.isEmpty ? -1 : text.indexOf(anchor);
+    if (relatedId == null || at < 0) return [TextSpan(text: text, style: style)];
+    return [
+      TextSpan(text: text.substring(0, at), style: style),
+      WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: GestureDetector(
+          onTap: () => _openRelated(relatedId),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(5)),
+            child: Text(
+              anchor,
+              style: style.copyWith(color: const Color(0xFFD84315), fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: const Color(0xFFD84315)),
+            ),
+          ),
+        ),
+      ),
+      TextSpan(text: text.substring(at + anchor.length), style: style),
+    ];
   }
 
   Future<void> _openRelated(String id) async {
@@ -1228,8 +1276,8 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   void _initContent() {
     _title = widget.article.title;
     _desc = widget.article.description;
-    // Summary and story text are both shown on the page; nothing opens on tap.
-    _body = widget.article.content;
+    // Feed items carry a preview of the story text; the full story opens with Read More.
+    _body = _bodySource;
   }
 
   // Re-initialise when the article or language changes
@@ -1252,7 +1300,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
       final translatedMap = await ArticleTranslator.translateArticle(
         title: widget.article.title,
         description: widget.article.description,
-        body: widget.article.content,
+        body: _bodySource,
         targetLanguage: target,
       );
 
@@ -1264,7 +1312,11 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
         _isTranslating = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _isTranslating = false);
+      if (!mounted) return;
+      setState(() => _isTranslating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not translate right now. Check your internet and try again.')),
+      );
     }
   }
 
@@ -1343,9 +1395,14 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final heroH = NewsLayoutConfig.heroHeight(context);
     final maxW = NewsLayoutConfig.maxWidth(context);
 
+    // Client layout: photo 45% of the page, text ~50%, the rest margins.
+    return LayoutBuilder(builder: (context, page) {
+    final pageH = page.maxHeight.isFinite ? page.maxHeight : MediaQuery.of(context).size.height;
+    final heroH = pageH * 0.45;
+    final pageW = page.maxWidth.isFinite ? page.maxWidth : MediaQuery.of(context).size.width;
+    final logoW = (pageW * 0.36).clamp(110.0, 170.0);
     return Center(
       child: Container(
         constraints: BoxConstraints(maxWidth: maxW),
@@ -1383,30 +1440,16 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                       ),
                     ),
                   ),
-                  // TOP RIGHT WATERMARK (left of the small profile button)
+                  // Client's logos at the bottom of the photo: M2M left, Samayam right
                   Positioned(
-                    top: 10,
-                    right: 58,
-                    child: Image.asset(
-                      'assets/public/images/watermark/watermark_top_right.png',
-                      width: 74,
-                      height: 74,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
+                    left: 8,
+                    bottom: 8,
+                    child: _BrandBadge(asset: 'assets/public/images/brand/m2m_banner.jpg', width: logoW),
                   ),
-                  // BOTTOM LEFT WATERMARK
                   Positioned(
-                    bottom: -32,
-                    left: -4, // Pushes it further to the left (off-screen)
-                    child: Image.asset(
-                      'assets/public/images/watermark/watermark_bottom_left.png',
-                      width: 250, // Larger width
-                      height: 100, // Larger height
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomLeft,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
+                    right: 8,
+                    bottom: 8,
+                    child: _BrandBadge(asset: 'assets/public/images/brand/samayam_wide.jpg', width: logoW),
                   ),
                 ],
               ),
@@ -1490,57 +1533,12 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                                   height: 1,
                                 ),
                                 const SizedBox(height: 8),
-                                // Short description / Caption with increased font size
-                                if (_desc.trim().isNotEmpty && _body.trim().isNotEmpty) ...[
-                                  Text(
-                                    _desc,
-                                    maxLines: isSmallScreen ? 2 : 4,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: descFontSize,
-                                      height: descLineHeight,
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.black87,
-                                    ),
+                                // Summary + story text: up to 85 words, as much as fits.
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, box) => _pageText(box, descFontSize, bodyFontSize, descLineHeight, bodyLineHeight),
                                   ),
-                                  const SizedBox(height: 8),
-                                ] else if (_desc.trim().isNotEmpty)
-                                  Expanded(
-                                    child: LayoutBuilder(
-                                      builder: (context, textConstraints) {
-                                        final lines = (textConstraints.maxHeight / (descFontSize * descLineHeight)).floor().clamp(1, 30);
-                                        return _storyText(
-                                          _desc,
-                                          lines,
-                                          GoogleFonts.inter(
-                                            fontSize: descFontSize,
-                                            height: descLineHeight,
-                                            fontWeight: FontWeight.w500,
-                                            color: Colors.black87,
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                // Main body text fills remaining available space on the page
-                                if (_body.trim().isNotEmpty)
-                                  Expanded(
-                                    child: LayoutBuilder(
-                                      builder: (context, textConstraints) {
-                                        final lines = (textConstraints.maxHeight / (bodyFontSize * bodyLineHeight)).floor().clamp(1, 40);
-                                        return _storyText(
-                                          _body,
-                                          lines,
-                                          GoogleFonts.inter(
-                                            fontSize: bodyFontSize,
-                                            height: bodyLineHeight,
-                                            fontWeight: FontWeight.w400,
-                                            color: const Color(0xFF222222),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
+                                ),
                               ],
                             ),
                             ),
@@ -1580,6 +1578,31 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
             ),
           ],
         ),
+      ),
+    );
+    });
+  }
+}
+
+/// A client logo shown on the news photo, on a white card so it reads on any picture.
+class _BrandBadge extends StatelessWidget {
+  final String asset;
+  final double width;
+  const _BrandBadge({required this.asset, required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
       ),
     );
   }

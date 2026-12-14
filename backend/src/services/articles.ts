@@ -44,7 +44,9 @@ export async function toArticleDtos(
       id: a.id,
       title: a.title,
       summary: a.summary,
-      ...(opts.withBody ? { body: a.body } : {}),
+      // Lists carry a short preview of the story text so a news page can show up
+      // to ~85 words; the reader opens the full story with "Read More".
+      ...(opts.withBody ? { body: a.body } : bodyPreview(a.body)),
       language: a.language,
       category: c ? { id: c.id, slug: c.slug, nameEn: c.nameEn, nameTe: c.nameTe, nameHi: c.nameHi } : null,
       location: { state: loc(a.stateId), district: loc(a.districtId), mandal: loc(a.mandalId), village: loc(a.villageId) },
@@ -328,4 +330,11 @@ export async function feedHead(districtId?: number) {
     .orderBy(desc(articles.publishedAt), desc(articles.id))
     .limit(1)
   return { latestId: latest[0]?.id ?? null, latestPublishedAt: latest[0]?.publishedAt.toISOString() ?? null }
+}
+
+const PREVIEW_WORDS = 90
+
+function bodyPreview(body: string | null | undefined) {
+  const words = (body ?? '').trim().split(/\s+/).filter(Boolean)
+  return { bodyPreview: words.slice(0, PREVIEW_WORDS).join(' '), bodyWords: words.length }
 }
