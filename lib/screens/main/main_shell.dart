@@ -642,8 +642,7 @@ class _MenuSheet extends StatelessWidget {
               },
             ),
 
-            // Birthday & Marriage Day wishes (moved out of Categories, which lists only
-            // the newsroom's categories)
+            // Birthday & Marriage Day wishes (also tiles in Categories)
             for (final (kind, key, icon) in const [
               ('birthday', 'birthday_wishes', Icons.cake_outlined),
               ('anniversary', 'anniversary_wishes', Icons.favorite_border_rounded),

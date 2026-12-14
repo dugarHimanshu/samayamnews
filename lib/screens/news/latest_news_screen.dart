@@ -5,6 +5,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/news_article.dart';
@@ -194,7 +195,7 @@ class _NewsTile extends StatelessWidget {
                           ),
                           _MiniAction(icon: Icons.favorite_border_rounded, label: article.likeCount > 0 ? '${article.likeCount}' : null, onTap: null),
                           _MiniAction(icon: Icons.mode_comment_outlined, label: article.commentCount > 0 ? '${article.commentCount}' : null, onTap: () => CommentsSheet.show(context, article)),
-                          _MiniAction(icon: Icons.share_rounded, color: const Color(0xFF25D366), onTap: () => shareNewsToWhatsApp(article)),
+                          _MiniAction(faIcon: FontAwesomeIcons.whatsapp, color: const Color(0xFF25D366), onTap: () => shareNewsToWhatsApp(article)),
                         ],
                       ),
                     ],
@@ -210,12 +211,13 @@ class _NewsTile extends StatelessWidget {
 }
 
 class _MiniAction extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final FaIconData? faIcon; // brand icons such as WhatsApp
   final String? label;
   final VoidCallback? onTap;
   final Color? color;
 
-  const _MiniAction({required this.icon, this.label, this.onTap, this.color});
+  const _MiniAction({this.icon, this.faIcon, this.label, this.onTap, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +227,7 @@ class _MiniAction extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Row(children: [
-          Icon(icon, size: 17, color: color ?? Colors.black54),
+          faIcon != null ? FaIcon(faIcon, size: 17, color: color ?? Colors.black54) : Icon(icon, size: 17, color: color ?? Colors.black54),
           if (label != null) ...[const SizedBox(width: 3), Text(label!, style: GoogleFonts.inter(fontSize: 11, color: Colors.black54))],
         ]),
       ),

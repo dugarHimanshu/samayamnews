@@ -19,6 +19,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/news_article.dart';
 import '../../services/app_strings.dart';
+import '../wishes/wishes_screen.dart';
 import '../../services/category_repository.dart';
 import '../../services/location_repository.dart';
 import '../../services/read_news_store.dart';
@@ -165,6 +166,17 @@ class _CategoryScreenState extends State<CategoryScreen> {
     }
     if (!statesPlaced) tiles.addAll(stateTiles);
     if (!unreadPlaced) tiles.add(unreadTile);
+    // Client point 18: Birthday and Marriage Day wishes also live in Categories.
+    for (final (kind, key, look) in const [
+      ('birthday', 'birthday_wishes', _Look(Icons.cake_rounded, [Color(0xFFEC407A), Color(0xFFAD1457)])),
+      ('anniversary', 'anniversary_wishes', _Look(Icons.favorite_rounded, [Color(0xFFFF7043), Color(0xFFC62828)])),
+    ]) {
+      tiles.add(_TileData(
+        label: AppStrings.t(key, widget.selectedLanguage),
+        look: look,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WishesScreen(kind: kind, language: widget.selectedLanguage))),
+      ));
+    }
 
     return Container(
       decoration: const BoxDecoration(

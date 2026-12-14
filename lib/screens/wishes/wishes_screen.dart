@@ -198,17 +198,27 @@ class WishPoster extends StatelessWidget {
               width: double.infinity,
               color: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Column(
+              child: Row(
                 children: [
-                  Text('శుభాకాంక్షలతో • WISHES FROM', style: GoogleFonts.notoSansTelugu(fontSize: 10, fontWeight: FontWeight.w800, color: colors.last, letterSpacing: 0.8)),
-                  const SizedBox(height: 2),
-                  Text(
-                    fromNames.isEmpty ? 'Names of the people sending wishes' : fromNames,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.notoSansTelugu(fontSize: 13.5, fontWeight: FontWeight.w800, color: const Color(0xFF212121)),
+                  // Client's M2M brand logo on every poster
+                  Image.asset('assets/public/images/brand/m2m_logo.png', width: 52, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text('శుభాకాంక్షలతో • WISHES FROM', style: GoogleFonts.notoSansTelugu(fontSize: 10, fontWeight: FontWeight.w800, color: colors.last, letterSpacing: 0.8)),
+                        const SizedBox(height: 2),
+                        Text(
+                          fromNames.isEmpty ? 'Names of the people sending wishes' : fromNames,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.notoSansTelugu(fontSize: 13.5, fontWeight: FontWeight.w800, color: const Color(0xFF212121)),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 10),
                 ],
               ),
             ),
