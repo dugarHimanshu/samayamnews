@@ -1,7 +1,41 @@
+import 'package:flutter/foundation.dart';
 import 'package:translator/translator.dart';
 
 class ArticleTranslator {
   static final GoogleTranslator _translator = GoogleTranslator();
+
+  /// The language the reader chose with the translate button ('English', 'Telugu',
+  /// 'Hindi'), or null for "as written". Every news page follows it, so after picking
+  /// English once, the next stories open in English too.
+  static final ValueNotifier<String?> readingLanguage = ValueNotifier<String?>(null);
+
+  /// True when [language] is the story's own language (or none was chosen):
+  /// show the original text, no translation needed.
+  static bool isOriginal(String? language, String articleLanguage) {
+    if (language == null) return true;
+    final target = codeFor(language);
+    final own = codeFor(articleLanguage) ?? articleLanguage.trim().toLowerCase();
+    return target == null || (target == own && language.trim().toLowerCase() != 'hinglish');
+  }
+
+  static final Map<String, Map<String, String>> _cache = {};
+
+  /// [translateArticle] with a memory cache, so flipping back to a story doesn't
+  /// translate it again.
+  static Future<Map<String, String>> translateCached({
+    required String id,
+    required String title,
+    required String description,
+    required String body,
+    required String targetLanguage,
+  }) async {
+    final key = '$id|${targetLanguage.toLowerCase()}|${title.hashCode}|${description.hashCode}|${body.hashCode}';
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    final out = await translateArticle(title: title, description: description, body: body, targetLanguage: targetLanguage);
+    if (_cache.length > 300) _cache.remove(_cache.keys.first);
+    return _cache[key] = out;
+  }
 
   static const Map<String, String> languageCodes = {
     'English': 'en',

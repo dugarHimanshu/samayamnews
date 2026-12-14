@@ -66,6 +66,26 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
     // Always fetch the full story (body, live like/comment counts, follow-up link).
     // The story stays in its own language unless the reader taps translate.
     if (widget.article.id.isNotEmpty && !widget.preview) _loadFullArticle();
+    if (ArticleTranslator.readingLanguage.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _applyReadingLanguage());
+    }
+  }
+
+  /// Follows the language the reader chose with the translate button.
+  void _applyReadingLanguage() {
+    if (!mounted) return;
+    final l = ArticleTranslator.readingLanguage.value;
+    if (ArticleTranslator.isOriginal(l, widget.article.language)) {
+      setState(() {
+        _currentLanguage = l ?? widget.selectedLanguage;
+        _translatedTitle = _originalTitle;
+        _translatedDescription = _originalDescription;
+        _translatedBody = _originalBody;
+      });
+      return;
+    }
+    setState(() => _currentLanguage = l!);
+    _translateContent(l!);
   }
 
   NewsArticle? _full;
@@ -83,6 +103,8 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
           _translatedBody = full.content;
         }
       });
+      // The full text just arrived: translate it too if the reader chose a language.
+      if (ArticleTranslator.readingLanguage.value != null) _applyReadingLanguage();
     }
   }
 
@@ -131,13 +153,14 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
     try {
       // Same translator as the news pages: detects the story's language, so
       // English works for Telugu stories too.
-      final t = await ArticleTranslator.translateArticle(
+      final t = await ArticleTranslator.translateCached(
+        id: widget.article.id,
         title: _originalTitle,
         description: _originalDescription,
         body: _originalBody,
         targetLanguage: language,
       );
-      if (!mounted) return;
+      if (!mounted || language != _currentLanguage) return; // reader switched again
       setState(() {
         _translatedTitle = t['title'] ?? _originalTitle;
         _translatedDescription = t['description'] ?? _originalDescription;
@@ -170,11 +193,9 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
       context,
       currentLanguage: _currentLanguage,
       onSelected: (language) {
-        if (_currentLanguage == language) return;
-        setState(() {
-          _currentLanguage = language;
-        });
-        _translateContent(language);
+        // Applies to every story, not just this one.
+        ArticleTranslator.readingLanguage.value = language;
+        _applyReadingLanguage();
       },
     );
   }

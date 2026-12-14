@@ -1159,9 +1159,36 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     _lang = widget.selectedLanguage;
     _likeCount = widget.article.likeCount;
     _commentCount = widget.article.commentCount;
-    // Stories are shown in the language they were written in; the reader can
-    // translate one on demand from the translate button (no automatic switching).
+    // Stories open in the language the reader last chose with the translate
+    // button (or as written if they never chose one).
     _initContent();
+    ArticleTranslator.readingLanguage.addListener(_applyReadingLanguage);
+    if (ArticleTranslator.readingLanguage.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _applyReadingLanguage());
+    }
+  }
+
+  @override
+  void dispose() {
+    ArticleTranslator.readingLanguage.removeListener(_applyReadingLanguage);
+    super.dispose();
+  }
+
+  /// Shows this story in the reader's chosen language (original text when it
+  /// already is in that language).
+  void _applyReadingLanguage() {
+    if (!mounted) return;
+    final l = ArticleTranslator.readingLanguage.value;
+    if (ArticleTranslator.isOriginal(l, widget.article.language)) {
+      setState(() {
+        _lang = l ?? widget.selectedLanguage;
+        _isTranslating = false;
+        _initContent();
+      });
+      return;
+    }
+    _lang = l!;
+    _translate(l);
   }
 
   late int _likeCount;
@@ -1217,7 +1244,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
             onPressed: _openFullStory,
             style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
             child: Text(
-              '${AppStrings.t('read_more', widget.selectedLanguage)} →',
+              '${AppStrings.t('read_more', _lang)} →',
               style: GoogleFonts.notoSansTelugu(fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF1565C0)),
             ),
           ),
@@ -1290,6 +1317,9 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
       _likeCount = widget.article.likeCount;
       _commentCount = widget.article.commentCount;
       _initContent();
+      if (ArticleTranslator.readingLanguage.value != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _applyReadingLanguage());
+      }
     }
   }
 
@@ -1297,14 +1327,16 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   Future<void> _translate(String target) async {
     setState(() => _isTranslating = true);
     try {
-      final translatedMap = await ArticleTranslator.translateArticle(
+      final translatedMap = await ArticleTranslator.translateCached(
+        id: widget.article.id,
         title: widget.article.title,
         description: widget.article.description,
         body: _bodySource,
         targetLanguage: target,
       );
 
-      if (!mounted) return;
+      // The reader may have switched language again while this was loading.
+      if (!mounted || target != _lang) return;
       setState(() {
         _title = translatedMap['title'] ?? _title;
         _desc = translatedMap['description'] ?? _desc;
@@ -1326,8 +1358,12 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
       context,
       currentLanguage: _lang,
       onSelected: (l) {
-        setState(() => _lang = l);
-        _translate(l);
+        // Applies to every story, not just this one.
+        if (ArticleTranslator.readingLanguage.value == l) {
+          _applyReadingLanguage();
+        } else {
+          ArticleTranslator.readingLanguage.value = l;
+        }
       },
     );
   }
