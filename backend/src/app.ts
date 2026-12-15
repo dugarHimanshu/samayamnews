@@ -47,7 +47,22 @@ export function createApp() {
     rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'rate_limited', message: 'Too many requests' } } }),
   )
 
-  app.get('/healthz', (_req, res) => void res.json({ ok: true }))
+  app.get('/healthz', (req, res) => {
+    // Temporary: record who calls the health check, to find the outside service that keeps the free demo awake.
+    logger.info(
+      {
+        healthCheckCaller: {
+          method: req.method,
+          userAgent: req.headers['user-agent'],
+          ip: req.headers['true-client-ip'] ?? req.headers['cf-connecting-ip'] ?? req.ip,
+          forwardedFor: req.headers['x-forwarded-for'],
+          referer: req.headers.referer,
+        },
+      },
+      'Health check call',
+    )
+    res.json({ ok: true })
+  })
   app.get('/readyz', async (_req, res) => {
     await db.execute(sql`select 1`)
     res.json({ ok: true })
