@@ -71,9 +71,12 @@ class _MainShellState extends State<MainShell> {
   // CHROME VISIBILITY
   // ------------------------------------------------------------
 
-  // The bar and the corner buttons stay visible so Like / Share / Comment and the
-  // tabs are always easy to find (the news page leaves room for them).
-  void _setChromeVisible(bool visible) {}
+  // Client: on Home the bottom tabs show on the first story only.
+  final GlobalKey<NewsHomeScreenState> _homeKey = GlobalKey<NewsHomeScreenState>();
+
+  void _setChromeVisible(bool visible) {
+    if (_currentIndex.value == 0) _chromeVisible.value = visible;
+  }
 
   // ------------------------------------------------------------
   // BACK BUTTON: one screen at a time; on Home, press twice to exit
@@ -82,6 +85,11 @@ class _MainShellState extends State<MainShell> {
   DateTime? _lastBackPress;
 
   void _onBack() {
+    final home = _homeKey.currentState;
+    if (_currentIndex.value == 0 && home != null && home.isPastFirstPage) {
+      home.backToFirstPage(); // back to the first story, tabs visible again
+      return;
+    }
     if (_currentIndex.value != 0) {
       _pageController.jumpToPage(0);
       return;
@@ -195,12 +203,15 @@ class _MainShellState extends State<MainShell> {
             physics: const NeverScrollableScrollPhysics(),
             children: [
               RepaintBoundary(
-                child: NewsHomeScreen(
+                child: KeyedSubtree(
                   key: ValueKey('home_${_currentLanguage}_${_currentState}_$_currentDistrict'),
+                  child: NewsHomeScreen(
+                  key: _homeKey,
                   selectedLanguage: _currentLanguage,
                   selectedState: _currentState,
                   selectedDistrict: _currentDistrict,
                   onChromeVisibilityChanged: _setChromeVisible,
+                ),
                 ),
               ),
               RepaintBoundary(
@@ -216,6 +227,18 @@ class _MainShellState extends State<MainShell> {
                 selectedLanguage: _currentLanguage,
                 active: _currentIndex,
                 tabIndex: 2,
+              ),
+              // Unread: stories this phone hasn't shown yet (client: beside Reels in the footer)
+              RepaintBoundary(
+                child: HeadlinePagesScreen(
+                  key: ValueKey('unread_$_currentLanguage'),
+                  feedKey: '_unread_tab',
+                  unreadOnly: true,
+                  embedded: true,
+                  colors: const [Color(0xFF7E57C2), Color(0xFF4527A0)],
+                  title: AppStrings.t('unread', _currentLanguage),
+                  language: _currentLanguage,
+                ),
               ),
               RepaintBoundary(
                 child: LocationScreen(

@@ -34,6 +34,14 @@ export const storyFields = z.object({
 })
 export type StoryFields = z.infer<typeof storyFields>
 
+/** Client rule: a published story's full text is at most 80 words (editor, admin and super admin alike). */
+export const MAX_PUBLISHED_WORDS = 80
+
+function assertPublishLength(body: string | undefined) {
+  const n = (body ?? '').trim().split(/\s+/).filter(Boolean).length
+  if (n > MAX_PUBLISHED_WORDS) throw badRequest(`The full story must be ${MAX_PUBLISHED_WORDS} words or fewer (it has ${n}). Please shorten it before publishing.`)
+}
+
 /** Checks the category exists and that the location chain is consistent (village ∈ mandal ∈ district ∈ state). */
 export async function assertStoryRefs(f: Partial<StoryFields>, current?: Partial<StoryFields>) {
   const merged = { ...current, ...f }
@@ -324,6 +332,7 @@ export async function saveDraft(user: AuthUser, id: string, version: number, edi
 export async function publishSubmission(user: AuthUser, id: string, opts: { version: number; isBreaking: boolean; edits?: Partial<StoryFields> }) {
   const current = (await db.select().from(submissions).where(eq(submissions.id, id)).limit(1))[0]
   if (!current) throw notFound('Submission not found')
+  assertPublishLength(opts.edits?.body ?? current.body)
   if (opts.edits) {
     await assertStoryRefs(opts.edits, current as Partial<StoryFields>)
     await assertOwnImage(opts.edits.coverMediaId, user)
@@ -403,6 +412,7 @@ export const articleEdit = storyFields.partial().extend({ isBreaking: z.boolean(
 export async function updateArticle(user: AuthUser, id: string, edits: z.infer<typeof articleEdit>) {
   const current = (await db.select().from(articles).where(eq(articles.id, id)).limit(1))[0]
   if (!current) throw notFound('Article not found')
+  if (edits.body !== undefined) assertPublishLength(edits.body)
   await assertStoryRefs(edits, current as Partial<StoryFields>)
   await assertOwnImage(edits.coverMediaId, user)
   const updated = await db.transaction(async (tx) => {

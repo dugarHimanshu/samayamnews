@@ -26,6 +26,7 @@ class Wish {
   final String recipientName;
   final String message;
   final String fromNames;
+  final String details; // two short lines: designation and a little about the person
   final String status;
   final String? rejectionReason;
   final DateTime createdAt;
@@ -37,6 +38,7 @@ class Wish {
     required this.recipientName,
     required this.message,
     required this.fromNames,
+    this.details = '',
     required this.status,
     this.rejectionReason,
     required this.createdAt,
@@ -50,6 +52,7 @@ class Wish {
         photoUrl: j['photoUrl']?.toString(),
         recipientName: (j['recipientName'] ?? '').toString(),
         message: (j['message'] ?? '').toString(),
+        details: (j['details'] ?? '').toString(),
         fromNames: (j['fromNames'] ?? '').toString(),
         status: (j['status'] ?? 'pending').toString(),
         rejectionReason: j['rejectionReason']?.toString(),
@@ -96,6 +99,7 @@ class CommunityService {
     required String recipientName,
     required String message,
     required String fromNames,
+    String? details,
     int? districtId,
   }) async =>
       Wish.fromApi(Map<String, dynamic>.from(await _api.post('/wishes', {
@@ -104,6 +108,7 @@ class CommunityService {
         'recipientName': recipientName,
         'message': message,
         'fromNames': fromNames,
+        if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
         'districtId': ?districtId,
       }) as Map));
 

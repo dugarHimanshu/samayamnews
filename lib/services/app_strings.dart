@@ -16,6 +16,7 @@ class AppStrings {
     'read_more': {'english': 'Read More', 'hindi': 'और पढ़ें', 'telugu': 'ఇంకా చదవండి'},
     'all_news': {'english': 'All News', 'hindi': 'सभी समाचार', 'telugu': 'ఆల్ న్యూస్'},
     'unread': {'english': 'Unread', 'hindi': 'अपठित', 'telugu': 'చదవనివి'},
+    'all_read': {'english': 'You have read all the latest news', 'hindi': 'आपने सभी ताज़ा खबरें पढ़ ली हैं', 'telugu': 'తాజా వార్తలన్నీ చదివేశారు'},
     'latest_news': {'english': 'Latest News', 'hindi': 'ताज़ा समाचार', 'telugu': 'తాజా వార్తలు'},
     'wishes': {'english': 'Wishes', 'hindi': 'शुभकामनाएँ', 'telugu': 'శుభాకాంక్షలు'},
     'birthday_wishes': {'english': 'Birthday Wishes', 'hindi': 'जन्मदिन की शुभकामनाएँ', 'telugu': 'పుట్టినరోజు శుభాకాంక్షలు'},

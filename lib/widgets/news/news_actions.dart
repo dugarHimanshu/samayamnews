@@ -34,7 +34,7 @@ Future<void> shareNewsToWhatsApp(NewsArticle a, {String? title, String? summary}
   await SharePlus.instance.share(ShareParams(text: text));
 }
 
-/// Big, clearly labelled action buttons: Like, Share, Comment (+ small Save).
+/// Icon-only action buttons: Like, Share (WhatsApp), Comment (+ small Save).
 class NewsActionBar extends StatelessWidget {
   final NewsArticle article;
   final bool liked;
@@ -67,8 +67,8 @@ class NewsActionBar extends StatelessWidget {
       children: [
         Expanded(
           child: _ActionPill(
-            icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 20, color: liked ? const Color(0xFFE53935) : (dark ? Colors.white : const Color(0xFF1F2937))),
-            label: likeCount > 0 ? 'Like · $likeCount' : 'Like',
+            icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 23, color: liked ? const Color(0xFFE53935) : (dark ? Colors.white : const Color(0xFF1F2937))),
+            label: '', // client: icons only, no words on the buttons
             onTap: onLike,
             dark: dark,
             highlight: liked ? const Color(0xFFFFEBEE) : null,
@@ -77,8 +77,8 @@ class NewsActionBar extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _ActionPill(
-            icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 19, color: _whatsAppGreen),
-            label: 'Share',
+            icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 23, color: _whatsAppGreen),
+            label: '',
             onTap: onShare,
             dark: dark,
           ),
@@ -86,8 +86,8 @@ class NewsActionBar extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _ActionPill(
-            icon: Icon(Icons.mode_comment_outlined, size: 19, color: dark ? Colors.white : const Color(0xFF1F2937)),
-            label: commentCount > 0 ? 'Comment · $commentCount' : 'Comment',
+            icon: Icon(Icons.mode_comment_outlined, size: 22, color: dark ? Colors.white : const Color(0xFF1F2937)),
+            label: '',
             onTap: onComment,
             dark: dark,
           ),
@@ -135,7 +135,8 @@ class _ActionPill extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
-              const SizedBox(width: 6),
+              if (label.isNotEmpty) const SizedBox(width: 6),
+              if (label.isNotEmpty)
               Flexible(
                 child: Text(
                   label,

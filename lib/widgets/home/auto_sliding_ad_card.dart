@@ -103,6 +103,7 @@ class _AutoSlidingAdCardState extends State<AutoSlidingAdCard> {
 
   void _startAutoSlideTimer() {
     _autoSlideTimer?.cancel();
+    if (_pictureOnly) return; // nothing to slide
     _autoSlideTimer = Timer.periodic(const Duration(milliseconds: 3800), (_) {
       if (_isUserTouching || !mounted || _slides.isEmpty) return;
 
@@ -149,8 +150,49 @@ class _AutoSlidingAdCardState extends State<AutoSlidingAdCard> {
     super.dispose();
   }
 
+  /// An ad with only a picture (no headline) is the advertiser's own artwork:
+  /// show it whole on the page, with no sample slides or text.
+  bool get _pictureOnly =>
+      widget.campaign == null && widget.fallbackAd != null && widget.fallbackAd!.headline.trim().isEmpty && widget.fallbackAd!.imageUrl.isNotEmpty;
+
+  Widget _buildPictureAd() {
+    final ad = widget.fallbackAd!;
+    return Container(
+      color: const Color(0xFFF3F1EC),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 56, 14, 14),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: CachedNetworkImage(
+                      imageUrl: ad.imageUrl,
+                      fit: BoxFit.contain,
+                      placeholder: (_, _) => const SizedBox(height: 240, child: Center(child: CircularProgressIndicator())),
+                      errorWidget: (_, _, _) => const Icon(Icons.campaign_outlined, size: 48, color: Colors.black26),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(6)),
+                child: const Text('SPONSORED', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_pictureOnly) return _buildPictureAd();
     final screenHeight = MediaQuery.of(context).size.height;
     final isCompact = screenHeight < 680;
 

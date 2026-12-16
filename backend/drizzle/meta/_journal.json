@@ -43,6 +43,13 @@
       "when": 1796635659029,
       "tag": "0005_state_feed_index",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797428263993,
+      "tag": "0006_wish_details",
+      "breakpoints": true
     }
   ]
 }

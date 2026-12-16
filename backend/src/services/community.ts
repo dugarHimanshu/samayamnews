@@ -83,6 +83,7 @@ export const wishInput = z.object({
   recipientName: z.string().trim().min(2).max(120),
   message: z.string().trim().min(2).max(500),
   fromNames: z.string().trim().min(2).max(300),
+  details: z.string().trim().max(160).nullish(),
   districtId: z.number().int().positive().nullish(),
 })
 
@@ -105,6 +106,7 @@ async function wishDtos(rows: WishRow[]) {
       recipientName: w.recipientName,
       message: w.message,
       fromNames: w.fromNames,
+      details: w.details ?? '',
       district: w.districtId ? (dById.get(w.districtId) ?? null) : null,
       status: w.status,
       rejectionReason: w.rejectionReason,

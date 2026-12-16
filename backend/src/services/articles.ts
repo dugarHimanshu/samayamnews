@@ -189,7 +189,7 @@ export function adDto({ ad, image }: AdRow) {
     tag: ad.tag,
     ctaText: ad.ctaText,
     ctaUrl: ad.ctaUrl,
-    imageUrl: imageDto(image)?.medium ?? ad.imageUrl,
+    imageUrl: imageDto(image)?.large ?? ad.imageUrl, // ads fill the page: use the sharpest size
     slides: ad.slides ?? null,
     scheduleType: ad.scheduleType,
     category: ad.category,

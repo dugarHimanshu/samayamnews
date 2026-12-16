@@ -6,10 +6,14 @@
 // Posters appear here once an editor approves them.
 
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -114,13 +118,7 @@ class _WishesScreenState extends State<WishesScreen> {
                       separatorBuilder: (_, _) => const SizedBox(height: 18),
                       itemBuilder: (_, i) {
                         final w = _items[i];
-                        return WishPoster(
-                          kind: w.kind,
-                          photo: w.photoUrl == null ? null : CachedNetworkImageProvider(w.photoUrl!),
-                          recipientName: w.recipientName,
-                          message: w.message,
-                          fromNames: w.fromNames,
-                        );
+                        return SharableWishPoster(wish: w);
                       },
                     ),
             ),
@@ -135,8 +133,9 @@ class WishPoster extends StatelessWidget {
   final String recipientName;
   final String message;
   final String fromNames;
+  final String details; // designation / about the person, up to 2 lines under the name
 
-  const WishPoster({super.key, required this.kind, this.photo, required this.recipientName, required this.message, required this.fromNames});
+  const WishPoster({super.key, required this.kind, this.photo, required this.recipientName, required this.message, required this.fromNames, this.details = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +180,18 @@ class WishPoster extends StatelessWidget {
                 style: GoogleFonts.notoSansTelugu(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2),
               ),
             ),
+            // Two lines under the name: designation and a little about the person
+            if (details.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+                child: Text(
+                  details.trim(),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.notoSansTelugu(color: Colors.white.withValues(alpha: 0.92), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.3),
+                ),
+              ),
             const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
@@ -229,6 +240,74 @@ class WishPoster extends StatelessWidget {
   }
 }
 
+/// A published poster with a WhatsApp share button underneath (shares the poster picture).
+class SharableWishPoster extends StatefulWidget {
+  final Wish wish;
+  const SharableWishPoster({super.key, required this.wish});
+
+  @override
+  State<SharableWishPoster> createState() => _SharableWishPosterState();
+}
+
+class _SharableWishPosterState extends State<SharableWishPoster> {
+  final _posterKey = GlobalKey();
+  bool _sharing = false;
+
+  Future<void> _share() async {
+    setState(() => _sharing = true);
+    final w = widget.wish;
+    final text = '${_wishTitleTe(w.kind)}\n${w.recipientName}\n\n— M2M · Samayam News';
+    try {
+      final boundary = _posterKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile.fromData(png!.buffer.asUint8List(), mimeType: 'image/png', name: 'wishes.png')],
+        text: text,
+      ));
+    } catch (_) {
+      await SharePlus.instance.share(ShareParams(text: text));
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.wish;
+    final colors = _wishColors(w.kind);
+    return Column(
+      children: [
+        RepaintBoundary(
+          key: _posterKey,
+          child: WishPoster(
+            kind: w.kind,
+            photo: w.photoUrl == null ? null : CachedNetworkImageProvider(w.photoUrl!),
+            recipientName: w.recipientName,
+            message: w.message,
+            fromNames: w.fromNames,
+            details: w.details,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: _sharing ? null : _share,
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white, shape: const StadiumBorder()),
+            icon: _sharing
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const FaIcon(FontAwesomeIcons.whatsapp, size: 18),
+            label: Text('Share', style: GoogleFonts.inter(fontWeight: FontWeight.w800, color: Colors.white)),
+          ),
+        ),
+        Container(height: 2, margin: const EdgeInsets.only(top: 6), color: colors.first.withValues(alpha: 0.08)),
+      ],
+    );
+  }
+}
+
 class WishFormScreen extends StatefulWidget {
   final String kind;
   const WishFormScreen({super.key, required this.kind});
@@ -242,6 +321,7 @@ class _WishFormScreenState extends State<WishFormScreen> {
   final _name = TextEditingController();
   final _message = TextEditingController();
   final _from = TextEditingController();
+  final _details = TextEditingController();
   XFile? _photo;
   Uint8List? _bytes;
   bool _sending = false;
@@ -250,14 +330,14 @@ class _WishFormScreenState extends State<WishFormScreen> {
   void initState() {
     super.initState();
     _message.text = widget.kind == 'birthday' ? 'మీకు పుట్టినరోజు శుభాకాంక్షలు! 🎂' : 'మీకు పెళ్లిరోజు శుభాకాంక్షలు! 💐';
-    for (final c in [_name, _message, _from]) {
+    for (final c in [_name, _message, _from, _details]) {
       c.addListener(() => setState(() {}));
     }
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _message, _from]) {
+    for (final c in [_name, _message, _from, _details]) {
       c.dispose();
     }
     super.dispose();
@@ -289,6 +369,7 @@ class _WishFormScreenState extends State<WishFormScreen> {
         recipientName: _name.text.trim(),
         message: _message.text.trim(),
         fromNames: _from.text.trim(),
+        details: _details.text.trim(),
       );
       if (!mounted) return;
       await showDialog<void>(
@@ -346,6 +427,7 @@ class _WishFormScreenState extends State<WishFormScreen> {
                   recipientName: _name.text,
                   message: _message.text,
                   fromNames: _from.text,
+                  details: _details.text,
                 ),
               ),
             ),
@@ -363,6 +445,14 @@ class _WishFormScreenState extends State<WishFormScreen> {
               validator: (v) => (v ?? '').trim().length < 2 ? 'Please enter the name' : null,
             ),
             const SizedBox(height: 12),
+            TextFormField(
+              controller: _details,
+              minLines: 2,
+              maxLines: 2,
+              maxLength: 160,
+              decoration: _dec('Designation / about them (2 lines, optional)', Icons.badge_rounded),
+            ),
+            const SizedBox(height: 4),
             TextFormField(
               controller: _message,
               maxLines: 3,

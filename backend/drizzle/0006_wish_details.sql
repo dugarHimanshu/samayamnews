@@ -1,0 +1,1 @@
+ALTER TABLE "app"."wishes" ADD COLUMN "details" text;

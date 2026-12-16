@@ -5,11 +5,10 @@
 //    fit however many categories the newsroom configures.
 //  • The topic categories come from the server (/v1/categories), so changing the
 //    list never needs a new app release.
-//  • The app adds four tiles of its own, in the client's order: All News (every
-//    story), Telangana and Andhra Pradesh (stories from that state) and Unread
-//    (stories this phone hasn't shown yet).
+//  • The app adds Telangana and Andhra Pradesh tiles (stories from that state).
+//    Houses and Lands / Plots open from inside Real Estate. Unread is a bottom tab.
 //  • Names are always in the reader's chosen language.
-//  • Opening a tile shows its news scrolling normally, laid out like Home.
+//  • Opening a tile shows its news with the same page turn as Home.
 
 import 'dart:math' as math;
 
@@ -116,6 +115,52 @@ class _CategoryScreenState extends State<CategoryScreen> {
     });
   }
 
+  /// Real Estate: pick Houses or Lands / Plots, then see that news.
+  void _openSubcategories(String title, _Look look, List<_TileData> subs) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          // Keep the tiles clear of the phone's gesture bar.
+          padding: EdgeInsets.fromLTRB(16, 14, 16, 24 + MediaQuery.of(sheet).viewPadding.bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 14),
+              Text(title, style: GoogleFonts.notoSansTelugu(fontSize: 19, fontWeight: FontWeight.w800, color: look.colors.last)),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  for (final (i, t) in subs.indexed) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 130,
+                        child: _HeadlineTile(
+                          data: _TileData(
+                            label: t.label,
+                            look: t.look,
+                            onTap: () {
+                              Navigator.pop(sheet);
+                              t.onTap();
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
@@ -145,27 +190,33 @@ class _CategoryScreenState extends State<CategoryScreen> {
     final stateTiles = [
       for (final (i, st) in states.indexed) feedTile('_state$i', st.display(_lang), stateId: st.id, look: _looks['_state${i % 2}']),
     ];
-    final unreadTile = feedTile('_unread', AppStrings.t('unread', widget.selectedLanguage), unread: true);
-
-    // Client's order: All News · Politics · Movies · Sports · Business · Telangana ·
-    // Andhra Pradesh · National · World · Devotional · Weather · Unread · the rest.
-    // The state tiles go after Business and Unread after Weather (or at the end if
-    // those categories are ever removed).
-    final tiles = <_TileData>[feedTile('_all', AppStrings.t('all_news', widget.selectedLanguage))];
-    var statesPlaced = false, unreadPlaced = false;
+    // Client (round 4): no All News, World or Unread tiles here (Unread is a bottom tab);
+    // Houses and Lands / Plots open from inside Real Estate.
+    const hidden = {'world', 'international', 'houses', 'lands-plots'};
+    final subOf = {for (final c in _cats) c.slug: c};
+    final tiles = <_TileData>[];
+    var statesPlaced = false;
     for (final c in _cats) {
-      tiles.add(feedTile(c.slug, _name(c), category: c.slug));
+      if (hidden.contains(c.slug)) continue;
+      if (c.slug == 'real-estate') {
+        final subs = [for (final k in const ['houses', 'lands-plots']) if (subOf[k] != null) subOf[k]!];
+        final look = _looks['real-estate']!;
+        tiles.add(subs.isEmpty
+            ? feedTile(c.slug, _name(c), category: c.slug)
+            : _TileData(
+                label: _name(c),
+                look: look,
+                onTap: () => _openSubcategories(_name(c), look, [for (final sc in subs) feedTile(sc.slug, _name(sc), category: sc.slug)]),
+              ));
+      } else {
+        tiles.add(feedTile(c.slug, _name(c), category: c.slug));
+      }
       if (c.slug == 'business' && !statesPlaced) {
         tiles.addAll(stateTiles);
         statesPlaced = true;
       }
-      if (c.slug == 'weather' && !unreadPlaced) {
-        tiles.add(unreadTile);
-        unreadPlaced = true;
-      }
     }
     if (!statesPlaced) tiles.addAll(stateTiles);
-    if (!unreadPlaced) tiles.add(unreadTile);
     // Client point 18: Birthday and Marriage Day wishes also live in Categories.
     for (final (kind, key, look) in const [
       ('birthday', 'birthday_wishes', _Look(Icons.cake_rounded, [Color(0xFFEC407A), Color(0xFFAD1457)])),
@@ -289,8 +340,7 @@ class _HeadlineTile extends StatelessWidget {
 }
 
 // ============================================================================
-// One category's news, scrolling naturally upwards with the same card layout
-// as the Home page (no Reels snapping, no Full Story option)
+// One category's news, with the same cards and the same page turn as Home
 // ============================================================================
 
 class HeadlinePagesScreen extends StatefulWidget {
@@ -298,6 +348,7 @@ class HeadlinePagesScreen extends StatefulWidget {
   final String? categorySlug; // only this category's news
   final int? stateId; // only news from this state
   final bool unreadOnly; // only stories this phone hasn't shown yet
+  final bool embedded; // shown as a bottom tab (Unread): no app bar, room for the tabs
   final List<Color> colors;
   final String title;
   final String language;
@@ -308,6 +359,7 @@ class HeadlinePagesScreen extends StatefulWidget {
     this.categorySlug,
     this.stateId,
     this.unreadOnly = false,
+    this.embedded = false,
     required this.colors,
     required this.title,
     required this.language,
@@ -318,7 +370,6 @@ class HeadlinePagesScreen extends StatefulWidget {
 }
 
 class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
-  final ScrollController _scrollController = ScrollController();
   final List<NewsArticle> _items = [];
   final Set<String> _likedIds = {};
   final Set<String> _initiallyLiked = {};
@@ -330,32 +381,14 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
     _load();
   }
 
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  double _cardExtent = 0; // card height + separator, set during layout
-
-  void _onScroll() {
-    _markVisibleRead();
-    if (_loadingMore || _cursor == null) return;
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 400) {
-      _load(more: true);
-    }
-  }
-
-  // The story filling the screen counts as read (for the Unread category).
-  void _markVisibleRead() {
-    if (_cardExtent <= 0 || _items.isEmpty) return;
-    final offset = _scrollController.hasClients ? _scrollController.offset : 0.0;
-    final i = (offset / _cardExtent).round().clamp(0, _items.length - 1);
+  // The story on screen counts as read (for Unread); load more near the end.
+  void _onPage(int i) {
+    if (i < 0 || i >= _items.length) return;
     ReadNewsStore.instance.markRead(_items[i].id);
+    if (!_loadingMore && _cursor != null && i >= _items.length - 4) _load(more: true);
   }
 
   Future<void> _load({bool more = false}) async {
@@ -378,7 +411,6 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
         _loading = false;
         _loadingMore = false;
       });
-      if (!more) WidgetsBinding.instance.addPostFrameCallback((_) => _markVisibleRead());
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -396,62 +428,47 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F5),
-      appBar: AppBar(
-        backgroundColor: colors.last,
-        foregroundColor: Colors.white,
-        title: Text(widget.title, style: GoogleFonts.notoSansTelugu(fontWeight: FontWeight.w800, fontSize: 18)),
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: colors.last,
+              foregroundColor: Colors.white,
+              title: Text(widget.title, style: GoogleFonts.notoSansTelugu(fontWeight: FontWeight.w800, fontSize: 18)),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
-              ? Center(child: Text(widget.unreadOnly ? 'You have read all the latest news' : 'No news in this category yet', style: GoogleFonts.inter(color: Colors.black54)))
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    // Match the Home page card height so photo size, word limit,
-                    // font size and layout are identical while scrolling naturally.
-                    final cardHeight = constraints.maxHeight;
-                    _cardExtent = cardHeight + 8; // + separator
-                    return ListView.separated(
-                      controller: _scrollController,
-                      itemCount: _items.length + (_loadingMore ? 1 : 0),
-                      separatorBuilder: (_, _) => const Divider(height: 8, thickness: 8, color: Color(0xFFECECE8)),
-                      itemBuilder: (_, index) {
-                        if (index >= _items.length) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 20),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-                        final article = _items[index];
-                        final articleKey = article.id.isNotEmpty ? article.id : '${article.title}-$index';
-                        return SizedBox(
-                          height: cardHeight,
-                          child: HomeNewsStoryCard(
-                            key: ValueKey('cat_${widget.feedKey}_$articleKey'),
-                            article: article,
-                            allArticles: _items,
-                            liked: _likedIds.contains(articleKey),
-                            likedInitially: _initiallyLiked.contains(articleKey),
-                            bookmarked: _savedStore.isSaved(article.id),
-                            enableFullStoryTap: false,
-                            bottomPadding: bottomInset,
-                            onLike: () {
-                              HapticFeedback.lightImpact();
-                              setState(() {
-                                if (!_likedIds.add(articleKey)) {
-                                  _likedIds.remove(articleKey);
-                                }
-                              });
-                            },
-                            onBookmark: () async {
-                              await _savedStore.toggle(article);
-                              if (mounted) setState(() {});
-                            },
-                            selectedLanguage: widget.language,
-                            selectedDistrict: article.districtName,
-                          ),
-                        );
+              ? Center(child: Text(widget.unreadOnly ? AppStrings.t('all_read', widget.language) : 'No news in this category yet', style: GoogleFonts.notoSansTelugu(color: Colors.black54)))
+              // Same page turn (speed and animation) as the Home news.
+              : BookPageFlip(
+                  itemCount: _items.length,
+                  onPageChanged: _onPage,
+                  itemBuilder: (_, index) {
+                    final article = _items[index];
+                    final articleKey = article.id.isNotEmpty ? article.id : '${article.title}-$index';
+                    return HomeNewsStoryCard(
+                      key: ValueKey('cat_${widget.feedKey}_$articleKey'),
+                      article: article,
+                      allArticles: _items,
+                      liked: _likedIds.contains(articleKey),
+                      likedInitially: _initiallyLiked.contains(articleKey),
+                      bookmarked: _savedStore.isSaved(article.id),
+                      enableFullStoryTap: false,
+                      bottomPadding: widget.embedded ? bottomInset + kNewsBottomBarSpace : bottomInset,
+                      onLike: () {
+                        HapticFeedback.lightImpact();
+                        setState(() {
+                          if (!_likedIds.add(articleKey)) {
+                            _likedIds.remove(articleKey);
+                          }
+                        });
                       },
+                      onBookmark: () async {
+                        await _savedStore.toggle(article);
+                        if (mounted) setState(() {});
+                      },
+                      selectedLanguage: widget.language,
+                      selectedDistrict: article.districtName,
                     );
                   },
                 ),

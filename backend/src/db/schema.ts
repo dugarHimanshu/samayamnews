@@ -393,6 +393,8 @@ export const wishes = app.table(
     recipientName: text('recipient_name').notNull(),
     message: text('message').notNull(),
     fromNames: text('from_names').notNull(),
+    /** Two short lines under the name: designation and a little about the person. */
+    details: text('details'),
     districtId: integer('district_id').references(() => locations.id),
     status: applicationStatusEnum('status').notNull().default('pending'),
     submittedBy: uuid('submitted_by')

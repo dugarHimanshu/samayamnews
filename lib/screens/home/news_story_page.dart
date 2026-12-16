@@ -9,6 +9,7 @@ import '../../services/api_client.dart';
 import '../../services/news_service.dart';
 import '../../services/article_translator.dart';
 import '../../widgets/news/news_actions.dart';
+import '../../widgets/news/news_brand.dart';
 import '../../data/demo_news.dart';
 import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/timeline/story_timeline_sheet.dart';
@@ -110,7 +111,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
   /// Body text; the follow-up anchor word is highlighted and opens the earlier story.
   Widget _bodyText(String text) {
-    final style = GoogleFonts.inter(fontSize: 16.5, height: 1.8, fontWeight: FontWeight.w400, color: Colors.black87);
+    final style = NewsFonts.body(16.5, height: 1.75);
     final anchor = _article.relatedAnchor?.trim() ?? '';
     final relatedId = _article.relatedArticleId;
     final at = anchor.isEmpty ? -1 : text.indexOf(anchor);
@@ -203,7 +204,6 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
-    final screenWidth = MediaQuery.of(context).size.width;
 
     final displayTitle = _translatedTitle.isNotEmpty
         ? _translatedTitle
@@ -223,7 +223,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverAppBar(
-                expandedHeight: MediaQuery.of(context).size.height * 0.45, // same 45% photo as the news pages
+                expandedHeight: MediaQuery.of(context).size.height * kNewsPhotoFraction, // same photo height as the news pages
                 pinned: true,
                 backgroundColor: Colors.black,
                 elevation: 0,
@@ -258,17 +258,17 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                       Positioned(
                         left: 0,
                         bottom: 0,
-                        child: M2MCornerTag(width: (screenWidth * 0.36).clamp(110.0, 170.0)),
+                        child: const M2MCornerTag(),
                       ),
                       Positioned(
-                        right: 12,
-                        bottom: 12,
-                        child: _StoryBrandBadge(asset: 'assets/public/images/brand/samayam_wide.jpg', width: (screenWidth * 0.36).clamp(110.0, 170.0)),
+                        right: 8,
+                        bottom: 6,
+                        child: const SamayamBadge(),
                       ),
 
                       Positioned(
                         left: 20,
-                        bottom: 20 + (screenWidth * 0.36).clamp(110.0, 170.0) * 0.36 + 10, // above the logos
+                        bottom: 36, // above the logos
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -307,12 +307,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                       // Title using Poppins Font
                       Text(
                         displayTitle,
-                        style: GoogleFonts.poppins(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                          color: Colors.black,
-                        ),
+                        style: NewsFonts.title(24),
                       ),
                       const SizedBox(height: 18),
 
@@ -406,14 +401,9 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                           children: [
                             Text(
                               displayDescription,
-                              style: GoogleFonts.inter(
-                                fontSize: 17,
-                                height: 1.7,
-                                fontWeight: FontWeight.w400,
-                                color: Colors.black87,
-                              ),
+                              style: NewsFonts.body(16.5, height: 1.75),
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 12),
                             _bodyText(displayBody),
                             const SizedBox(height: 24),
                             // Story Timeline & Follow-up Developments
@@ -537,47 +527,5 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
   String _initial(String name) {
     return name.trim().isEmpty ? '•' : name.trim()[0].toUpperCase();
-  }
-}
-
-/// A client logo on the story photo, on a white card so it reads on any picture.
-class _StoryBrandBadge extends StatelessWidget {
-  final String asset;
-  final double width;
-  const _StoryBrandBadge({required this.asset, required this.width});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-      ),
-    );
-  }
-}
-
-/// The M2M tag, styled like the client's reference: flush in the photo's
-/// bottom-left corner, no frame, slightly see-through, rounded only on the inside corner.
-class M2MCornerTag extends StatelessWidget {
-  final double width;
-  const M2MCornerTag({super.key, required this.width});
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: 0.92,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.only(topRight: Radius.circular(8)),
-        child: Image.asset('assets/public/images/brand/m2m_banner.jpg', width: width, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-      ),
-    );
   }
 }

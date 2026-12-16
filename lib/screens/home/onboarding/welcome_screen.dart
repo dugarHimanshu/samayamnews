@@ -84,38 +84,31 @@ class WelcomeScreen extends StatelessWidget {
                   // ======================================================
                   // HEADLINE
                   // ======================================================
-                  Text(
-                    'Stay informed.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 39,
-                      fontWeight: FontWeight.w600,
-                      height: 1.02,
-                      color: const Color(0xFF151515),
+                  // Two-line tagline: "Stay" in ink, the key word in the brand gradient.
+                  const _TaglineLine(word: 'informed.', colors: [Color(0xFFE53935), Color(0xFFFF8F00)]),
+                  const SizedBox(height: 2),
+                  const _TaglineLine(word: 'connected.', colors: [Color(0xFF2E8459), Color(0xFF00897B)]),
+
+                  const SizedBox(height: 16),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: const Color(0xFFFFC94A), width: 1.2),
+                      boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))],
                     ),
-                  ),
-
-                  Text(
-                    'Stay connected.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 39,
-                      fontWeight: FontWeight.w600,
-                      height: 1.02,
-                      color: const Color(0xFF151515),
-                    ),
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  Text(
-                    'Your world. Your language. Your news.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      color: const Color(0xFF777777),
-                      letterSpacing: 0.25,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFFF8F00)),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Your world · Your language · Your news',
+                          style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFF3A3A3A), letterSpacing: 0.2),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -744,6 +737,41 @@ class _AuroraBlob extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Stay" + a word painted in a gradient and a soft underline.
+class _TaglineLine extends StatelessWidget {
+  final String word;
+  final List<Color> colors;
+  const _TaglineLine({required this.word, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final base = GoogleFonts.playfairDisplay(fontSize: 38, fontWeight: FontWeight.w800, height: 1.08, color: const Color(0xFF151515));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text('Stay ', style: base),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 2,
+              right: 2,
+              bottom: 5,
+              child: Container(height: 9, decoration: BoxDecoration(color: colors.last.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(4))),
+            ),
+            ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (r) => LinearGradient(colors: colors).createShader(r),
+              child: Text(word, style: base.copyWith(fontStyle: FontStyle.italic)),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -142,6 +142,7 @@ class _WishesReviewScreenState extends State<WishesReviewScreen> {
                                   recipientName: w.recipientName,
                                   message: w.message,
                                   fromNames: w.fromNames,
+                                  details: w.details,
                                 ),
                               ),
                               const SizedBox(height: 8),

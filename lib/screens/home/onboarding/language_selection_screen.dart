@@ -1,7 +1,7 @@
 // screens/home/onboarding/language_selection_screen.dart
 //
 // Opening setup on ONE colourful screen: language → state → district.
-// Districts are compact chips so a whole state fits without long rows.
+// Districts are an even grid of name cards (pin icon, clear Telugu / English font).
 // (Class name kept so every login flow that opens it still works.)
 
 import 'package:flutter/material.dart';
@@ -262,21 +262,25 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
     final stateIndex = _loc.states.indexWhere((s) => s.id == _state?.id);
     final colors = _stateColors[(stateIndex < 0 ? 0 : stateIndex) % _stateColors.length];
     return LayoutBuilder(builder: (context, box) {
-      // Shrink chips a little on small screens so the whole state fits.
-      final compact = box.maxHeight < 360;
+      // Even grid of name cards: 3 across (2 on very narrow screens), scrolls if needed.
+      final cols = box.maxWidth < 300 ? 2 : 3;
+      const gap = 8.0;
+      final w = (box.maxWidth - gap * (cols - 1)) / cols;
       return SingleChildScrollView(
         child: Wrap(
-          spacing: 6,
-          runSpacing: compact ? 5 : 7,
-          alignment: WrapAlignment.center,
+          spacing: gap,
+          runSpacing: gap,
           children: [
             for (final d in list)
-              _DistrictChip(
-                label: _name(d),
-                selected: _district?.id == d.id,
-                colors: colors,
-                compact: compact,
-                onTap: () => setState(() => _district = d),
+              SizedBox(
+                width: w,
+                child: _DistrictChip(
+                  label: _name(d),
+                  selected: _district?.id == d.id,
+                  colors: colors,
+                  compact: box.maxHeight < 360,
+                  onTap: () => setState(() => _district = d),
+                ),
               ),
           ],
         ),
@@ -348,27 +352,48 @@ class _DistrictChip extends StatelessWidget {
 
   const _DistrictChip({required this.label, required this.selected, required this.colors, required this.compact, required this.onTap});
 
+  static final _telugu = RegExp(r'[\u0C00-\u0C7F]');
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 11, vertical: compact ? 5 : 7),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: selected ? LinearGradient(colors: colors) : null,
-          color: selected ? null : colors.first.withValues(alpha: 0.10),
-          border: Border.all(color: selected ? Colors.transparent : colors.first.withValues(alpha: 0.35)),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.notoSansTelugu(
-            fontSize: compact ? 11.5 : 12.5,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-            color: selected ? Colors.white : colors.last,
-            height: 1.1,
+    final fg = selected ? Colors.white : const Color(0xFF263238);
+    final style = _telugu.hasMatch(label)
+        ? GoogleFonts.mandali(fontSize: compact ? 14 : 15.5, fontWeight: FontWeight.w700, color: fg, height: 1.1)
+        : GoogleFonts.poppins(fontSize: compact ? 11.5 : 12.5, fontWeight: FontWeight.w600, color: fg, height: 1.15, letterSpacing: 0.1);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: compact ? 40 : 46,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: selected ? LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors) : null,
+            color: selected ? null : Colors.white,
+            border: Border.all(color: selected ? Colors.transparent : colors.first.withValues(alpha: 0.28), width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: (selected ? colors.last : Colors.black).withValues(alpha: selected ? 0.30 : 0.05),
+                blurRadius: selected ? 10 : 6,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(selected ? Icons.check_circle_rounded : Icons.location_on_rounded, size: compact ? 13 : 15, color: selected ? Colors.white : colors.first),
+              const SizedBox(width: 4),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, maxLines: 1, style: style),
+                ),
+              ),
+            ],
           ),
         ),
       ),

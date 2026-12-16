@@ -18,7 +18,6 @@ import '../../models/advertisement_campaign.dart';
 import '../../services/news_service.dart';
 import '../../services/saved_news_store.dart';
 import '../../services/read_news_store.dart';
-import '../../services/app_strings.dart';
 import '../../services/magazine_store.dart';
 import '../../services/article_translator.dart';
 import '../../services/story_timeline_service.dart';
@@ -26,6 +25,7 @@ import '../../utils/display_formatters.dart';
 import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/home/auto_sliding_ad_card.dart';
 import '../../widgets/news/news_actions.dart';
+import '../../widgets/news/news_brand.dart';
 import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
 import 'news_story_page.dart';
 import '../../widgets/timeline/story_timeline_sheet.dart';
@@ -753,10 +753,10 @@ class NewsHomeScreen extends StatefulWidget {
   });
 
   @override
-  State<NewsHomeScreen> createState() => _NewsHomeScreenState();
+  State<NewsHomeScreen> createState() => NewsHomeScreenState();
 }
 
-class _NewsHomeScreenState extends State<NewsHomeScreen>
+class NewsHomeScreenState extends State<NewsHomeScreen>
     with WidgetsBindingObserver {
   // Key lets us call jumpToPage() on the flip widget (used after reloading news)
   final GlobalKey<BookPageFlipState> _flipKey = GlobalKey<BookPageFlipState>();
@@ -777,7 +777,6 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
   String? _error;
   int _currentPage = 0;
   bool _showHeader = true;
-  double _lastPage = 0;
   final Set<String> _likedArticleIds = {};
   final Set<String> _initiallyLiked = {}; // server already counted these in likeCount
   Timer? _headTimer;
@@ -891,7 +890,6 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
         _hasNewStories = false;
         _isLoading = false;
         _currentPage = 0;
-        _lastPage = 0;
       });
       _loadMyLikes(page.articles);
       _trackPage(0); // the first page is on screen now (later pages report through onPageChanged)
@@ -936,24 +934,23 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
   }
 
   // Called every frame while flipping, with the live page position.
-  // Hides the header when flipping forward, shows it when flipping back.
+  // Client: the bottom tabs show on the first story only; from the second story on
+  // they are hidden (Back returns to the first story and brings them back).
   void _onScroll(double page) {
-    if (page > _lastPage + 0.02 && _showHeader) {
-      _showHeader = false;
-      widget.onChromeVisibilityChanged?.call(false);
-    } else if ((page < _lastPage - 0.02 || page <= 0.05) && !_showHeader) {
-      _showHeader = true;
-      widget.onChromeVisibilityChanged?.call(true);
+    final show = page < 0.5;
+    if (show != _showHeader) {
+      _showHeader = show;
+      widget.onChromeVisibilityChanged?.call(show);
     }
-    _lastPage = page;
   }
 
-  // Tap anywhere to show / hide the header
-  void _toggleChrome() {
-    setState(() {
-      _showHeader = !_showHeader;
-      widget.onChromeVisibilityChanged?.call(_showHeader);
-    });
+  /// True when the reader is past the first story (Back then returns to it).
+  bool get isPastFirstPage => _currentPage > 0;
+
+  void backToFirstPage() {
+    _flipKey.currentState?.jumpToPage(0);
+    setState(() => _currentPage = 0);
+    _onScroll(0);
   }
 
   // Total pages in feed
@@ -1002,6 +999,8 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
       },
       selectedLanguage: widget.selectedLanguage,
       selectedDistrict: widget.selectedDistrict,
+      // The bottom tabs are hidden after the first story, so later pages use that space.
+      bottomPadding: index == 0 ? null : 12 + MediaQuery.of(context).padding.bottom,
     );
   }
 
@@ -1050,10 +1049,9 @@ class _NewsHomeScreenState extends State<NewsHomeScreen>
       color: const Color(0xFFF8F8F6),
       child: Stack(
         children: [
-          // Tap anywhere to show/hide the header (drags are handled by BookPageFlip)
+          // Drags are handled by BookPageFlip
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _toggleChrome,
             child: BookPageFlip(
               key: _flipKey,
               itemCount: total,
@@ -1140,7 +1138,7 @@ class HomeNewsStoryCard extends StatefulWidget {
     required this.selectedLanguage,
     required this.selectedDistrict,
     this.allArticles,
-    this.enableFullStoryTap = false, // client: no Full Story / Read More — the page shows everything
+    this.enableFullStoryTap = false, // client: no Full Story / Read More — the page ends within 10 lines
     this.bottomPadding,
   });
 
@@ -1196,60 +1194,23 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
 
   String get _bodySource => widget.article.content.isNotEmpty ? widget.article.content : widget.article.bodyPreview;
 
-  static const int _maxPageWords = 85; // client: show up to ~85 words, Read More for the rest
+  static const int _maxPageLines = 10; // client: the story ends within 10 lines, no Read More
 
-  static List<String> _words(String t) => t.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-
-  /// Summary then story text, cut to [_maxPageWords] words and to the space on the
-  /// page, with "Read More" when the story continues.
-  Widget _pageText(BoxConstraints box, double descSize, double bodySize, double descLh, double bodyLh) {
-    final descStyle = GoogleFonts.inter(fontSize: descSize, height: descLh, fontWeight: FontWeight.w500, color: Colors.black87);
-    final bodyStyle = GoogleFonts.inter(fontSize: bodySize, height: bodyLh, fontWeight: FontWeight.w400, color: const Color(0xFF222222));
-
-    final descW = _words(_desc);
-    final descShown = descW.take(_maxPageWords).join(' ');
-    final bodyBudget = (_maxPageWords - descW.length).clamp(0, _maxPageWords);
-    final bodyW = _words(_body);
-    var bodyShown = bodyW.take(bodyBudget).join(' ');
-    // Story length in words before any translation (the feed sends the body's count).
-    final totalWords = _words(widget.article.description).length +
-        (widget.article.content.isNotEmpty ? _words(widget.article.content).length : widget.article.bodyWords);
-    final cutByWords = totalWords > _maxPageWords || descW.length > _maxPageWords || bodyW.length > bodyBudget;
-    if (cutByWords && bodyShown.isNotEmpty) bodyShown = '$bodyShown…';
-
-    TextSpan spans({bool plain = false}) => TextSpan(children: [
-          if (descShown.isNotEmpty) TextSpan(text: descShown, style: descStyle),
-          if (descShown.isNotEmpty && bodyShown.isNotEmpty) TextSpan(text: '\n', style: bodyStyle.copyWith(height: 1.9)),
-          if (bodyShown.isNotEmpty) ...(plain ? [TextSpan(text: bodyShown, style: bodyStyle)] : _bodySpans(bodyShown, bodyStyle)),
-        ]);
-
-    final lineH = bodySize * bodyLh;
-    const readMoreH = 34.0;
-    final allLines = (box.maxHeight / lineH).floor().clamp(1, 40);
-    final tp = TextPainter(text: spans(plain: true), maxLines: allLines, textDirection: Directionality.of(context))
-      ..layout(maxWidth: box.maxWidth);
-    final needMore = cutByWords || tp.didExceedMaxLines;
-    tp.dispose();
-    final lines = needMore ? ((box.maxHeight - readMoreH) / lineH).floor().clamp(1, 40) : allLines;
-
-    final text = Text.rich(spans(), maxLines: lines, overflow: TextOverflow.ellipsis);
-    if (!needMore) return text;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Flexible(child: text),
-        SizedBox(
-          height: readMoreH,
-          child: TextButton(
-            onPressed: _openFullStory,
-            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            child: Text(
-              '${AppStrings.t('read_more', _lang)} →',
-              style: GoogleFonts.notoSansTelugu(fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF1565C0)),
-            ),
-          ),
-        ),
-      ],
+  /// Summary then story text in one style, at most [_maxPageLines] lines
+  /// (fewer if the page is short).
+  Widget _pageText(BoxConstraints box, double size, double lh) {
+    final style = NewsFonts.body(size, height: lh);
+    final desc = _desc.trim();
+    final body = _body.trim();
+    final lines = (box.maxHeight / (size * lh)).floor().clamp(1, _maxPageLines);
+    return Text.rich(
+      TextSpan(children: [
+        if (desc.isNotEmpty) TextSpan(text: desc, style: style),
+        if (desc.isNotEmpty && body.isNotEmpty) TextSpan(text: '\n', style: style),
+        if (body.isNotEmpty) ..._bodySpans(body, style),
+      ]),
+      maxLines: lines,
+      overflow: TextOverflow.ellipsis,
     );
   }
 
@@ -1303,7 +1264,6 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   void _initContent() {
     _title = widget.article.title;
     _desc = widget.article.description;
-    // Feed items carry a preview of the story text; the full story opens with Read More.
     _body = _bodySource;
   }
 
@@ -1433,12 +1393,10 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   Widget build(BuildContext context) {
     final maxW = NewsLayoutConfig.maxWidth(context);
 
-    // Client layout: photo 45% of the page, text ~50%, the rest margins.
+    // Client layout: photo 6 cm (kNewsPhotoFraction of the page), text below.
     return LayoutBuilder(builder: (context, page) {
     final pageH = page.maxHeight.isFinite ? page.maxHeight : MediaQuery.of(context).size.height;
-    final heroH = pageH * 0.45;
-    final pageW = page.maxWidth.isFinite ? page.maxWidth : MediaQuery.of(context).size.width;
-    final logoW = (pageW * 0.36).clamp(110.0, 170.0);
+    final heroH = pageH * kNewsPhotoFraction;
     return Center(
       child: Container(
         constraints: BoxConstraints(maxWidth: maxW),
@@ -1477,16 +1435,8 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                     ),
                   ),
                   // Client's logos at the bottom of the photo: M2M left, Samayam right
-                  Positioned(
-                    left: 0,
-                    bottom: 0,
-                    child: M2MCornerTag(width: logoW),
-                  ),
-                  Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: _BrandBadge(asset: 'assets/public/images/brand/samayam_wide.jpg', width: logoW),
-                  ),
+                  const Positioned(left: 0, bottom: 0, child: M2MCornerTag()),
+                  const Positioned(right: 8, bottom: 6, child: SamayamBadge()),
                 ],
               ),
             ),
@@ -1505,10 +1455,8 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                     final availableHeight = constraints.maxHeight;
                     final isSmallScreen = availableHeight < 360;
                     final titleLines = isSmallScreen ? 2 : 3;
-                    final descFontSize = isSmallScreen ? 14.5 : 16.0;
-                    final bodyFontSize = isSmallScreen ? 15.0 : 16.5;
-                    const descLineHeight = 1.45;
-                    const bodyLineHeight = 1.5;
+                    final bodyFontSize = isSmallScreen ? 14.5 : 15.5;
+                    const bodyLineHeight = 1.55;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1554,12 +1502,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                                   _title,
                                   maxLines: titleLines,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: isSmallScreen ? 19 : 22,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.22,
-                                    color: Colors.black,
-                                  ),
+                                  style: NewsFonts.title(isSmallScreen ? 18 : 20),
                                 ),
                                 const SizedBox(height: 7),
                                 // Thin line under the title
@@ -1569,10 +1512,10 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                                   height: 1,
                                 ),
                                 const SizedBox(height: 8),
-                                // Summary + story text: up to 85 words, as much as fits.
+                                // Summary + story text: up to 10 lines.
                                 Expanded(
                                   child: LayoutBuilder(
-                                    builder: (context, box) => _pageText(box, descFontSize, bodyFontSize, descLineHeight, bodyLineHeight),
+                                    builder: (context, box) => _pageText(box, bodyFontSize, bodyLineHeight),
                                   ),
                                 ),
                               ],
@@ -1617,30 +1560,6 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
       ),
     );
     });
-  }
-}
-
-/// A client logo shown on the news photo, on a white card so it reads on any picture.
-class _BrandBadge extends StatelessWidget {
-  final String asset;
-  final double width;
-  const _BrandBadge({required this.asset, required this.width});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 2))],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-      ),
-    );
   }
 }
 
