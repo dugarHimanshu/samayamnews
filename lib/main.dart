@@ -169,7 +169,8 @@ class _AuthGateState extends State<AuthGate> {
 }
 
 /// First screen while the app starts: the client's publication logo
-/// (Sreeja Sree Publication · M2M · Minute 2 Minute Short News).
+/// (Sreeja Sree Publication presents · M2M · Minute 2 Minute Short News),
+/// exactly as the client sent it.
 class AppSplash extends StatelessWidget {
   const AppSplash({super.key});
 
@@ -179,7 +180,7 @@ class AppSplash extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Center(
-        child: Image.asset('assets/public/images/brand/m2m_publication.jpg', width: (w * 0.72).clamp(200.0, 360.0), fit: BoxFit.contain),
+        child: Image.asset('assets/public/images/brand/m2m_launch.png', width: (w * 0.72).clamp(200.0, 360.0), fit: BoxFit.contain),
       ),
     );
   }
