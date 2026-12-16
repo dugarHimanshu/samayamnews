@@ -240,7 +240,7 @@ class WishPoster extends StatelessWidget {
   }
 }
 
-/// A published poster with a WhatsApp share button underneath (shares the poster picture).
+/// A published poster with a WhatsApp logo button underneath (shares the poster picture).
 class SharableWishPoster extends StatefulWidget {
   final Wish wish;
   const SharableWishPoster({super.key, required this.wish});
@@ -293,13 +293,24 @@ class _SharableWishPosterState extends State<SharableWishPoster> {
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: _sharing ? null : _share,
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white, shape: const StadiumBorder()),
-            icon: _sharing
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const FaIcon(FontAwesomeIcons.whatsapp, size: 18),
-            label: Text('Share', style: GoogleFonts.inter(fontWeight: FontWeight.w800, color: Colors.white)),
+          // Client: just the WhatsApp logo, no word on the button.
+          child: Material(
+            color: const Color(0xFF25D366),
+            shape: const CircleBorder(),
+            elevation: 2,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _sharing ? null : _share,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: _sharing
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const FaIcon(FontAwesomeIcons.whatsapp, size: 26, color: Colors.white),
+                ),
+              ),
+            ),
           ),
         ),
         Container(height: 2, margin: const EdgeInsets.only(top: 6), color: colors.first.withValues(alpha: 0.08)),
