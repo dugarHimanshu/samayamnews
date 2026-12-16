@@ -352,14 +352,24 @@ class _DistrictChip extends StatelessWidget {
 
   const _DistrictChip({required this.label, required this.selected, required this.colors, required this.compact, required this.onTap});
 
-  static final _telugu = RegExp(r'[\u0C00-\u0C7F]');
+  /// Long names go on two lines (split at the space nearest the middle),
+  /// so every name keeps the same font size instead of shrinking.
+  static String _twoLines(String name) {
+    final t = name.trim();
+    if (t.length <= 11 || !t.contains(' ')) return t;
+    final mid = t.length / 2;
+    var best = -1;
+    for (var i = 0; i < t.length; i++) {
+      if (t[i] == ' ' && (best < 0 || (i - mid).abs() < (best - mid).abs())) best = i;
+    }
+    return '${t.substring(0, best)}\n${t.substring(best + 1)}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final fg = selected ? Colors.white : const Color(0xFF263238);
-    final style = _telugu.hasMatch(label)
-        ? GoogleFonts.mandali(fontSize: compact ? 14 : 15.5, fontWeight: FontWeight.w700, color: fg, height: 1.1)
-        : GoogleFonts.poppins(fontSize: compact ? 11.5 : 12.5, fontWeight: FontWeight.w600, color: fg, height: 1.15, letterSpacing: 0.1);
+    // One font, one size, one weight for every district (Telugu and English).
+    final style = GoogleFonts.notoSansTelugu(fontSize: compact ? 11.5 : 12.5, fontWeight: FontWeight.w700, color: fg, height: 1.2);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -367,7 +377,7 @@ class _DistrictChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: compact ? 40 : 46,
+          height: compact ? 50 : 56,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -388,9 +398,12 @@ class _DistrictChip extends StatelessWidget {
               Icon(selected ? Icons.check_circle_rounded : Icons.location_on_rounded, size: compact ? 13 : 15, color: selected ? Colors.white : colors.first),
               const SizedBox(width: 4),
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label, maxLines: 1, style: style),
+                child: Text(
+                  _twoLines(label),
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
                 ),
               ),
             ],

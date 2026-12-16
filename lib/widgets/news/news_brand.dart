@@ -1,7 +1,7 @@
 // widgets/news/news_brand.dart
 //
-// Client branding on news photos (small M2M tag bottom-left, small Samayam badge
-// bottom-right) and the one font every news page uses, so all stories look alike.
+// Client branding on news photos (M2M banner bottom-left, Samayam badge
+// bottom-right, both the same height) and the one font every news page uses, so all stories look alike.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,65 +21,55 @@ class NewsFonts {
       GoogleFonts.notoSansTelugu(fontSize: size, fontWeight: FontWeight.w500, height: height, color: color);
 }
 
-/// Small M2M tag flush in the photo's bottom-left corner:
-/// the M2M mark (no underline) and "Minute to Minute short news".
+/// Both photo logos are exactly this tall, so they look the same size.
+const double kNewsLogoHeight = 26;
+
+/// The client's M2M banner (M2M box + "MINUTE 2 MINUTE"), bottom-left of the photo.
 class M2MCornerTag extends StatelessWidget {
   final double height;
-  const M2MCornerTag({super.key, this.height = 24});
+  const M2MCornerTag({super.key, this.height = kNewsLogoHeight});
 
   @override
-  Widget build(BuildContext context) {
-    final h = height;
-    return Container(
-      height: h,
-      padding: EdgeInsets.fromLTRB(h * 0.12, h * 0.12, h * 0.3, h * 0.12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF3A3A3A).withValues(alpha: 0.88),
-        borderRadius: BorderRadius.only(topRight: Radius.circular(h * 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            alignment: Alignment.center,
-            padding: EdgeInsets.symmetric(horizontal: h * 0.14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF2E8459),
-              border: Border.all(color: const Color(0xFFFFC94A), width: h * 0.06),
-              borderRadius: BorderRadius.circular(h * 0.08),
-            ),
-            child: Text(
-              'M2M',
-              style: GoogleFonts.fredoka(fontSize: h * 0.46, fontWeight: FontWeight.w700, color: Colors.white, height: 1),
-            ),
-          ),
-          SizedBox(width: h * 0.22),
-          Text(
-            'Minute to Minute\nshort news',
-            style: GoogleFonts.inter(fontSize: h * 0.29, fontWeight: FontWeight.w700, color: Colors.white, height: 1.15),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _LogoCard(
+        height: height,
+        padding: 0,
+        asset: 'assets/public/images/brand/m2m_banner.png',
+      );
 }
 
-/// Small Samayam logo on a white card, bottom-right of the photo.
+/// Small Samayam logo on a white card, bottom-right of the photo; same height as the M2M banner.
 class SamayamBadge extends StatelessWidget {
-  final double width;
-  const SamayamBadge({super.key, this.width = 70});
+  final double height;
+  const SamayamBadge({super.key, this.height = kNewsLogoHeight});
+
+  @override
+  Widget build(BuildContext context) => _LogoCard(
+        height: height,
+        padding: 1.5,
+        color: Colors.white,
+        asset: 'assets/public/images/brand/samayam_wide.jpg',
+      );
+}
+
+class _LogoCard extends StatelessWidget {
+  final double height;
+  final double padding;
+  final Color? color;
+  final String asset;
+  const _LogoCard({required this.height, required this.padding, required this.asset, this.color});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: width,
-      padding: const EdgeInsets.all(1.5),
+      height: height,
+      padding: EdgeInsets.all(padding),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: color,
         borderRadius: BorderRadius.circular(4),
         boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1))],
       ),
-      child: Image.asset('assets/public/images/brand/samayam_wide.jpg', fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+      child: Image.asset(asset, height: height - padding * 2, fit: BoxFit.fitHeight, errorBuilder: (_, _, _) => const SizedBox.shrink()),
     );
   }
 }

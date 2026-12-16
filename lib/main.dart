@@ -50,7 +50,7 @@ class NewsApp extends StatelessWidget {
       builder: (context, _) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'Samayam News',
+          title: '', // client: no app name anywhere
           themeMode: AppThemeState.instance.themeMode,
           theme: ThemeData(
             useMaterial3: true,

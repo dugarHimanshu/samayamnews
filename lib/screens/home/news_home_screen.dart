@@ -1435,7 +1435,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                     ),
                   ),
                   // Client's logos at the bottom of the photo: M2M left, Samayam right
-                  const Positioned(left: 0, bottom: 0, child: M2MCornerTag()),
+                  const Positioned(left: 8, bottom: 6, child: M2MCornerTag()),
                   const Positioned(right: 8, bottom: 6, child: SamayamBadge()),
                 ],
               ),

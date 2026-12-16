@@ -256,8 +256,8 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
                       // Client's logos at the bottom of the photo: M2M left, Samayam right
                       Positioned(
-                        left: 0,
-                        bottom: 0,
+                        left: 8,
+                        bottom: 6,
                         child: const M2MCornerTag(),
                       ),
                       Positioned(
