@@ -17,6 +17,7 @@ import { eventsRouter } from './routes/events.js'
 import { meRouter } from './routes/me.js'
 import { newsroomRouter } from './routes/newsroom.js'
 import { publicRouter } from './routes/public.js'
+import { KEEP_AWAKE_USER_AGENT } from './lib/keepAwake.js'
 
 export function createApp() {
   const app = express()
@@ -48,6 +49,10 @@ export function createApp() {
   )
 
   app.get('/healthz', (req, res) => {
+    if (req.headers['user-agent'] === KEEP_AWAKE_USER_AGENT) {
+      res.json({ ok: true })
+      return
+    }
     // Temporary: record who calls the health check, to find the outside service that keeps the free demo awake.
     logger.info(
       {

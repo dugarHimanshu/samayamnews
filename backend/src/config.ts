@@ -20,6 +20,10 @@ const schema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),
   // Feed tuning (can also be overridden at runtime through app_config)
   FEED_DISTRICT_WINDOW_HOURS: z.coerce.number().default(48),
+  // Keep the free Render server awake by calling our own /healthz (0 turns it off)
+  RENDER_EXTERNAL_URL: z.string().default(''),
+  KEEP_AWAKE_URL: z.string().default(''),
+  KEEP_AWAKE_MINUTES: z.coerce.number().min(0).default(10),
 })
 
 const parsed = schema.safeParse(process.env)
