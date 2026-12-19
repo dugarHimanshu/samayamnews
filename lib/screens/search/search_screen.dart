@@ -46,7 +46,6 @@ class _SearchScreenState extends State<SearchScreen>
     'Sports',
     'Business',
     'World',
-    'India',
   ];
 
   final NewsRepository _repo = NewsRepository.instance;

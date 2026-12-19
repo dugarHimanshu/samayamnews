@@ -15,6 +15,9 @@ export const CLAIM_MINUTES = 15
 
 // ------------------------------------------------------------------ validation
 
+/** Designation shown with the poster's name on a story (client's list). */
+export const AUTHOR_DESIGNATIONS = ['reporter', 'senior_reporter', 'correspondent'] as const
+
 export const storyFields = z.object({
   title: z.string().trim().min(5).max(200),
   summary: z.string().trim().min(10).max(600),
@@ -27,6 +30,7 @@ export const storyFields = z.object({
   villageId: z.number().int().positive().nullish(),
   coverMediaId: z.string().uuid().nullish(),
   authorName: z.string().trim().min(2).max(120),
+  authorDesignation: z.enum(AUTHOR_DESIGNATIONS).nullish(),
   source: z.string().trim().max(200).nullish(),
   // Follow-up link: tapping `relatedAnchor` in the body opens the earlier article.
   relatedArticleId: z.string().uuid().nullish(),
@@ -359,6 +363,7 @@ export async function publishSubmission(user: AuthUser, id: string, opts: { vers
         villageId: s.villageId,
         coverMediaId: s.coverMediaId,
         authorName: s.authorName,
+        authorDesignation: s.authorDesignation,
         source: s.source,
         relatedArticleId: s.relatedArticleId,
         relatedAnchor: s.relatedArticleId ? s.relatedAnchor : null,

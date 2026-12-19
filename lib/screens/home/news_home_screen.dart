@@ -827,8 +827,8 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
       );
       if (!mounted) return;
       if (latest != null && _latestId != null && latest != _latestId) {
-        // Refresh in place only while the reader is on the first page; otherwise show a pill.
-        if (_currentPage == 0) {
+        // Refresh in place only while the reader is on the cover or first story; otherwise show a pill.
+        if (_currentPage <= 1) {
           await _loadNews(refresh: true);
         } else {
           setState(() => _hasNewStories = true);
@@ -884,7 +884,8 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
       setState(() {
         _feedItems
           ..clear()
-          ..addAll(page.items);
+          // Client (round 5): page 1 is the M2M logo cover, the news starts on page 2.
+          ..addAll([if (page.items.isNotEmpty) const _FeedCover(), ...page.items]);
         _nextCursor = page.nextCursor;
         _latestId = page.articles.isEmpty ? null : page.articles.first.id;
         _hasNewStories = false;
@@ -937,7 +938,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
   // Client: the bottom tabs show on the first story only; from the second story on
   // they are hidden (Back returns to the first story and brings them back).
   void _onScroll(double page) {
-    final show = page < 0.5;
+    final show = page < 1.5; // cover (page 0) and the first story (page 1)
     if (show != _showHeader) {
       _showHeader = show;
       widget.onChromeVisibilityChanged?.call(show);
@@ -961,6 +962,9 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
     if (index >= _feedItems.length) return const SizedBox();
 
     final item = _feedItems[index];
+
+    // Case 0: the M2M logo cover (first page)
+    if (item is _FeedCover) return const _FeedCoverPage();
 
     // Case 1: Ad page (4-page auto-sliding carousel)
     if (item is AdvertisementCampaign) {
@@ -1000,7 +1004,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
       selectedLanguage: widget.selectedLanguage,
       selectedDistrict: widget.selectedDistrict,
       // The bottom tabs are hidden after the first story, so later pages use that space.
-      bottomPadding: index == 0 ? null : 12 + MediaQuery.of(context).padding.bottom,
+      bottomPadding: index <= 1 ? null : 12 + MediaQuery.of(context).padding.bottom,
     );
   }
 
@@ -1065,7 +1069,8 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
             ),
           ),
 
-          // Page counter badge (top right), e.g. "3/12"
+          // Page counter badge (top right), e.g. "3/12" — counts stories, not the cover
+          if (_currentPage > 0)
           Positioned(
             right: 16,
             top: MediaQuery.of(context).padding.top + 70,
@@ -1077,7 +1082,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
-                  '${_currentPage + 1}/$total',
+                  '$_currentPage/${total - 1}',
                   style: GoogleFonts.inter(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
@@ -1528,8 +1533,8 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
 
                         // FOOTER INFO + LIKE / SHARE / COMMENT
                         Text(
-                          '${widget.article.author.isEmpty ? widget.article.source : widget.article.author} • ${widget.article.publishedAt}',
-                          maxLines: 1,
+                          widget.article.byline,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.inter(fontSize: isSmallScreen ? 11 : 12, color: Colors.black54),
                         ),
@@ -1567,6 +1572,41 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
 // MAGAZINE FEED CARD
 // Spawns randomly between news articles with PDF read & actions
 // ============================================================
+
+/// Marks the cover page at the start of the feed.
+class _FeedCover {
+  const _FeedCover();
+}
+
+/// Page 1 of the feed: the M2M logo; the reader swipes up for the news.
+class _FeedCoverPage extends StatelessWidget {
+  const _FeedCoverPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    return Container(
+      color: Colors.white,
+      child: SafeArea(
+        child: Column(
+          children: [
+            const Spacer(flex: 3),
+            Image.asset('assets/public/images/brand/m2m_app_logo.png', width: width * 0.78, fit: BoxFit.contain),
+            const SizedBox(height: 18),
+            Text(
+              'Minute 2 Minute',
+              style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w800, color: const Color(0xFF3A3A3A), letterSpacing: 0.5),
+            ),
+            const Spacer(flex: 3),
+            const Icon(Icons.keyboard_arrow_up_rounded, size: 30, color: Colors.black38),
+            Text('Swipe up for news', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black45)),
+            const SizedBox(height: 90), // clear of the bottom tabs
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _MagazineFeedCard extends StatefulWidget {
   final Magazine magazine;

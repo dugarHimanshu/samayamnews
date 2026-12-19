@@ -4,6 +4,7 @@ class NewsArticle {
   final String description; // short summary shown in cards
   final String category; // display name (English)
   final String author;
+  final String designation; // reporter | senior_reporter | correspondent | '' (see authorDesignationLabel)
   final String source;
   final String publishedAt; // dd/MM/yyyy for display
   final String imageUrl;
@@ -47,6 +48,7 @@ class NewsArticle {
     required this.description,
     required this.category,
     required this.author,
+    this.designation = '',
     required this.source,
     required this.publishedAt,
     required this.imageUrl,
@@ -86,6 +88,7 @@ class NewsArticle {
       description: (j['summary'] ?? '').toString(),
       category: (cat['nameEn'] ?? '').toString(),
       author: (j['authorName'] ?? '').toString(),
+      designation: (j['authorDesignation'] ?? '').toString(),
       source: (j['source'] ?? '').toString(),
       publishedAt: published == null ? '' : _fmt(published),
       imageUrl: (image['medium'] ?? image['large'] ?? '').toString(),
@@ -119,6 +122,7 @@ class NewsArticle {
         'description': description,
         'category': category,
         'author': author,
+        'designation': designation,
         'source': source,
         'publishedAt': publishedAt,
         'imageUrl': imageUrl,
@@ -134,6 +138,7 @@ class NewsArticle {
         description: (j['description'] ?? '').toString(),
         category: (j['category'] ?? '').toString(),
         author: (j['author'] ?? '').toString(),
+        designation: (j['designation'] ?? '').toString(),
         source: (j['source'] ?? '').toString(),
         publishedAt: (j['publishedAt'] ?? '').toString(),
         imageUrl: (j['imageUrl'] ?? '').toString(),
@@ -150,6 +155,7 @@ class NewsArticle {
         description: description,
         category: category,
         author: author,
+        designation: designation,
         source: source,
         publishedAt: publishedAt,
         imageUrl: imageUrl,
@@ -173,6 +179,29 @@ class NewsArticle {
         bodyWords: bodyWords,
       );
 
-  static String _fmt(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  /// "Senior Reporter" etc. for [designation]; empty when none was chosen.
+  String get designationLabel => authorDesignationLabel(designation);
+
+  /// Name, designation, date and time on one line: "Ravi · Senior Reporter · 19/12/2026, 10:30 AM".
+  String get byline => [
+        author.isEmpty ? source : author,
+        designationLabel,
+        publishedAt,
+      ].where((p) => p.isNotEmpty).join(' · ');
+
+  // Date and time the story went live, e.g. 19/12/2026, 10:30 AM
+  static String _fmt(DateTime d) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}, '
+        '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+  }
 }
+
+/// The client's designations for whoever posts a story.
+const Map<String, String> kAuthorDesignations = {
+  'reporter': 'Reporter',
+  'senior_reporter': 'Senior Reporter',
+  'correspondent': 'Correspondent',
+};
+
+String authorDesignationLabel(String? slug) => kAuthorDesignations[slug ?? ''] ?? '';

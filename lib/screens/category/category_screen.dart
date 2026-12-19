@@ -192,7 +192,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
     ];
     // Client (round 4): no All News, World or Unread tiles here (Unread is a bottom tab);
     // Houses and Lands / Plots open from inside Real Estate.
-    const hidden = {'world', 'international', 'houses', 'lands-plots'};
+    // Round 5: National and Devotional are not shown to readers; the Telangana / Andhra Pradesh
+    // categories (newsroom only) are covered by the state tiles.
+    const hidden = {'world', 'international', 'houses', 'lands-plots', 'national', 'devotional', 'telangana', 'andhra-pradesh'};
     final subOf = {for (final c in _cats) c.slug: c};
     final tiles = <_TileData>[];
     var statesPlaced = false;

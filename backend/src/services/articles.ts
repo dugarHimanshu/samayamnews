@@ -52,6 +52,7 @@ export async function toArticleDtos(
       location: { state: loc(a.stateId), district: loc(a.districtId), mandal: loc(a.mandalId), village: loc(a.villageId) },
       image: imageDto(cover),
       authorName: a.authorName,
+      authorDesignation: a.authorDesignation,
       source: a.source,
       isBreaking: a.isBreaking,
       publishedAt: a.publishedAt.toISOString(),
@@ -246,9 +247,9 @@ async function interleave(list: ArticleDto[], servedBefore: number, cfg: Awaited
   for (const [idx, article] of list.entries()) {
     items.push({ type: 'article', article })
     const n = servedBefore + idx + 1 // 1-based position of this article in the whole feed
-    if (magRows.length && n % cfg.magazineEvery === cfg.magazineOffset) {
-      const m = magRows[Math.floor(n / cfg.magazineEvery) % magRows.length]!
-      items.push({ type: 'magazine', magazine: await magazineDto(m) })
+    // Client (round 5): the magazine appears only once, after story number `magazineOffset`.
+    if (magRows.length && n === cfg.magazineOffset) {
+      items.push({ type: 'magazine', magazine: await magazineDto(magRows[0]!) })
     }
     if (adRows.length && n % cfg.adEvery === 0) {
       items.push({ type: 'ad', ad: adDto(adRows[(n / cfg.adEvery - 1) % adRows.length]!) })

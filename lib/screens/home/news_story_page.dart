@@ -344,7 +344,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                                   ),
                                 ),
                                 Text(
-                                  widget.article.publishedAt,
+                                  [widget.article.designationLabel, widget.article.publishedAt].where((p) => p.isNotEmpty).join(' · '),
                                   style: GoogleFonts.inter(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,

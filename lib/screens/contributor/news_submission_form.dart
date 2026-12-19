@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -15,6 +16,8 @@ import '../../services/category_repository.dart';
 import '../../models/news_submission.dart';
 import '../../services/submission_service.dart';
 import '../../widgets/common/app_media_viewer.dart';
+import '../../widgets/common/full_story_word_limit.dart';
+import '../../models/news_article.dart' show kAuthorDesignations;
 import 'my_submissions_screen.dart';
 
 // ============================================================
@@ -38,6 +41,8 @@ const List<String> _fallbackCategories = [
   'Houses',
   'Lands / Plots',
   'Job Opportunities',
+  'Telangana',
+  'Andhra Pradesh',
 ];
 
 List<String> get kNewsCategories {
@@ -58,7 +63,8 @@ const int kDescriptionMaxLength = 300;
 const int kContentMaxLength = 10000;
 
 // Maximum recommended words/lines that can be visibly displayed on a single-page news card
-const int kMaxCardDisplayWords = 85;
+// Client rule: every story (reporter, editor, admin, super admin) is at most 80 words.
+const int kMaxCardDisplayWords = kFullStoryMaxWords;
 const int kMaxCardDisplayLines = 9;
 
 // ============================================================
@@ -87,6 +93,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
   final _contentController = TextEditingController();
   final _sourceController = TextEditingController();
   final _authorController = TextEditingController();
+  String? _designation; // reporter | senior_reporter | correspondent
 
   // ----------------------------------------------------------
   // LOCATION STATE
@@ -560,6 +567,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
       return;
     }
 
+    if (_designation == null) {
+      _showError('Please choose a designation (Reporter, Senior Reporter or Correspondent).');
+      return;
+    }
+
     // ONLY STATE + DISTRICT ARE REQUIRED.
     if (_selectedState == null) {
       _showError('Please select a state.');
@@ -604,6 +616,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         description: _descriptionController.text.trim(),
         category: _selectedCategory!,
         author: _authorController.text.trim(),
+        designation: _designation,
         source: _sourceController.text.trim(),
         content: _contentController.text.trim(),
         coverMediaId: coverMediaId,
@@ -1653,6 +1666,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           maxLines: 12,
           maxLength: kContentMaxLength,
           textCapitalization: TextCapitalization.sentences,
+          inputFormatters: [WordLimitInputFormatter(maxWords: kFullStoryMaxWords)],
           hint:
               'Explain what happened, when it happened, '
               'who was involved and any important details...',
@@ -1684,7 +1698,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'Tip: Summarize the core news within the first 85 words so the full story is immediately visible without clipping on the 1-page mobile card.',
+                  'The full story can be at most $kFullStoryMaxWords words. It fits on one news card without being cut off.',
                   style: GoogleFonts.inter(
                     fontSize: 9.5,
                     height: 1.4,
@@ -1696,6 +1710,41 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDesignationPicker() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Designation *', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final e in kAuthorDesignations.entries)
+                ChoiceChip(
+                  label: Text(e.value),
+                  selected: _designation == e.key,
+                  onSelected: (_) => setState(() => _designation = e.key),
+                  labelStyle: GoogleFonts.inter(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: _designation == e.key ? Colors.white : Colors.black87,
+                  ),
+                  selectedColor: Colors.black87,
+                  backgroundColor: const Color(0xFFF2F2EF),
+                  showCheckmark: false,
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -1873,6 +1922,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           prefixIcon: Icons.person_outline_rounded,
           hint: 'Name of the person reporting this story',
         ),
+
+        const SizedBox(height: 4),
+        _buildDesignationPicker(),
 
         const SizedBox(height: 3),
 
@@ -2302,11 +2354,13 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     String? hint,
     IconData? prefixIcon,
     TextCapitalization textCapitalization = TextCapitalization.none,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
       maxLength: maxLength,
+      inputFormatters: inputFormatters,
       textCapitalization: textCapitalization,
       style: GoogleFonts.inter(
         fontSize: 12,

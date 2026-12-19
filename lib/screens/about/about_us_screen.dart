@@ -168,7 +168,7 @@ const List<_AboutTopic> _topics = [
       _CopyableInfo(
         icon: Icons.phone_outlined,
         label: 'Phone',
-        value: '+91 40 2345 6789',
+        value: '9642113695',
       ),
     ],
   ),
@@ -182,7 +182,7 @@ const List<_AboutTopic> _topics = [
       _AboutSection(
         heading: 'Registered Head Office',
         body:
-            'Samayam News Digital Media Pvt. Ltd.\nPlot No. 42, 3rd Floor, Media Enclave,\nRoad No. 12, Banjara Hills,\nHyderabad, Telangana — 500034, India.',
+            'Minute2Minute Short News (M2M)\nSreeja Sree Publication\nH. No. 8-6-210/11/6/1, Padmavathi Colony,\nAyyappa Temple Road,\nMahabubnagar – 509001, Telangana, India.\nCell: 96421 13695, 98489 97085',
       ),
       _AboutSection(
         heading: 'Working Hours',
@@ -191,11 +191,13 @@ const List<_AboutTopic> _topics = [
       ),
     ],
     copyableItems: [
+      _CopyableInfo(icon: Icons.phone_outlined, label: 'Cell', value: '9642113695'),
+      _CopyableInfo(icon: Icons.phone_outlined, label: 'Cell', value: '9848997085'),
       _CopyableInfo(
         icon: Icons.place_outlined,
         label: 'Full Address',
         value:
-            'Samayam News Digital Media Pvt. Ltd., Plot No. 42, 3rd Floor, Media Enclave, Road No. 12, Banjara Hills, Hyderabad, Telangana 500034',
+            'Minute2Minute Short News (M2M), Sreeja Sree Publication, H. No. 8-6-210/11/6/1, Padmavathi Colony, Ayyappa Temple Road, Mahabubnagar – 509001, Telangana, India',
       ),
     ],
   ),

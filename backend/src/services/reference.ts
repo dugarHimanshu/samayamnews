@@ -40,8 +40,8 @@ export async function activeCategories(): Promise<CategoryRow[]> {
 
 export interface FeedConfig {
   adEvery: number // insert an ad after every N articles (0 = off)
-  magazineEvery: number // insert a magazine every N articles (0 = off)
-  magazineOffset: number // ...at this position inside each block
+  magazineEvery: number // 0 = no magazine in the feed (otherwise it appears once, see magazineOffset)
+  magazineOffset: number // the magazine follows this story number
   districtWindowHours: number
   adsEnabled: boolean
 }

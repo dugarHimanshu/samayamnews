@@ -81,16 +81,6 @@ class WelcomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 27),
 
-                  // ======================================================
-                  // HEADLINE
-                  // ======================================================
-                  // Two-line tagline: "Stay" in ink, the key word in the brand gradient.
-                  const _TaglineLine(word: 'informed.', colors: [Color(0xFFE53935), Color(0xFFFF8F00)]),
-                  const SizedBox(height: 2),
-                  const _TaglineLine(word: 'connected.', colors: [Color(0xFF2E8459), Color(0xFF00897B)]),
-
-                  const SizedBox(height: 16),
-
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
@@ -737,41 +727,6 @@ class _AuroraBlob extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// "Stay" + a word painted in a gradient and a soft underline.
-class _TaglineLine extends StatelessWidget {
-  final String word;
-  final List<Color> colors;
-  const _TaglineLine({required this.word, required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    final base = GoogleFonts.playfairDisplay(fontSize: 38, fontWeight: FontWeight.w800, height: 1.08, color: const Color(0xFF151515));
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text('Stay ', style: base),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: 2,
-              right: 2,
-              bottom: 5,
-              child: Container(height: 9, decoration: BoxDecoration(color: colors.last.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(4))),
-            ),
-            ShaderMask(
-              blendMode: BlendMode.srcIn,
-              shaderCallback: (r) => LinearGradient(colors: colors).createShader(r),
-              child: Text(word, style: base.copyWith(fontStyle: FontStyle.italic)),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

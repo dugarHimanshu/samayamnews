@@ -92,6 +92,7 @@ class SubmissionService {
         'villageId': village?.id,
         'coverMediaId': s.coverMediaId,
         'authorName': s.author,
+        'authorDesignation': s.designation,
         'source': s.source.isEmpty ? null : s.source,
       });
     } on ApiException catch (e) {

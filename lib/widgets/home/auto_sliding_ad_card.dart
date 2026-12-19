@@ -1,6 +1,7 @@
 // lib/widgets/home/auto_sliding_ad_card.dart
 
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -155,37 +156,37 @@ class _AutoSlidingAdCardState extends State<AutoSlidingAdCard> {
   bool get _pictureOnly =>
       widget.campaign == null && widget.fallbackAd != null && widget.fallbackAd!.headline.trim().isEmpty && widget.fallbackAd!.imageUrl.isNotEmpty;
 
+  /// Client (round 5): the ad fills the whole page edge to edge, not a framed box.
+  /// The picture is shown whole across the full width; any space above and below is
+  /// filled with a blurred copy of the same picture, so nothing of the artwork is cut off.
   Widget _buildPictureAd() {
     final ad = widget.fallbackAd!;
-    return Container(
-      color: const Color(0xFFF3F1EC),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 56, 14, 14),
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: CachedNetworkImage(
-                      imageUrl: ad.imageUrl,
-                      fit: BoxFit.contain,
-                      placeholder: (_, _) => const SizedBox(height: 240, child: Center(child: CircularProgressIndicator())),
-                      errorWidget: (_, _, _) => const Icon(Icons.campaign_outlined, size: 48, color: Colors.black26),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(6)),
-                child: const Text('SPONSORED', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
-              ),
-            ],
+    Widget picture(BoxFit fit) => CachedNetworkImage(
+          imageUrl: ad.imageUrl,
+          fit: fit,
+          width: double.infinity,
+          height: double.infinity,
+          placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
+          errorWidget: (_, _, _) => const Center(child: Icon(Icons.campaign_outlined, size: 48, color: Colors.black26)),
+        );
+    return ColoredBox(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24), child: picture(BoxFit.cover)),
+          ColoredBox(color: Colors.black.withValues(alpha: 0.15)),
+          picture(BoxFit.contain),
+          Positioned(
+            left: 12,
+            top: MediaQuery.of(context).padding.top + 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(5)),
+              child: const Text('SPONSORED', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

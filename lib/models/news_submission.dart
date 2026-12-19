@@ -7,6 +7,7 @@ class NewsSubmission {
   final String description; // summary
   final String category; // display name (English)
   final String author;
+  final String? designation; // reporter | senior_reporter | correspondent
   final String source;
   final String content; // body
   final String? imageUrl; // processed cover image (medium) for display
@@ -36,6 +37,7 @@ class NewsSubmission {
     required this.description,
     required this.category,
     required this.author,
+    this.designation,
     required this.source,
     required this.content,
     this.imageUrl,
@@ -67,6 +69,7 @@ class NewsSubmission {
       description: (j['summary'] ?? '').toString(),
       category: (cat['nameEn'] ?? '').toString(),
       author: (j['authorName'] ?? '').toString(),
+      designation: j['authorDesignation']?.toString(),
       source: (j['source'] ?? '').toString(),
       content: (j['body'] ?? '').toString(),
       imageUrl: cover['medium']?.toString(),

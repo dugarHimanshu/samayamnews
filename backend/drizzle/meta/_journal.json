@@ -50,6 +50,13 @@
       "when": 1797428263993,
       "tag": "0006_wish_details",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0007_author_designation",
+      "breakpoints": true
     }
   ]
 }

@@ -173,6 +173,8 @@ const storyColumns = () => ({
   villageId: integer('village_id').references(() => locations.id),
   coverMediaId: uuid('cover_media_id').references(() => media.id),
   authorName: text('author_name').notNull(),
+  // Shown under the name on the story: reporter | senior_reporter | correspondent
+  authorDesignation: text('author_designation'),
   source: text('source'),
   // Follow-up linking: `relatedAnchor` (a word/phrase in the body) opens `relatedArticleId`.
   relatedArticleId: uuid('related_article_id'),

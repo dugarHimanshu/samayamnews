@@ -22,7 +22,7 @@ class NewsFonts {
 }
 
 /// Both photo logos are exactly this tall, so they look the same size.
-const double kNewsLogoHeight = 26;
+const double kNewsLogoHeight = 32;
 
 /// The client's M2M banner (M2M box + "MINUTE 2 MINUTE"), bottom-left of the photo.
 class M2MCornerTag extends StatelessWidget {
