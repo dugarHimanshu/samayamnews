@@ -1591,12 +1591,7 @@ class _FeedCoverPage extends StatelessWidget {
         child: Column(
           children: [
             const Spacer(flex: 3),
-            Image.asset('assets/public/images/brand/m2m_app_logo.png', width: width * 0.78, fit: BoxFit.contain),
-            const SizedBox(height: 18),
-            Text(
-              'Minute 2 Minute',
-              style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w800, color: const Color(0xFF3A3A3A), letterSpacing: 0.5),
-            ),
+            Image.asset('assets/public/images/brand/m2m_cover_logo.png', width: width * 0.8, fit: BoxFit.contain),
             const Spacer(flex: 3),
             const Icon(Icons.keyboard_arrow_up_rounded, size: 30, color: Colors.black38),
             Text('Swipe up for news', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black45)),
