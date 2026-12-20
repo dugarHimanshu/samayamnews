@@ -1425,21 +1425,19 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                           looping: true,
                           showControls: true,
                         ),
-                  // Dark gradient on top and bottom of the image
-                  DecoratedBox(
+                  // Light shade at the top only, so the menu buttons stay readable;
+                  // the bottom of the photo stays as it is, with the logos on it.
+                  const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black38,
-                          Colors.transparent,
-                          Colors.black87,
-                        ],
+                        stops: [0.0, 0.35],
+                        colors: [Colors.black38, Colors.transparent],
                       ),
                     ),
                   ),
-                  // Client's logos at the bottom of the photo: M2M left, Samayam right
+                  // Client's logos on the photo itself: M2M bottom-left, Samayam bottom-right
                   const Positioned(left: 8, bottom: 6, child: M2MCornerTag()),
                   const Positioned(right: 8, bottom: 6, child: SamayamBadge()),
                 ],
@@ -1478,16 +1476,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                               children: [
                                 Row(
                                   children: [
-                                    if (widget.article.category.isNotEmpty)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-                                        decoration: BoxDecoration(color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(10)),
-                                        child: Text(
-                                          widget.article.categoryIn(widget.selectedLanguage),
-                                          style: GoogleFonts.inter(fontSize: 10.5, fontWeight: FontWeight.w800, color: const Color(0xFFE65100)),
-                                        ),
-                                      ),
-                                    const Spacer(),
+                                    const Spacer(), // no category label: only the translate button
                                     InkWell(
                                       onTap: _showLangPicker,
                                       borderRadius: BorderRadius.circular(12),

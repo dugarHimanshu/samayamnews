@@ -238,18 +238,14 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                         looping: true,
                         showControls: true,
                       ),
-                      DecoratedBox(
+                      // Light shade at the top only; the bottom of the photo stays clear for the logos.
+                      const DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            stops: const [0.0, 0.4, 0.8, 1.0],
-                            colors: [
-                              Colors.black.withValues(alpha: 0.15),
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.3),
-                              Colors.black.withValues(alpha: 0.85),
-                            ],
+                            stops: [0.0, 0.35],
+                            colors: [Colors.black26, Colors.transparent],
                           ),
                         ),
                       ),
@@ -266,32 +262,6 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                         child: const SamayamBadge(),
                       ),
 
-                      Positioned(
-                        left: 20,
-                        bottom: 36, // above the logos
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Text(
-                            widget.article.category.toUpperCase(),
-                            style: GoogleFonts.inter(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.2,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
