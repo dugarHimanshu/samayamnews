@@ -1208,7 +1208,23 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     } else if (widget.article.relatedArticleId == null && flat(desc).contains(flat(body))) {
       body = '';
     }
-    final lines = (box.maxHeight / (scaler.scale(style.fontSize!) * style.height!)).floor().clamp(1, 60);
+    int linesAt(TextStyle st) => (box.maxHeight / (scaler.scale(st.fontSize!) * st.height!)).floor().clamp(1, 60);
+    // A very long story on a short phone gets slightly smaller text instead of being cut off.
+    final full = style.fontSize!;
+    final plain = [desc, body].where((t) => t.isNotEmpty).join('\n');
+    for (final shrink in const [1.0, 0.95, 0.9, 0.85, 0.8]) {
+      style = style.copyWith(fontSize: full * shrink);
+      final painter = TextPainter(
+        text: TextSpan(text: plain, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: linesAt(style),
+      )..layout(maxWidth: box.maxWidth);
+      final fits = !painter.didExceedMaxLines;
+      painter.dispose();
+      if (fits) break;
+    }
+    final lines = linesAt(style);
     return Text.rich(
       TextSpan(children: [
         if (desc.isNotEmpty) TextSpan(text: desc, style: style),

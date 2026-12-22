@@ -18,14 +18,14 @@ class NewsPageSpec {
   static const double width = 1080;
   static const double height = 1920;
 
-  static const double photo = 867; // client: 6 cm -> 6.5 cm (was 800)
+  static const double photo = 933; // client: 7 cm (6 cm = 800)
   static const double headline = 190;
   static const double info = 75; // time, date and reporter name
   static const double actions = 145; // like, share…
   static const double margin = 40;
 
   static const double headlineSize = 42, headlineLine = 1.15;
-  static const double articleSize = 34, articleLine = 1.4;
+  static const double articleSize = 38, articleLine = 1.4;
 
   static double scale(double pageWidth, double pageHeight) => math.min(pageWidth / width, pageHeight / height);
 }
