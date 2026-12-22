@@ -2,7 +2,7 @@ import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Maximum word count for the Editor "Full Story Content" field.
+/// Maximum word count of a story's description (the server enforces the same limit).
 const int kFullStoryMaxWords = 80;
 
 /// Counts whitespace-separated words in [text].
@@ -10,6 +10,16 @@ int countWords(String text) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return 0;
   return trimmed.split(RegExp(r'\s+')).length;
+}
+
+/// Stories have one text, the description. Older stories may also carry a separate
+/// full story: this joins both without repeating the same words, as readers see them.
+String mergeStoryText(String description, String body) {
+  String flat(String t) => t.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final d = description.trim(), b = body.trim();
+  if (flat(b).contains(flat(d))) return b;
+  if (flat(d).contains(flat(b))) return d;
+  return '$d\n$b';
 }
 
 /// Prevents adding words beyond [maxWords] while still allowing edits/deletions
@@ -50,13 +60,13 @@ class WordLimitInputFormatter extends TextInputFormatter {
   }
 }
 
-/// Editor "Full Story Content" field with a live word counter and 80-word cap.
-class FullStoryContentField extends StatelessWidget {
+/// Editor "Description" field with a live word counter and 80-word cap.
+class StoryDescriptionField extends StatelessWidget {
   final TextEditingController controller;
   final int maxWords;
   final int maxLines;
 
-  const FullStoryContentField({
+  const StoryDescriptionField({
     super.key,
     required this.controller,
     this.maxWords = kFullStoryMaxWords,
@@ -81,7 +91,7 @@ class FullStoryContentField extends StatelessWidget {
                 inputFormatters: [WordLimitInputFormatter(maxWords: maxWords)],
                 style: const TextStyle(fontSize: 14, color: Colors.black87),
                 decoration: InputDecoration(
-                  labelText: 'Full Story Content',
+                  labelText: 'Description',
                   labelStyle: const TextStyle(color: Colors.black54, fontSize: 13),
                   filled: true,
                   fillColor: Colors.white,
@@ -111,7 +121,7 @@ class FullStoryContentField extends StatelessWidget {
                   Text(
                     overLimit
                         ? 'Exceeds $maxWords-word limit — please shorten'
-                        : 'Keep full story concise (up to $maxWords words)',
+                        : 'Keep the description concise (up to $maxWords words)',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: overLimit ? AppColors.error : Colors.black45,

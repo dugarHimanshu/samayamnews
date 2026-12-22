@@ -32,7 +32,6 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
 
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _contentController;
   late final TextEditingController _sourceController;
   late final TextEditingController _authorController;
   late final TextEditingController _regionController;
@@ -108,9 +107,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
 
     _titleController = TextEditingController(text: s.title);
 
-    _descriptionController = TextEditingController(text: s.description);
-
-    _contentController = TextEditingController(text: s.content);
+    _descriptionController = TextEditingController(text: mergeStoryText(s.description, s.content));
 
     _sourceController = TextEditingController(text: s.source);
 
@@ -131,7 +128,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
         if (mounted && a != null) setState(() => _relatedTitle = a.title);
       });
     }
-    for (final c in [_titleController, _descriptionController, _contentController, _sourceController, _authorController, _anchorController]) {
+    for (final c in [_titleController, _descriptionController, _sourceController, _authorController, _anchorController]) {
       c.addListener(_markDirty);
     }
 
@@ -192,7 +189,6 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
 
     _titleController.dispose();
     _descriptionController.dispose();
-    _contentController.dispose();
     _sourceController.dispose();
     _authorController.dispose();
     _regionController.dispose();
@@ -333,7 +329,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
       'category': _category,
       'author': _authorController.text.trim(),
       'source': _sourceController.text.trim(),
-      'content': _contentController.text.trim(),
+      'content': _descriptionController.text.trim(), // one text only: no separate full story
       'image_url': widget.submission.imageUrl,
       'state': _state,
       'district': _district,
@@ -446,7 +442,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                errorText: _anchorController.text.trim().isNotEmpty && !_contentController.text.contains(_anchorController.text.trim())
+                errorText: _anchorController.text.trim().isNotEmpty && !_descriptionController.text.contains(_anchorController.text.trim())
                     ? 'This word is not in the story text'
                     : null,
               ),
@@ -831,11 +827,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
 
                 _field('Headline', _titleController),
 
-                _field(
-                  'Description / Subhead',
-                  _descriptionController,
-                  maxLines: 3,
-                ),
+                StoryDescriptionField(controller: _descriptionController),
 
                 const SizedBox(height: 8),
 
@@ -921,7 +913,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                 // CONTENT
                 // ==================================================
                 const Text(
-                  'CONTENT & ATTRIBUTION',
+                  'ATTRIBUTION',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -931,8 +923,6 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                 ),
 
                 const SizedBox(height: 12),
-
-                FullStoryContentField(controller: _contentController),
 
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

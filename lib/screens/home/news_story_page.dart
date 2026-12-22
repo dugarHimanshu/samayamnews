@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../widgets/common/full_story_word_limit.dart';
 import '../../models/news_article.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -366,12 +367,8 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              displayDescription,
-                              style: NewsFonts.body(16, height: 1.6),
-                            ),
-                            const SizedBox(height: 12),
-                            _bodyText(displayBody),
+                            // One text; older stories may still have a separate full story after it.
+                            _bodyText(mergeStoryText(displayDescription, displayBody)),
                             const SizedBox(height: 24),
                             // Story Timeline & Follow-up Developments
                             StoryTimelineInlineSection(

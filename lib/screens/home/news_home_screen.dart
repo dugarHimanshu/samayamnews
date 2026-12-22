@@ -765,9 +765,32 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
   final SavedNewsStore _savedStore = SavedNewsStore.instance;
   final MagazineStore _magazineStore = MagazineStore.instance;
 
-  // Feed items in display order, exactly as the server returns them:
-  // NewsArticle, AdvertisementItem or Magazine (ads/magazines are placed by the API).
+  // Feed items in display order:
+  // NewsArticle, AdvertisementItem or Magazine (ads are placed by the API).
   final List<dynamic> _feedItems = [];
+
+  /// Client: the magazine comes only after 20-30 pages. The server may send it
+  /// earlier, so it is held back until this many pages are in front of it.
+  static const int _pagesBeforeMagazine = 25;
+  final List<Magazine> _heldMagazines = [];
+
+  void _appendFeed(List<Object> items) {
+    void placeMagazine() {
+      if (_heldMagazines.isEmpty) return;
+      final last = _feedItems.lastIndexWhere((e) => e is Magazine || e is _FeedCover);
+      if (_feedItems.length - 1 - last >= _pagesBeforeMagazine) _feedItems.add(_heldMagazines.removeAt(0));
+    }
+
+    for (final item in items) {
+      if (item is Magazine) {
+        _heldMagazines.add(item);
+      } else {
+        _feedItems.add(item);
+      }
+      placeMagazine();
+    }
+  }
+
   List<NewsArticle> get _articles => _feedItems.whereType<NewsArticle>().toList();
   String? _nextCursor;
   bool _loadingMore = false;
@@ -859,7 +882,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
       );
       if (!mounted) return;
       setState(() {
-        _feedItems.addAll(page.items);
+        _appendFeed(page.items);
         _nextCursor = page.nextCursor;
       });
     } catch (_) {
@@ -882,10 +905,11 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
       );
       if (!mounted) return;
       setState(() {
-        _feedItems
-          ..clear()
-          // Client (round 5): page 1 is the M2M logo cover, the news starts on page 2.
-          ..addAll([if (page.items.isNotEmpty) const _FeedCover(), ...page.items]);
+        _feedItems.clear();
+        _heldMagazines.clear();
+        // Client (round 5): page 1 is the M2M logo cover, the news starts on page 2.
+        if (page.items.isNotEmpty) _feedItems.add(const _FeedCover());
+        _appendFeed(page.items);
         _nextCursor = page.nextCursor;
         _latestId = page.articles.isEmpty ? null : page.articles.first.id;
         _hasNewStories = false;
@@ -1064,34 +1088,6 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
                 _trackPage(i);
                 _maybeLoadMore();
               },
-            ),
-          ),
-
-          // Page counter badge (top right), e.g. "3/12" — counts stories, not the cover.
-          // Hidden on ads, so nothing sits on the advertiser's picture.
-          if (_currentPage > 0 &&
-              _currentPage < _feedItems.length &&
-              _feedItems[_currentPage] is! AdvertisementItem &&
-              _feedItems[_currentPage] is! AdvertisementCampaign)
-          Positioned(
-            right: 16,
-            top: MediaQuery.of(context).padding.top + 70,
-            child: IgnorePointer(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  '$_currentPage/${total - 1}',
-                  style: GoogleFonts.inter(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
             ),
           ),
 
@@ -1768,15 +1764,6 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
                                           ),
                                         ),
                                       ],
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    '${widget.magazine.pageCount} Pages',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],

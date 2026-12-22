@@ -270,14 +270,20 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     }
                     final rows = (n / cols).ceil();
                     const gap = 8.0;
-                    final tileW = (box.maxWidth - gap * (cols - 1)) / cols;
+                    // A last row with fewer tiles is stretched, so no empty (uncoloured) box is left.
+                    final lastRow = n - cols * (rows - 1);
+                    double tileW(int i) {
+                      final inRow = i ~/ cols == rows - 1 ? lastRow : cols;
+                      return ((box.maxWidth - gap * (inRow - 1)) / inRow).floorToDouble();
+                    }
+
                     final tileH = (box.maxHeight - gap * (rows - 1)) / rows;
                     return Wrap(
                       spacing: gap,
                       runSpacing: gap,
                       children: [
                         for (final (i, t) in tiles.indexed)
-                          SizedBox(width: tileW, height: tileH, child: _HeadlineTile(data: t, shade: i % cols + i ~/ cols)),
+                          SizedBox(width: tileW(i), height: tileH, child: _HeadlineTile(data: t, shade: i % cols + i ~/ cols)),
                       ],
                     );
                   }),
@@ -306,13 +312,17 @@ class _HeadlineTile extends StatelessWidget {
     final fg = colors == _tileYellow ? AppColors.greenDeep : Colors.white;
     return LayoutBuilder(builder: (context, box) {
       final s = math.min(box.maxWidth, box.maxHeight);
-      return Material(
-        borderRadius: BorderRadius.circular(18),
+      // The colour is painted by the box itself, so it can never show up empty.
+      return Container(
         clipBehavior: Clip.antiAlias,
-        elevation: 2,
-        shadowColor: colors.last.withValues(alpha: 0.4),
-        child: Ink(
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors)),
+        decoration: BoxDecoration(
+          color: colors.first,
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [BoxShadow(color: colors.last.withValues(alpha: 0.25), blurRadius: 3, offset: const Offset(0, 1.5))],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
           child: InkWell(
             onTap: data.onTap,
             child: Padding(

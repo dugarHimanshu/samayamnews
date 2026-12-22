@@ -60,17 +60,11 @@ const int kMaxImageSizeMb = 15;
 const int kMaxVideoSizeMb = 50;
 
 const int kHeadlineMaxLength = 140;
-const int kDescriptionMaxLength = 300;
-const int kContentMaxLength = 10000;
+const int kDescriptionMaxLength = 400; // counted as visible letters
+const int kDescriptionMinLength = 20; // the server's minimum for a story
 
-/// Client's limits for freelancers, counted as visible letters. They have no full story.
+/// Client's headline limit for freelancers, counted as visible letters.
 const int kFreelancerHeadlineMaxLength = 72;
-const int kFreelancerDescriptionMaxLength = 400;
-
-// Maximum recommended words/lines that can be visibly displayed on a single-page news card
-// Client rule: every story (reporter, editor, admin, super admin) is at most 80 words.
-const int kMaxCardDisplayWords = kFullStoryMaxWords;
-const int kMaxCardDisplayLines = 9;
 
 // ============================================================
 // NEWS SUBMISSION FORM
@@ -95,7 +89,6 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _contentController = TextEditingController();
   final _sourceController = TextEditingController();
   final _authorController = TextEditingController();
   String? _designation; // reporter | senior_reporter | correspondent
@@ -119,7 +112,6 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
   XFile? _pickedFile; // picked photo or video (works on web and mobile)
   Uint8List? _pickedBytes;
   bool _isVideo = false;
-  bool _showCutOffPreview = false;
 
   String? _userRole;
 
@@ -141,7 +133,6 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
     _titleController.addListener(_refresh);
     _descriptionController.addListener(_refresh);
-    _contentController.addListener(_refresh);
   }
 
   // Mandals/villages load on demand from the API; rebuild when they arrive.
@@ -154,11 +145,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     LocationRepository.instance.removeListener(_onLocationsChanged);
     _titleController.removeListener(_refresh);
     _descriptionController.removeListener(_refresh);
-    _contentController.removeListener(_refresh);
 
     _titleController.dispose();
     _descriptionController.dispose();
-    _contentController.dispose();
     _sourceController.dispose();
     _authorController.dispose();
 
@@ -199,9 +188,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
   bool get _isFreelancer => _userRole == 'freelancer';
 
-  /// Freelancers send a headline and a short description only (also while the role is still loading,
-  /// so the full story box never flashes up for them).
-  bool get _shortForm => _loadingUsage || _isFreelancer;
+  /// Freelancers have a shorter headline (also while the role is still loading).
+  /// Nobody writes a separate full story: every role sends a headline and a description.
+  bool get _shortHeadline => _loadingUsage || _isFreelancer;
 
   bool get _limitReached => _isFreelancer && _todaySubmissionCount >= 10;
 
@@ -627,7 +616,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         author: _authorController.text.trim(),
         designation: _designation,
         source: _sourceController.text.trim(),
-        content: _shortForm ? '' : _contentController.text.trim(),
+        content: _isFreelancer ? '' : _descriptionController.text.trim(), // the server wants a story text from staff
         coverMediaId: coverMediaId,
         state: _selectedState!,
         district: _selectedDistrict!,
@@ -1102,19 +1091,8 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
                 const SizedBox(height: 26),
 
-                if (!_shortForm) ...[
-                  _sectionHeader(
-                    number: '03',
-                    title: 'Story content',
-                    subtitle: 'Give our editors enough information to verify it.',
-                  ),
-                  const SizedBox(height: 14),
-                  _buildContentCard(),
-                  const SizedBox(height: 26),
-                ],
-
                 _sectionHeader(
-                  number: _shortForm ? '03' : '04',
+                  number: '03',
                   title: 'Source & reporter',
                   subtitle: 'Help our editorial team verify the information.',
                 ),
@@ -1126,7 +1104,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 const SizedBox(height: 26),
 
                 _sectionHeader(
-                  number: _shortForm ? '04' : '05',
+                  number: '04',
                   title: 'Add photo or video',
                   subtitle: 'Upload a clear photo or video to accompany your story.',
                 ),
@@ -1509,8 +1487,8 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           _titleController,
           'Headline',
           required: true,
-          maxLines: _shortForm ? 2 : 1,
-          maxLength: _shortForm ? kFreelancerHeadlineMaxLength : kHeadlineMaxLength,
+          maxLines: _shortHeadline ? 2 : 1,
+          maxLength: _shortHeadline ? kFreelancerHeadlineMaxLength : kHeadlineMaxLength,
           textCapitalization: TextCapitalization.sentences,
         ),
 
@@ -1518,10 +1496,12 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
         _textField(
           _descriptionController,
-          'Short description',
+          'Description',
           required: true,
-          maxLines: _shortForm ? 8 : 4,
-          maxLength: _shortForm ? kFreelancerDescriptionMaxLength : kDescriptionMaxLength,
+          maxLines: 8,
+          maxLength: kDescriptionMaxLength,
+          minLength: _isFreelancer ? 10 : kDescriptionMinLength,
+          inputFormatters: const [WordLimitInputFormatter(maxWords: kFullStoryMaxWords)],
           textCapitalization: TextCapitalization.sentences,
         ),
 
@@ -1656,72 +1636,6 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     );
   }
 
-  // ============================================================
-  // CONTENT CARD
-  // ============================================================
-
-  Widget _buildContentCard() {
-    final text = _contentController.text.trim();
-    final words = text.isEmpty ? 0 : text.split(RegExp(r'\s+')).length;
-    final estimatedLines = (text.length / 50).ceil();
-    final isExceeding = words > kMaxCardDisplayWords;
-
-    return _formCard(
-      children: [
-        _textField(
-          _contentController,
-          'Full story',
-          required: true,
-          maxLines: 12,
-          maxLength: kContentMaxLength,
-          textCapitalization: TextCapitalization.sentences,
-          inputFormatters: [WordLimitInputFormatter(maxWords: kFullStoryMaxWords)],
-          hint:
-              'Explain what happened, when it happened, '
-              'who was involved and any important details...',
-        ),
-
-        const SizedBox(height: 8),
-
-        // ============================================================
-        // MAXIMUM DISPLAY LIMIT INDICATOR
-        // ============================================================
-        _buildContentLimitGuide(words, estimatedLines, isExceeding, text),
-
-        const SizedBox(height: 8),
-
-        Container(
-          padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF7F7F5),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.tips_and_updates_outlined,
-                size: 17,
-                color: Colors.black54,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(
-                  'The full story can be at most $kFullStoryMaxWords words. It fits on one news card without being cut off.',
-                  style: GoogleFonts.inter(
-                    fontSize: 9.5,
-                    height: 1.4,
-                    color: Colors.black54,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildDesignationPicker() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -1751,156 +1665,6 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                   shape: const StadiumBorder(),
                 ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContentLimitGuide(int words, int estimatedLines, bool isExceeding, String fullText) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isExceeding ? AppColors.yellowTint : AppColors.greenTint,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isExceeding ? AppColors.yellowSoft : AppColors.greenSoft,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                isExceeding ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded,
-                size: 18,
-                color: isExceeding ? AppColors.gold : AppColors.green,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isExceeding
-                      ? 'Card Display Limit Exceeded ($words / $kMaxCardDisplayWords words)'
-                      : 'Card Display Status: Within Limit ($words / $kMaxCardDisplayWords words)',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: isExceeding ? AppColors.gold : AppColors.green,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            isExceeding
-                ? 'Mobile story cards can visibly display a maximum of ~8 to 10 lines (~$kMaxCardDisplayWords words). Only content up to this limit will appear on the card; the remaining ${words - kMaxCardDisplayWords} words will NOT be displayed.'
-                : 'Mobile story cards display up to ~8 to 10 lines (~$kMaxCardDisplayWords words). Your current story fits comfortably within the visible area.',
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              height: 1.4,
-              color: isExceeding ? AppColors.gold : AppColors.greenDark,
-            ),
-          ),
-          if (isExceeding) ...[
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  _showCutOffPreview = !_showCutOffPreview;
-                });
-              },
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _showCutOffPreview ? 'Hide Cut-Off Preview' : 'Show What Will & Won\'t Appear',
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.gold,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      _showCutOffPreview ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                      size: 16,
-                      color: AppColors.gold,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (_showCutOffPreview) ...[
-              const SizedBox(height: 8),
-              _buildCutOffVisualizer(fullText),
-            ],
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCutOffVisualizer(String fullText) {
-    final allWords = fullText.split(RegExp(r'\s+'));
-    final visibleWords = allWords.take(kMaxCardDisplayWords).join(' ');
-    final hiddenWords = allWords.skip(kMaxCardDisplayWords).join(' ');
-
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'WILL APPEAR ON NEWS CARD (~$kMaxCardDisplayWords words):',
-                style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.green),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            visibleWords,
-            style: GoogleFonts.inter(fontSize: 11, height: 1.35, color: Colors.black87),
-          ),
-          const SizedBox(height: 8),
-          const Divider(height: 1),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'WILL NOT APPEAR ON NEWS CARD (CLIPPED):',
-                style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.error),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            hiddenWords,
-            style: GoogleFonts.inter(fontSize: 11, height: 1.35, color: Colors.black38, fontStyle: FontStyle.italic),
           ),
         ],
       ),
@@ -2360,6 +2124,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     bool required = false,
     int maxLines = 1,
     int? maxLength,
+    int? minLength,
     String? hint,
     IconData? prefixIcon,
     TextCapitalization textCapitalization = TextCapitalization.none,
@@ -2423,6 +2188,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           ? (value) {
               if (value == null || value.trim().isEmpty) {
                 return '$label is required';
+              }
+              if (minLength != null && value.trim().length < minLength) {
+                return 'Please write at least $minLength characters';
               }
 
               return null;

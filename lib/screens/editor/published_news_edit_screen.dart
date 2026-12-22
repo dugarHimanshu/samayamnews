@@ -29,7 +29,8 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
 
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _contentController;
+  String _loadedText = ''; // description as loaded, to send the text only when it was edited
+  bool _textLoaded = false;
   late final TextEditingController _sourceController;
   late final TextEditingController _authorController;
 
@@ -69,8 +70,8 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
     final article = widget.article;
 
     _titleController = TextEditingController(text: article.title);
-    _descriptionController = TextEditingController(text: article.description);
-    _contentController = TextEditingController(text: article.content);
+    _descriptionController = TextEditingController(text: mergeStoryText(article.description, article.content));
+    _loadedText = _descriptionController.text;
     _sourceController = TextEditingController(text: article.source);
     _authorController = TextEditingController(text: article.author);
 
@@ -79,11 +80,22 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
 
     // List items carry only the summary; load the full body for editing.
     if (article.content.isEmpty && article.id.isNotEmpty) {
-      _editorService.fetchArticle(article.id).then((full) {
-        if (!mounted || full == null) return;
-        setState(() => _contentController.text = full.content);
-      }).catchError((_) {});
+      _loadFullText().catchError((_) {});
+    } else {
+      _textLoaded = true;
     }
+  }
+
+  Future<void> _loadFullText() async {
+    final full = await _editorService.fetchArticle(widget.article.id);
+    if (!mounted || full == null || _textLoaded) return;
+    setState(() {
+      // Keep anything the editor already typed in front of the rest of the story.
+      final untouched = _descriptionController.text == _loadedText;
+      _loadedText = mergeStoryText(full.description, full.content);
+      _descriptionController.text = untouched ? _loadedText : mergeStoryText(_descriptionController.text, full.content);
+      _textLoaded = true;
+    });
   }
 
   void _initializeLocation(String location) {
@@ -128,7 +140,6 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
     LocationRepository.instance.removeListener(_onLocationsChanged);
     _titleController.dispose();
     _descriptionController.dispose();
-    _contentController.dispose();
     _sourceController.dispose();
     _authorController.dispose();
     super.dispose();
@@ -195,6 +206,23 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
       return;
     }
 
+    if (!_textLoaded) {
+      _showMessage('The story text is still loading. Please try again in a moment.');
+      _loadFullText().catchError((_) {});
+      return;
+    }
+
+    final text = _descriptionController.text.trim();
+    final textChanged = text != _loadedText.trim();
+    if (textChanged && text.length < 10) {
+      _showMessage('Description must be at least 10 characters.');
+      return;
+    }
+    if (textChanged && countWords(text) > kFullStoryMaxWords) {
+      _showMessage('Description can be at most $kFullStoryMaxWords words.');
+      return;
+    }
+
     setState(() {
       _busy = true;
     });
@@ -210,11 +238,11 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
 
       await _editorService.updatePublishedNews(widget.article.id, {
         'title': _titleController.text.trim(),
-        'description': _descriptionController.text.trim(),
+        if (textChanged) 'description': text,
         'category': _category,
         'author': _authorController.text.trim(),
         'source': _sourceController.text.trim(),
-        'content': _contentController.text.trim(),
+        if (textChanged) 'content': text, // one text only: no separate full story
         'state': _state,
         'district': _district,
         'region': region,
@@ -349,11 +377,7 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
               ),
               const SizedBox(height: 12),
               _field('Headline', _titleController),
-              _field(
-                'Description / Subhead',
-                _descriptionController,
-                maxLines: 3,
-              ),
+              StoryDescriptionField(controller: _descriptionController),
               _dropdown('Category', _category, kNewsCategories, (value) {
                 if (value == null) return;
                 setState(() {
@@ -409,10 +433,10 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
               const SizedBox(height: 20),
 
               // ==================================================
-              // SECTION: CONTENT & ATTRIBUTION
+              // SECTION: ATTRIBUTION
               // ==================================================
               const Text(
-                'CONTENT & ATTRIBUTION',
+                'ATTRIBUTION',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -421,7 +445,6 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              FullStoryContentField(controller: _contentController),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

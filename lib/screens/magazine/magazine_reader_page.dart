@@ -28,8 +28,6 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
   String? _localPdfPath;
   bool _isLoading = true;
   String? _errorMessage;
-  int _currentPage = 0;
-  int _totalPages = 0;
   bool _isDownloading = false;
 
   @override
@@ -277,49 +275,11 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
               pageSnap: true,
               fitEachPage: true,
               backgroundColor: const Color(0xFF141414),
-              onRender: (pages) {
-                setState(() {
-                  _totalPages = pages ?? 0;
-                });
-              },
-              onPageChanged: (page, total) {
-                setState(() {
-                  _currentPage = page ?? 0;
-                  _totalPages = total ?? 0;
-                });
-              },
               onError: (error) {
                 setState(() {
                   _errorMessage = error.toString();
                 });
               },
-            ),
-
-          // Bottom floating page counter badge
-          if (_totalPages > 0)
-            Positioned(
-              bottom: 24,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.75),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white24, width: 0.8),
-                  ),
-                  child: Text(
-                    'Page ${_currentPage + 1} of $_totalPages',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ),
-              ),
             ),
         ],
       ),

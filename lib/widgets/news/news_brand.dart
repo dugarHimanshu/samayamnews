@@ -18,7 +18,7 @@ class NewsPageSpec {
   static const double width = 1080;
   static const double height = 1920;
 
-  static const double photo = 800;
+  static const double photo = 867; // client: 6 cm -> 6.5 cm (was 800)
   static const double headline = 190;
   static const double info = 75; // time, date and reporter name
   static const double actions = 145; // like, share…
@@ -41,11 +41,13 @@ class NewsFonts {
       GoogleFonts.notoSansTelugu(fontSize: size, fontWeight: FontWeight.w500, height: height, color: color);
 }
 
-/// The two logos along the bottom of a news photo, at the drawing's sizes:
-/// M2M box 55 x 55 and "Minute 2 Minute" 180 x 60 on the left, Samayam 120 x 35 on the right.
+/// The two logos along the bottom of a news photo, both the same size:
+/// M2M "Minute 2 Minute" on the left, Samayam on the right.
 class NewsPhotoLogos extends StatelessWidget {
   final double scale;
   const NewsPhotoLogos({super.key, required this.scale});
+
+  static const double logoWidth = 270, logoHeight = 69;
 
   static const _dir = 'assets/public/images/brand';
 
@@ -64,9 +66,9 @@ class NewsPhotoLogos extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          logo('m2m_photo_logo.png', 55 + 180, 60), // box and words on one green strip
+          logo('m2m_photo_logo.png', logoWidth, logoHeight), // box and words on one green strip
           const Spacer(),
-          logo('samayam_photo_logo.png', 120, 35),
+          logo('samayam_photo_logo.png', logoWidth, logoHeight),
         ],
       ),
     );
