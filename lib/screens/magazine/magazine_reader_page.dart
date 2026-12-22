@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -128,7 +129,7 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
           content: const Text('Download failed. Try again.'),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.error,
         ),
       );
     } finally {
@@ -177,7 +178,7 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
             tooltip: 'Like',
             icon: Icon(
               isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              color: isLiked ? Colors.redAccent : Colors.white,
+              color: isLiked ? AppColors.error : Colors.white,
             ),
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -190,7 +191,7 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
             tooltip: 'Bookmark',
             icon: Icon(
               isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: isSaved ? Colors.amber : Colors.white,
+              color: isSaved ? AppColors.yellow : Colors.white,
             ),
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -245,7 +246,7 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
+                    const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 48),
                     const SizedBox(height: 12),
                     Text(
                       _errorMessage!,

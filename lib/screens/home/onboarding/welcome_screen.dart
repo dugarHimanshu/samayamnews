@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -24,25 +25,25 @@ class WelcomeScreen extends StatelessWidget {
           Positioned(
             top: -150,
             right: -120,
-            child: _AuroraBlob(size: 370, color: const Color(0x55DCCBFF)),
+            child: _AuroraBlob(size: 370, color: const Color(0x55EAF4EE)),
           ),
 
           Positioned(
             top: 180,
             left: -180,
-            child: _AuroraBlob(size: 350, color: const Color(0x48BFE8FF)),
+            child: _AuroraBlob(size: 350, color: const Color(0x48CBE4D6)),
           ),
 
           Positioned(
             bottom: -180,
             right: -100,
-            child: _AuroraBlob(size: 380, color: const Color(0x42E5D09C)),
+            child: _AuroraBlob(size: 380, color: const Color(0x42FBE2A4)),
           ),
 
           Positioned(
             bottom: 190,
             left: -130,
-            child: _AuroraBlob(size: 270, color: const Color(0x35EBCBDD)),
+            child: _AuroraBlob(size: 270, color: const Color(0x35FBE2A4)),
           ),
 
           // ============================================================
@@ -86,13 +87,13 @@ class WelcomeScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: const Color(0xFFFFC94A), width: 1.2),
+                      border: Border.all(color: AppColors.yellow, width: 1.2),
                       boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFFF8F00)),
+                        const Icon(Icons.bolt_rounded, size: 16, color: AppColors.yellow),
                         const SizedBox(width: 5),
                         Text(
                           'Your world · Your language · Your news',
@@ -507,7 +508,7 @@ class _GuestButtonState extends State<_GuestButton> {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF252525), Color(0xFF080808)],
+              colors: [AppColors.green, AppColors.greenDark],
             ),
             borderRadius: BorderRadius.circular(18),
             boxShadow: [
@@ -536,7 +537,7 @@ class _GuestButtonState extends State<_GuestButton> {
               const Icon(
                 Icons.arrow_forward_rounded,
                 size: 18,
-                color: Color(0xFFE8CB91),
+                color: AppColors.yellow,
               ),
             ],
           ),
@@ -588,7 +589,7 @@ class _GuestDialog extends StatelessWidget {
                   height: 48,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFFEAD29C), Color(0xFFB78B43)],
+                      colors: [AppColors.yellowSoft, AppColors.gold],
                     ),
                     borderRadius: BorderRadius.circular(15),
                   ),
@@ -656,7 +657,7 @@ class _GuestDialog extends StatelessWidget {
                           height: 50,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF252525), Color(0xFF080808)],
+                              colors: [AppColors.green, AppColors.greenDark],
                             ),
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
@@ -685,7 +686,7 @@ class _GuestDialog extends StatelessWidget {
                               const Icon(
                                 Icons.arrow_forward_rounded,
                                 size: 15,
-                                color: Color(0xFFE8CB91),
+                                color: AppColors.yellow,
                               ),
                             ],
                           ),

@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:async';
 
 // screens/editor/editor_review_screen.dart
@@ -408,11 +409,11 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFFFFF8E1), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFFFE082))),
+      decoration: BoxDecoration(color: AppColors.yellowTint, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.yellowSoft)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('LINK TO AN EARLIER STORY (optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Color(0xFFE65100))),
+          const Text('LINK TO AN EARLIER STORY (optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: AppColors.gold)),
           const SizedBox(height: 6),
           const Text('Readers tap the highlighted word in this story to open the earlier news.', style: TextStyle(fontSize: 12, color: Colors.black54)),
           const SizedBox(height: 10),
@@ -420,7 +421,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
             OutlinedButton.icon(onPressed: _pickRelated, icon: const Icon(Icons.link_rounded), label: const Text('Choose earlier story'))
           else ...[
             Row(children: [
-              const Icon(Icons.article_outlined, size: 18, color: Color(0xFFE65100)),
+              const Icon(Icons.article_outlined, size: 18, color: AppColors.gold),
               const SizedBox(width: 6),
               Expanded(child: Text(_relatedTitle ?? 'Selected story', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
               TextButton(onPressed: _pickRelated, child: const Text('Change')),
@@ -599,7 +600,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                 Navigator.pop(dialogContext, true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: AppColors.green,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -666,7 +667,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
               Navigator.pop(dialogContext, text);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
+              backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -958,9 +959,9 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                         onPressed: _busy ? null : _reject,
                         icon: const Icon(Icons.close_rounded, size: 16),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.redAccent,
+                          foregroundColor: AppColors.error,
                           side: const BorderSide(
-                            color: Colors.redAccent,
+                            color: AppColors.error,
                             width: 1.2,
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -1021,7 +1022,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                           )
                         : const Icon(Icons.verified_rounded, size: 18),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _readyToPublish ? Colors.black : Colors.blueGrey,
+                      backgroundColor: _readyToPublish ? Colors.black : Colors.black54,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       elevation: 0,

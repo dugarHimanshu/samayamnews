@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -156,7 +157,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             height: 2,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [Color(0xFFB58A3A), Color(0xFFE4C98A)],
+                                colors: [AppColors.gold, AppColors.yellow],
                               ),
                               borderRadius: BorderRadius.circular(20),
                             ),
@@ -170,7 +171,7 @@ class _SavedScreenState extends State<SavedScreen> {
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 2.0,
-                              color: const Color(0xFFB18A48),
+                              color: AppColors.gold,
                             ),
                           ),
                         ],
@@ -352,11 +353,11 @@ class _CategoryPillState extends State<_CategoryPill> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: widget.selected ? const Color(0xFF151515) : Colors.white,
+            color: widget.selected ? AppColors.green : Colors.white,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
               color: widget.selected
-                  ? const Color(0xFF151515)
+                  ? AppColors.green
                   : const Color(0x18000000),
             ),
             boxShadow: widget.selected
@@ -502,7 +503,7 @@ class _SavedNewsCardState extends State<_SavedNewsCard> {
                             width: 5,
                             height: 5,
                             decoration: const BoxDecoration(
-                              color: Color(0xFFB18A48),
+                              color: AppColors.gold,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -518,7 +519,7 @@ class _SavedNewsCardState extends State<_SavedNewsCard> {
                                 fontSize: 8,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.8,
-                                color: const Color(0xFF9C7A43),
+                                color: AppColors.gold,
                               ),
                             ),
                           ),

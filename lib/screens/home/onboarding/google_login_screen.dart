@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -51,8 +52,8 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
               size: 300,
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFD9E8FF),
-                  Color(0xFFE8DEFF),
+                  AppColors.greenTint,
+                  AppColors.greenTint,
                   Color(0x00FFFFFF),
                 ],
               ),
@@ -66,8 +67,8 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
               size: 320,
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFDDF8F0),
-                  Color(0xFFE6F0FF),
+                  AppColors.greenTint,
+                  AppColors.greenTint,
                   Color(0x00FFFFFF),
                 ],
               ),
@@ -81,8 +82,8 @@ class _GoogleLoginScreenState extends State<GoogleLoginScreen> {
               size: 320,
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFFFE6EF),
-                  Color(0xFFE8E2FF),
+                  AppColors.yellowTint,
+                  AppColors.greenTint,
                   Color(0x00FFFFFF),
                 ],
               ),
@@ -255,7 +256,7 @@ class _AuthCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF64748B).withValues(alpha: 0.07),
+                color: AppColors.green.withValues(alpha: 0.07),
                 blurRadius: 24,
                 offset: const Offset(0, 12),
               ),
@@ -339,12 +340,12 @@ class _AuthCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F7F4),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFDCECE3)),
+                        border: Border.all(color: AppColors.greenTint),
                       ),
                       child: const Icon(
                         Icons.verified_rounded,
                         size: 16,
-                        color: Color(0xFF3F8F69),
+                        color: AppColors.green,
                       ),
                     ),
                   ],
@@ -371,7 +372,7 @@ class _AuthCard extends StatelessWidget {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF202124), Color(0xFF111214)],
+                          colors: [AppColors.green, AppColors.greenDark],
                         ),
                         borderRadius: BorderRadius.circular(21),
                         boxShadow: [
@@ -529,7 +530,7 @@ class _GoogleGlassLogo extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF91A7C0).withValues(alpha: 0.13),
+            color: AppColors.greenMid.withValues(alpha: 0.13),
             blurRadius: 25,
             offset: const Offset(0, 12),
           ),

@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -49,7 +50,7 @@ const List<_AboutTopic> _topics = [
     title: 'About Us',
     subtitle: 'Who we are, our mission & editorial standards',
     icon: Icons.info_outline_rounded,
-    accent: Color(0xFFE53935),
+    accent: AppColors.green,
     sections: [
       _AboutSection(
         heading: 'Our Mission',
@@ -73,7 +74,7 @@ const List<_AboutTopic> _topics = [
     title: 'Terms & Conditions',
     subtitle: 'Rules for using the Samayam News app & services',
     icon: Icons.gavel_rounded,
-    accent: Color(0xFF1E88E5),
+    accent: AppColors.gold,
     sections: [
       _AboutSection(
         heading: '1. Acceptance of Terms',
@@ -102,7 +103,7 @@ const List<_AboutTopic> _topics = [
     title: 'Privacy Policy',
     subtitle: 'How we collect, use, and protect your data',
     icon: Icons.privacy_tip_outlined,
-    accent: Color(0xFF8E24AA),
+    accent: AppColors.green,
     sections: [
       _AboutSection(
         heading: '1. Information We Collect',
@@ -131,7 +132,7 @@ const List<_AboutTopic> _topics = [
     title: 'Contact Us',
     subtitle: 'Editorial desk, reader support & advertising',
     icon: Icons.support_agent_rounded,
-    accent: Color(0xFFFB8C00),
+    accent: AppColors.gold,
     sections: [
       _AboutSection(
         heading: 'Editorial & News Desk',
@@ -177,7 +178,7 @@ const List<_AboutTopic> _topics = [
     title: 'Office Address',
     subtitle: 'Headquarters & regional newsroom location',
     icon: Icons.location_city_rounded,
-    accent: Color(0xFF43A047),
+    accent: AppColors.green,
     sections: [
       _AboutSection(
         heading: 'Registered Head Office',
@@ -206,7 +207,7 @@ const List<_AboutTopic> _topics = [
     title: 'Copyright Information',
     subtitle: 'Ownership, licensing & takedown policy',
     icon: Icons.copyright_rounded,
-    accent: Color(0xFF546E7A),
+    accent: AppColors.gold,
     sections: [
       _AboutSection(
         heading: 'Copyright Notice',
@@ -280,7 +281,7 @@ class AboutUsScreen extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,
-                    color: const Color(0xFFE53935),
+                    color: AppColors.error,
                   ),
                 ),
                 const SizedBox(height: 6),

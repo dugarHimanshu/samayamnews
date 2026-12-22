@@ -5,6 +5,7 @@
 //   reader with an application under review → a "please wait" note
 //   any other reader → the Reporter / Freelancer registration form
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/application_service.dart';
@@ -56,7 +57,7 @@ Future<void> showApplicationStatusDialog(BuildContext context, ContributorApplic
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       icon: Icon(
         pending ? Icons.hourglass_top_rounded : Icons.info_outline_rounded,
-        color: pending ? const Color(0xFFC9A24B) : const Color(0xFFB91C1C),
+        color: pending ? AppColors.yellow : AppColors.error,
         size: 34,
       ),
       title: Text(pending ? 'Application under review' : 'Application not approved'),

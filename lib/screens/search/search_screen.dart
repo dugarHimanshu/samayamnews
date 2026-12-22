@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -156,7 +157,7 @@ class _SearchScreenState extends State<SearchScreen>
                       right: -50,
                       child: const _AuroraBlob(
                         size: 350,
-                        color: Color(0x33D9C6FF),
+                        color: Color(0x33EAF4EE),
                       ), // Soft Purple
                     ),
                     Positioned(
@@ -164,7 +165,7 @@ class _SearchScreenState extends State<SearchScreen>
                       left: -100,
                       child: const _AuroraBlob(
                         size: 300,
-                        color: Color(0x2EB9E9FF),
+                        color: Color(0x2ECBE4D6),
                       ), // Soft Blue
                     ),
                   ],
@@ -216,8 +217,8 @@ class _SearchScreenState extends State<SearchScreen>
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFFB58A3A),
-                                    Color(0xFFE4C98A),
+                                    AppColors.gold,
+                                    AppColors.yellow,
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(20),
@@ -230,7 +231,7 @@ class _SearchScreenState extends State<SearchScreen>
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 2.0,
-                                color: const Color(0xFFB18A48),
+                                color: AppColors.gold,
                               ),
                             ),
                           ],
@@ -459,12 +460,12 @@ class _BouncyFilterChipState extends State<_BouncyFilterChip> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: widget.isSelected
-                ? const Color(0xFF151515)
+                ? AppColors.green
                 : const Color(0x99FFFFFF), // Glass white
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: widget.isSelected
-                  ? const Color(0xFF151515)
+                  ? AppColors.green
                   : const Color(0x66FFFFFF),
               width: 1.2,
             ),

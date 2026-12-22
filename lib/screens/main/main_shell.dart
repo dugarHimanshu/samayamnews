@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -48,7 +51,9 @@ class _MainShellState extends State<MainShell> {
   late String _currentDistrict;
 
   final ValueNotifier<int> _currentIndex = ValueNotifier(0);
-  final ValueNotifier<bool> _chromeVisible = ValueNotifier(true);
+  final ValueNotifier<bool> _chromeVisible = ValueNotifier(true); // bottom tabs
+  final ValueNotifier<bool> _cornersVisible = ValueNotifier(true); // menu and profile buttons
+  Timer? _hideCorners;
 
   @override
   void initState() {
@@ -64,6 +69,8 @@ class _MainShellState extends State<MainShell> {
     _pageController.dispose();
     _currentIndex.dispose();
     _chromeVisible.dispose();
+    _hideCorners?.cancel();
+    _cornersVisible.dispose();
     super.dispose();
   }
 
@@ -71,11 +78,31 @@ class _MainShellState extends State<MainShell> {
   // CHROME VISIBILITY
   // ------------------------------------------------------------
 
-  // Client: on Home the bottom tabs show on the first story only.
+  // Client: on Home the bottom tabs show on the logo page only.
   final GlobalKey<NewsHomeScreenState> _homeKey = GlobalKey<NewsHomeScreenState>();
 
   void _setChromeVisible(bool visible) {
-    if (_currentIndex.value == 0) _chromeVisible.value = visible;
+    if (_currentIndex.value != 0) return;
+    _chromeVisible.value = visible;
+    _restartCornersTimer();
+  }
+
+  // Client: while reading news, the menu and profile buttons stay hidden. Touching
+  // or dragging the page shows them; they hide again shortly after the finger lifts.
+  bool get _reading => (_currentIndex.value == 0 && !_chromeVisible.value) || _currentIndex.value == 3;
+
+  void _onTouch() {
+    _hideCorners?.cancel();
+    _cornersVisible.value = true;
+  }
+
+  void _restartCornersTimer() {
+    _hideCorners?.cancel();
+    _cornersVisible.value = true;
+    if (!_reading) return;
+    _hideCorners = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted && _reading) _cornersVisible.value = false;
+    });
   }
 
   // ------------------------------------------------------------
@@ -87,7 +114,7 @@ class _MainShellState extends State<MainShell> {
   void _onBack() {
     final home = _homeKey.currentState;
     if (_currentIndex.value == 0 && home != null && home.isPastFirstPage) {
-      home.backToFirstPage(); // back to the first story, tabs visible again
+      home.backToFirstPage(); // back to the logo page, tabs visible again
       return;
     }
     if (_currentIndex.value != 0) {
@@ -129,7 +156,9 @@ class _MainShellState extends State<MainShell> {
     if (_currentIndex.value == index) return;
 
     _currentIndex.value = index; // Updates Nav bar without rebuilding MainShell
-    _chromeVisible.value = true;
+    // Coming back to Home in the middle of the news: the tabs stay hidden there.
+    _chromeVisible.value = index != 0 || !(_homeKey.currentState?.isPastFirstPage ?? false);
+    _restartCornersTimer();
   }
 
   // ------------------------------------------------------------
@@ -150,12 +179,14 @@ class _MainShellState extends State<MainShell> {
           selectedDistrict: _currentDistrict,
           onLanguageChanged: (newLang) {
             setState(() => _currentLanguage = newLang);
+            _setChromeVisible(true); // Home reloads at the logo page
           },
           onLocationChanged: (newState, newDistrict) {
             setState(() {
               _currentState = newState;
               _currentDistrict = newDistrict;
             });
+            _setChromeVisible(true); // Home reloads at the logo page
           },
         );
       },
@@ -189,7 +220,12 @@ class _MainShellState extends State<MainShell> {
       },
       child: Scaffold(
       backgroundColor: const Color(0xFFF7F7F5),
-      body: Stack(
+      body: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => _onTouch(),
+        onPointerUp: (_) => _restartCornersTimer(),
+        onPointerCancel: (_) => _restartCornersTimer(),
+        child: Stack(
         fit: StackFit.expand,
         children: [
           // ------------------------------------------------------
@@ -235,7 +271,7 @@ class _MainShellState extends State<MainShell> {
                   feedKey: '_unread_tab',
                   unreadOnly: true,
                   embedded: true,
-                  colors: const [Color(0xFF7E57C2), Color(0xFF4527A0)],
+                  colors: const [AppColors.green, AppColors.green],
                   title: AppStrings.t('unread', _currentLanguage),
                   language: _currentLanguage,
                 ),
@@ -261,7 +297,13 @@ class _MainShellState extends State<MainShell> {
             right: 0,
             child: SafeArea(
               bottom: false,
-              child: Padding(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _cornersVisible,
+                builder: (context, visible, buttons) => IgnorePointer(
+                  ignoring: !visible,
+                  child: AnimatedOpacity(opacity: visible ? 1 : 0, duration: const Duration(milliseconds: 220), child: buttons),
+                ),
+                child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                 child: Row(
                   children: [
@@ -270,6 +312,7 @@ class _MainShellState extends State<MainShell> {
                     _CornerButton(icon: Icons.person_rounded, tooltip: 'Profile', onTap: _openProfile),
                   ],
                 ),
+              ),
               ),
             ),
           ),
@@ -313,6 +356,7 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ],
+      ),
       ),
     ),
     );
@@ -741,10 +785,10 @@ class _MenuItem extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0x0C000000), // Black 0.045
+                    color: AppColors.greenTint,
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(icon, size: 20, color: Colors.black87),
+                  child: Icon(icon, size: 20, color: AppColors.green),
                 ),
                 const SizedBox(width: 13),
                 Expanded(
@@ -870,7 +914,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
                 Navigator.pop(dialogContext);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: AppColors.green,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -923,10 +967,10 @@ class _ProfileSheetState extends State<_ProfileSheet> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0x0C000000),
+                    color: AppColors.greenTint,
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(icon, size: 20, color: Colors.black87),
+                  child: Icon(icon, size: 20, color: AppColors.green),
                 ),
                 const SizedBox(width: 13),
                 Expanded(
@@ -1050,7 +1094,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: Colors.black,
+                        color: AppColors.green,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 3),
                       ),
@@ -1133,7 +1177,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
               child: ElevatedButton(
                 onPressed: _logout,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
+                  backgroundColor: AppColors.green,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(

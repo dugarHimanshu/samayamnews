@@ -19,9 +19,11 @@ export const CLAIM_MINUTES = 15
 export const AUTHOR_DESIGNATIONS = ['reporter', 'senior_reporter', 'correspondent'] as const
 
 export const storyFields = z.object({
-  title: z.string().trim().min(5).max(200),
-  summary: z.string().trim().min(10).max(600),
-  body: z.string().trim().min(20).max(10_000),
+  // Roomy limits: one visible Telugu letter can take several units here. The app
+  // holds freelancers to 72 letters (headline) and 400 letters (description).
+  title: z.string().trim().min(5).max(400),
+  summary: z.string().trim().min(10).max(2_000),
+  body: z.string().trim().max(10_000), // empty for freelancers, see createSubmission
   language: z.string().trim().toLowerCase().regex(/^[a-z]{2,3}$/, 'ISO language code, e.g. te, en, hi'),
   categoryId: z.number().int().positive(),
   stateId: z.number().int().positive(),
@@ -137,6 +139,8 @@ export async function submissionQuota(user: AuthUser) {
 }
 
 export async function createSubmission(user: AuthUser, input: StoryFields) {
+  // Freelancers send a headline and short description only; everyone else writes the full story.
+  if (user.role !== 'freelancer' && input.body.length < 20) throw badRequest('Please write the full story (at least 20 characters).')
   await assertStoryRefs(input)
   await assertOwnImage(input.coverMediaId, user)
   return db.transaction(async (tx) => {

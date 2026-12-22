@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -57,8 +58,11 @@ class NewsApp extends StatelessWidget {
             brightness: Brightness.light,
             scaffoldBackgroundColor: const Color(0xFFF8F8F6),
             colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF111111),
+              seedColor: AppColors.green,
               brightness: Brightness.light,
+              primary: AppColors.green,
+              secondary: AppColors.yellow,
+              onSecondary: AppColors.greenDeep,
             ),
             textTheme: GoogleFonts.interTextTheme(),
           ),
@@ -67,8 +71,10 @@ class NewsApp extends StatelessWidget {
             brightness: Brightness.dark,
             scaffoldBackgroundColor: const Color(0xFF111216),
             colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFFE5A93B),
+              seedColor: AppColors.green,
               brightness: Brightness.dark,
+              primary: AppColors.greenMid,
+              secondary: AppColors.yellow,
               surface: const Color(0xFF1A1C23),
             ),
             textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),

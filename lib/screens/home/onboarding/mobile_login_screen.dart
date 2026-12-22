@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -220,20 +221,20 @@ class _MobileLoginScreenState extends State<MobileLoginScreen> {
                                       focusedBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(17),
                                         borderSide: const BorderSide(
-                                          color: Color(0xFFB99552),
+                                          color: AppColors.yellow,
                                           width: 1.2,
                                         ),
                                       ),
                                       errorBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(17),
                                         borderSide: const BorderSide(
-                                          color: Colors.redAccent,
+                                          color: AppColors.error,
                                         ),
                                       ),
                                       focusedErrorBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(17),
                                         borderSide: const BorderSide(
-                                          color: Colors.redAccent,
+                                          color: AppColors.error,
                                           width: 1.2,
                                         ),
                                       ),
@@ -309,17 +310,17 @@ class _MobileLoginScreenState extends State<MobileLoginScreen> {
         Positioned(
           top: -130,
           right: -130,
-          child: _AuroraBlob(size: 360, color: const Color(0x52D8C6FF)),
+          child: _AuroraBlob(size: 360, color: const Color(0x52EAF4EE)),
         ),
         Positioned(
           top: 280,
           left: -170,
-          child: _AuroraBlob(size: 330, color: const Color(0x45BEEBFF)),
+          child: _AuroraBlob(size: 330, color: const Color(0x45CBE4D6)),
         ),
         Positioned(
           bottom: -170,
           right: -90,
-          child: _AuroraBlob(size: 360, color: const Color(0x42E7D19D)),
+          child: _AuroraBlob(size: 360, color: const Color(0x42FBE2A4)),
         ),
         Positioned.fill(
           child: Container(
@@ -652,14 +653,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFFE9D39D),
-                                    Color(0xFFB98B45),
+                                    AppColors.yellowSoft,
+                                    AppColors.gold,
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(30),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0x40B58A43),
+                                    color: const Color(0x409A6B00),
                                     blurRadius: 15,
                                     offset: const Offset(0, 6),
                                   ),
@@ -703,17 +704,17 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         Positioned(
           top: -140,
           right: -140,
-          child: _AuroraBlob(size: 370, color: const Color(0x52D8C6FF)),
+          child: _AuroraBlob(size: 370, color: const Color(0x52EAF4EE)),
         ),
         Positioned(
           top: 260,
           left: -180,
-          child: _AuroraBlob(size: 350, color: const Color(0x45BEEBFF)),
+          child: _AuroraBlob(size: 350, color: const Color(0x45CBE4D6)),
         ),
         Positioned(
           bottom: -180,
           right: -100,
-          child: _AuroraBlob(size: 380, color: const Color(0x42E7D19D)),
+          child: _AuroraBlob(size: 380, color: const Color(0x42FBE2A4)),
         ),
         Positioned.fill(
           child: Container(
@@ -845,7 +846,7 @@ class _LuxuryPrimaryButton extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF292929), Color(0xFF080808)],
+              colors: [AppColors.green, AppColors.greenDark],
             ),
             borderRadius: BorderRadius.circular(19),
             border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
@@ -856,7 +857,7 @@ class _LuxuryPrimaryButton extends StatelessWidget {
                 offset: const Offset(0, 10),
               ),
               BoxShadow(
-                color: const Color(0x35C49B57),
+                color: const Color(0x35FEC74C),
                 blurRadius: 20,
                 offset: const Offset(0, 2),
               ),
@@ -873,7 +874,7 @@ class _LuxuryPrimaryButton extends StatelessWidget {
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        Color(0xFFE9D39D),
+                        AppColors.yellowSoft,
                       ),
                     ),
                   )
@@ -890,7 +891,7 @@ class _LuxuryPrimaryButton extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Icon(icon, size: 18, color: const Color(0xFFE8CB91)),
+                      Icon(icon, size: 18, color: AppColors.yellow),
                     ],
                   ),
           ),
@@ -947,7 +948,7 @@ class _OtpField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFC09A59), width: 1.4),
+            borderSide: const BorderSide(color: AppColors.yellow, width: 1.4),
           ),
         ),
         onChanged: onChanged,

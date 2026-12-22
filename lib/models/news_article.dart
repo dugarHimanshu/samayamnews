@@ -189,6 +189,12 @@ class NewsArticle {
         publishedAt,
       ].where((p) => p.isNotEmpty).join(' · ');
 
+  /// Client's order on the news page: "10:30 AM  •  19/12/2026  •  Ravi, Senior Reporter".
+  String get infoLine => [
+        ...publishedAt.split(', ').reversed,
+        [author.isEmpty ? source : author, designationLabel].where((p) => p.isNotEmpty).join(', '),
+      ].where((p) => p.isNotEmpty).join('  •  ');
+
   // Date and time the story went live, e.g. 19/12/2026, 10:30 AM
   static String _fmt(DateTime d) {
     final h = d.hour % 12 == 0 ? 12 : d.hour % 12;

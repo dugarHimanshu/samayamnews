@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -98,7 +99,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
           ),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(18),
-          backgroundColor: const Color(0xFF171717),
+          backgroundColor: AppColors.greenDark,
           elevation: 12,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -165,7 +166,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
                       right: -100,
                       child: const _AuroraBlob(
                         size: 340,
-                        color: Color(0x3DD9C6FF),
+                        color: Color(0x3DEAF4EE),
                       ),
                     ),
                     Positioned(
@@ -173,7 +174,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
                       left: -150,
                       child: const _AuroraBlob(
                         size: 310,
-                        color: Color(0x35B9E9FF),
+                        color: Color(0x35CBE4D6),
                       ),
                     ),
                     Positioned(
@@ -181,7 +182,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
                       right: -80,
                       child: const _AuroraBlob(
                         size: 330,
-                        color: Color(0x2FDCCB96),
+                        color: Color(0x2FFEC74C),
                       ),
                     ),
                     Positioned(
@@ -189,7 +190,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
                       left: -120,
                       child: const _AuroraBlob(
                         size: 250,
-                        color: Color(0x25EFC9DD),
+                        color: Color(0x25FBE2A4),
                       ),
                     ),
                   ],
@@ -327,7 +328,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
               height: 2,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFB58A3A), Color(0xFFE4C98A)],
+                  colors: [AppColors.gold, AppColors.yellow],
                 ),
                 borderRadius: BorderRadius.circular(20),
               ),
@@ -339,7 +340,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2,
-                color: const Color(0xFFB18A48),
+                color: AppColors.gold,
               ),
             ),
           ],
@@ -434,7 +435,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
             width: 38,
             height: 38,
             decoration: const BoxDecoration(
-              color: Color(0xFF171717),
+              color: AppColors.green,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -463,7 +464,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
           style: GoogleFonts.playfairDisplay(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFFB18A48),
+            color: AppColors.gold,
           ),
         ),
         const SizedBox(width: 8),
@@ -684,7 +685,7 @@ class _RegionSelectionScreenState extends State<RegionSelectionScreen>
                 height: 60,
                 decoration: BoxDecoration(
                   color: selected
-                      ? const Color(0xFF171717)
+                      ? AppColors.green
                       : const Color(0xFFD7D7D2),
                   borderRadius: BorderRadius.circular(21),
                   boxShadow: selected
@@ -787,14 +788,14 @@ class _PremiumStateCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(21),
               border: Border.all(
                 color: isSelected
-                    ? const Color(0xBFD8B66A)
+                    ? const Color(0xBFFEC74C)
                     : const Color(0xD9FFFFFF),
                 width: isSelected ? 1.2 : 1,
               ),
               boxShadow: [
                 BoxShadow(
                   color: isSelected
-                      ? const Color(0x33B18A48)
+                      ? const Color(0x339A6B00)
                       : const Color(0x0B000000),
                   blurRadius: isSelected ? 24 : 16,
                   offset: const Offset(0, 8),
@@ -813,7 +814,7 @@ class _PremiumStateCard extends StatelessWidget {
                         ? const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFE4C98A), Color(0xFFB78B42)],
+                            colors: [AppColors.yellow, AppColors.gold],
                           )
                         : const LinearGradient(
                             begin: Alignment.topLeft,
@@ -824,7 +825,7 @@ class _PremiumStateCard extends StatelessWidget {
                     boxShadow: [
                       BoxShadow(
                         color: isSelected
-                            ? const Color(0x55B18A48)
+                            ? const Color(0x559A6B00)
                             : const Color(0x0F000000),
                         blurRadius: 12,
                         offset: const Offset(3, 5),
@@ -900,7 +901,7 @@ class _PremiumStateCard extends StatelessWidget {
                         : Icons.arrow_forward_ios_rounded,
                     size: isSelected ? 18 : 12,
                     color: isSelected
-                        ? const Color(0xFFE4C98A)
+                        ? AppColors.yellow
                         : const Color(0xFF999999),
                   ),
                 ),
@@ -1012,7 +1013,7 @@ class _PremiumProgress extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: active
             ? const LinearGradient(
-                colors: [Color(0xFF171717), Color(0xFF555555)],
+                colors: [AppColors.green, AppColors.yellow],
               )
             : const LinearGradient(
                 colors: [Color(0xFFE1E1DC), Color(0xFFEAEAE6)],

@@ -1,5 +1,6 @@
 // screens/editor/editor_dashboard_screen.dart
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import '../admin/wishes_review_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -223,7 +224,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                 Navigator.pop(dialogContext, true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: AppColors.green,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -278,7 +279,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
         return const _QueueCardInfo(
           label: 'You are reviewing this',
           locked: false,
-          accentColor: Color(0xFF2E7D32),
+          accentColor: AppColors.green,
         );
       }
 
@@ -297,7 +298,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
       return _QueueCardInfo(
         label: 'Being reviewed by $editorName',
         locked: true,
-        accentColor: const Color(0xFFD32F2F),
+        accentColor: AppColors.error,
       );
     }
 
@@ -307,8 +308,8 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
       label: hasAnyReview ? 'Available' : 'New submission',
       locked: false,
       accentColor: hasAnyReview
-          ? const Color(0xFF0288D1)
-          : const Color(0xFFEF6C00),
+          ? AppColors.green
+          : AppColors.gold,
     );
   }
 
@@ -425,7 +426,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                 Navigator.pop(dialogContext, true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
+                backgroundColor: AppColors.error,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -512,7 +513,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.black,
+                color: AppColors.green,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
@@ -537,7 +538,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           IconButton(
             tooltip: 'Wishes review',
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WishesReviewScreen())),
-            icon: const Icon(Icons.cake_outlined, color: Colors.pinkAccent),
+            icon: const Icon(Icons.cake_outlined, color: AppColors.gold),
           ),
           IconButton(
             tooltip: 'Refresh',
@@ -720,25 +721,25 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           'New',
           _stats['new'],
           Icons.fiber_new_rounded,
-          Colors.orange[800]!,
+          AppColors.gold,
         ),
         stat(
           'In Review',
           _stats['in_review'],
           Icons.pending_actions_rounded,
-          Colors.blue[700]!,
+          AppColors.greenMid,
         ),
         stat(
           'Approved',
           _stats['approved_today'],
           Icons.check_circle_rounded,
-          Colors.green[700]!,
+          AppColors.green,
         ),
         stat(
           'Rejected',
           _stats['rejected_today'],
           Icons.cancel_rounded,
-          Colors.red[700]!,
+          AppColors.error,
         ),
       ],
     );
@@ -768,7 +769,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
             label: Text(option, style: const TextStyle(fontSize: 12)),
             selected: isSelected,
             onSelected: (_) => onSelected(option),
-            selectedColor: Colors.black,
+            selectedColor: AppColors.green,
             backgroundColor: Colors.white,
             elevation: isSelected ? 2 : 0,
             shadowColor: Colors.black26,
@@ -843,13 +844,13 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.1),
+                          color: AppColors.gold.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.lock_rounded,
                           size: 14,
-                          color: Colors.orange[800],
+                          color: AppColors.gold,
                         ),
                       ),
                     ],
@@ -953,7 +954,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFEAF7EE),
+            color: AppColors.greenTint,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(
@@ -961,7 +962,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
             style: const TextStyle(
               fontSize: 9,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF318451),
+              color: AppColors.green,
             ),
           ),
         ),
@@ -972,21 +973,21 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: AppColors.greenTint,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
+              border: Border.all(color: AppColors.greenSoft),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.timeline_rounded, size: 12, color: Colors.blueAccent),
+                Icon(Icons.timeline_rounded, size: 12, color: AppColors.green),
                 SizedBox(width: 4),
                 Text(
                   'TIMELINES',
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
-                    color: Colors.blueAccent,
+                    color: AppColors.green,
                   ),
                 ),
               ],
@@ -1005,21 +1006,21 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
+              color: AppColors.yellowTint,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
+              border: Border.all(color: AppColors.yellow.withValues(alpha: 0.3)),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.campaign_rounded, size: 12, color: Color(0xFFD97706)),
+                Icon(Icons.campaign_rounded, size: 12, color: AppColors.gold),
                 SizedBox(width: 4),
                 Text(
                   'ADS PLANNER',
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFFB45309),
+                    color: AppColors.gold,
                   ),
                 ),
               ],
@@ -1102,7 +1103,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF7EE),
+                  color: AppColors.greenTint,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text(
@@ -1110,7 +1111,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF318451),
+                    color: AppColors.green,
                   ),
                 ),
               ),
@@ -1121,21 +1122,21 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: AppColors.greenTint,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
+                border: Border.all(color: AppColors.greenSoft),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.timeline_rounded, size: 13, color: Colors.blueAccent),
+                  const Icon(Icons.timeline_rounded, size: 13, color: AppColors.green),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       'THREAD: ${timeline.title} (${timeline.articleIds.length} Linked)',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.blueAccent),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.green),
                     ),
                   ),
                 ],
@@ -1206,7 +1207,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                   icon: Icon(
                     hasTimeline ? Icons.timeline_rounded : Icons.link_rounded,
                     size: 15,
-                    color: hasTimeline ? Colors.blueAccent : Colors.black87,
+                    color: hasTimeline ? AppColors.green : Colors.black87,
                   ),
                   label: Text(
                     hasTimeline ? 'TIMELINE (${timeline.articleIds.length})' : 'LINK STORY',
@@ -1215,11 +1216,11 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 11,
-                      color: hasTimeline ? Colors.blueAccent : Colors.black87,
+                      color: hasTimeline ? AppColors.green : Colors.black87,
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: hasTimeline ? Colors.blueAccent : Colors.black26),
+                    side: BorderSide(color: hasTimeline ? AppColors.green : Colors.black26),
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -1239,7 +1240,7 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                    : const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
               ),
             ],
           ),

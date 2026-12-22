@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/admin_service.dart';
@@ -205,7 +206,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       _showRoleEditor(user);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
+                      backgroundColor: AppColors.green,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -828,7 +829,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   height: 42,
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(
-                    color: Colors.black,
+                    color: AppColors.green,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
@@ -976,7 +977,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 height: 42,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: Colors.black,
+                  color: AppColors.green,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 19, color: Colors.white),

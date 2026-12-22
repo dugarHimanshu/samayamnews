@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -113,7 +114,7 @@ class FullStoryContentField extends StatelessWidget {
                         : 'Keep full story concise (up to $maxWords words)',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: overLimit ? Colors.redAccent : Colors.black45,
+                      color: overLimit ? AppColors.error : Colors.black45,
                       fontWeight: overLimit ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
@@ -123,8 +124,8 @@ class FullStoryContentField extends StatelessWidget {
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: overLimit
-                          ? Colors.redAccent
-                          : (words >= maxWords ? const Color(0xFFE65100) : Colors.black54),
+                          ? AppColors.error
+                          : (words >= maxWords ? AppColors.gold : Colors.black54),
                     ),
                   ),
                 ],

@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -309,7 +310,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 26),
+              Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 26),
               SizedBox(width: 8),
               Text('Delete Account?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ],
@@ -325,7 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
+                backgroundColor: AppColors.error,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -389,7 +390,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircularProgressIndicator(color: Colors.redAccent),
+                  CircularProgressIndicator(color: AppColors.error),
                   SizedBox(height: 16),
                   Text('Deleting account data...', style: TextStyle(fontWeight: FontWeight.w600)),
                 ],
@@ -536,10 +537,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         Divider(height: 1, indent: 56, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
                         ListTile(
-                          leading: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+                          leading: const Icon(Icons.delete_forever_rounded, color: AppColors.error),
                           title: const Text(
                             'Delete User Account & Data',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.redAccent),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.error),
                           ),
                           subtitle: Text(
                             'Permanently wipe your account, preferences, and submissions',

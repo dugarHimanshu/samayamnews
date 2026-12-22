@@ -11,6 +11,7 @@ import {
   rejectSubmission,
   saveDraft,
   submissionQuota,
+  storyFields,
 } from '../src/services/newsroom.js'
 import { anyDistricts, cleanup, makeUser, TEST_SOURCE } from './helpers.js'
 
@@ -50,6 +51,22 @@ describe('submissions', () => {
   it('does not limit employees', async () => {
     for (let i = 0; i < FREELANCER_DAILY_LIMIT + 1; i++) await createSubmission(employee, story)
     expect((await submissionQuota(employee)).limited).toBe(false)
+  })
+
+  it('takes a headline and description only from freelancers, but not from employees', async () => {
+    const writer = await makeUser('freelancer')
+    // The longest a freelancer can type: 72 and 400 visible Telugu letters.
+    const short = storyFields.parse({ ...story, title: 'క్ష్మి'.repeat(36), summary: 'స్త్రీ'.repeat(200), body: '' })
+    try {
+      const s = await createSubmission(writer, short)
+      const claimed = await claimSubmission(editorA, s.id)
+      const article = await publishSubmission(editorA, s.id, { version: claimed.version, isBreaking: false })
+      expect(article.body).toBe('')
+      await expect(createSubmission(employee, { ...story, body: '' })).rejects.toThrow(/full story/i)
+    } finally {
+      await sql`DELETE FROM app.articles WHERE submission_id IN (SELECT id FROM app.submissions WHERE submitter_id = ${writer.id})`
+      await cleanup([writer.id])
+    }
   })
 
   it('rejects a mandal that is not inside the chosen district', async () => {

@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -256,13 +257,13 @@ class _LocationScreenState extends State<LocationScreen> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFEEEE),
+                      color: AppColors.errorTint,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.location_on_rounded,
                       size: 15,
-                      color: Colors.redAccent,
+                      color: AppColors.error,
                     ),
                   ),
 
@@ -350,12 +351,12 @@ class _LocationScreenState extends State<LocationScreen> {
       duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: hasLocation ? const Color(0xFFF0F8F2) : const Color(0xFFFFF7ED),
+        color: hasLocation ? const Color(0xFFF0F8F2) : AppColors.yellowTint,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: hasLocation
-              ? const Color(0xFFDCEFE0)
-              : const Color(0xFFF5E4CF),
+              ? AppColors.greenTint
+              : AppColors.yellowTint,
         ),
       ),
       child: Row(
@@ -365,8 +366,8 @@ class _LocationScreenState extends State<LocationScreen> {
             height: 32,
             decoration: BoxDecoration(
               color: hasLocation
-                  ? const Color(0xFFDFF2E3)
-                  : const Color(0xFFFFEAD2),
+                  ? AppColors.greenTint
+                  : AppColors.yellowTint,
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -375,8 +376,8 @@ class _LocationScreenState extends State<LocationScreen> {
                   : Icons.location_searching_rounded,
               size: 16,
               color: hasLocation
-                  ? const Color(0xFF2E7D4F)
-                  : const Color(0xFFB56A21),
+                  ? AppColors.green
+                  : AppColors.gold,
             ),
           ),
 
@@ -423,7 +424,7 @@ class _LocationScreenState extends State<LocationScreen> {
             const Icon(
               Icons.check_circle_rounded,
               size: 19,
-              color: Color(0xFF3C8D5C),
+              color: AppColors.green,
             ),
         ],
       ),
@@ -481,7 +482,7 @@ class _LocationScreenState extends State<LocationScreen> {
                           width: 7,
                           height: 7,
                           decoration: const BoxDecoration(
-                            color: Color(0xFF3C8D5C),
+                            color: AppColors.green,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -670,7 +671,7 @@ class _LocationScreenState extends State<LocationScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black,
+                    color: AppColors.green,
                     borderRadius: BorderRadius.circular(30),
                   ),
                   child: Row(
@@ -731,8 +732,8 @@ class _LocationScreenState extends State<LocationScreen> {
               point: currentLatLng,
               radius: radiusMeters,
               useRadiusInMeter: true,
-              color: Colors.blue.withValues(alpha: 0.12),
-              borderColor: Colors.blue.withValues(alpha: 0.35),
+              color: AppColors.green.withValues(alpha: 0.12),
+              borderColor: AppColors.green.withValues(alpha: 0.35),
               borderStrokeWidth: 1.5,
             ),
           ],
@@ -765,7 +766,7 @@ class _LocationScreenState extends State<LocationScreen> {
 
                   const Icon(
                     Icons.location_on_rounded,
-                    color: Colors.redAccent,
+                    color: AppColors.error,
                     size: 34,
                   ),
                 ],
@@ -798,7 +799,7 @@ class _LocationScreenState extends State<LocationScreen> {
                                 color: Colors.white.withValues(alpha: 0.96),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: Colors.blue.withValues(alpha: 0.35),
+                                  color: AppColors.green.withValues(alpha: 0.35),
                                   width: 1,
                                 ),
                                 boxShadow: [
@@ -827,21 +828,21 @@ class _LocationScreenState extends State<LocationScreen> {
                                                 : item.article.imageUrl,
                                             fit: BoxFit.cover,
                                             errorWidget: (_, _, _) => Container(
-                                              color: const Color(0xFFE3F2FD),
+                                              color: AppColors.greenTint,
                                               child: const Icon(
                                                 Icons.article_outlined,
                                                 size: 18,
-                                                color: Color(0xFF1565C0),
+                                                color: AppColors.green,
                                               ),
                                             ),
                                           )
                                         else
                                           Container(
-                                            color: const Color(0xFFE3F2FD),
+                                            color: AppColors.greenTint,
                                             child: const Icon(
                                               Icons.article_outlined,
                                               size: 18,
-                                              color: Color(0xFF1565C0),
+                                              color: AppColors.green,
                                             ),
                                           ),
                                         Positioned(
@@ -852,8 +853,8 @@ class _LocationScreenState extends State<LocationScreen> {
                                             height: 9,
                                             decoration: BoxDecoration(
                                               color: isRead
-                                                  ? const Color(0xFF2E7D32)
-                                                  : const Color(0xFFE53935),
+                                                  ? AppColors.green
+                                                  : AppColors.error,
                                               shape: BoxShape.circle,
                                               border: Border.all(
                                                 color: Colors.white,
@@ -892,7 +893,7 @@ class _LocationScreenState extends State<LocationScreen> {
                               size: const Size(14, 8),
                               painter: _MapPopupPointerPainter(
                                 fillColor: Colors.white.withValues(alpha: 0.96),
-                                borderColor: Colors.blue.withValues(alpha: 0.35),
+                                borderColor: AppColors.green.withValues(alpha: 0.35),
                               ),
                             ),
                           ),
@@ -934,11 +935,11 @@ class _LocationScreenState extends State<LocationScreen> {
                           imageUrl: img,
                           fit: BoxFit.cover,
                           errorWidget: (_, _, _) => Container(
-                            color: const Color(0xFFE3F2FD),
+                            color: AppColors.greenTint,
                             child: const Icon(
                               Icons.article_outlined,
                               size: 30,
-                              color: Color(0xFF1565C0),
+                              color: AppColors.green,
                             ),
                           ),
                         ),
@@ -992,7 +993,7 @@ class _LocationScreenState extends State<LocationScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE3F2FD),
+                                  color: AppColors.greenTint,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
@@ -1000,7 +1001,7 @@ class _LocationScreenState extends State<LocationScreen> {
                                   style: GoogleFonts.inter(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF1565C0),
+                                    color: AppColors.green,
                                   ),
                                 ),
                               ),
@@ -1241,7 +1242,7 @@ class _LocationScreenState extends State<LocationScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.black,
+            color: AppColors.green,
             borderRadius: BorderRadius.circular(30),
           ),
           child: Text(
@@ -1348,7 +1349,7 @@ class _LocationScreenState extends State<LocationScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.black,
+                color: AppColors.green,
                 borderRadius: BorderRadius.circular(30),
               ),
               child: Row(

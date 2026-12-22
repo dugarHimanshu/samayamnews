@@ -2,6 +2,7 @@
 //
 // Editors / admins: approve or reject birthday & anniversary wishes posters.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -86,7 +87,7 @@ class _WishesReviewScreenState extends State<WishesReviewScreen> {
         title: const Text('Delete this poster?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: AppColors.error), onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
         ],
       ),
     );
@@ -152,9 +153,9 @@ class _WishesReviewScreenState extends State<WishesReviewScreen> {
                                   if (w.status == 'pending') ...[
                                     OutlinedButton(onPressed: () => _reject(w), child: const Text('Reject')),
                                     const SizedBox(width: 10),
-                                    FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700), onPressed: () => _approve(w), child: const Text('Approve')),
+                                    FilledButton(style: FilledButton.styleFrom(backgroundColor: AppColors.green), onPressed: () => _approve(w), child: const Text('Approve')),
                                   ] else
-                                    TextButton.icon(onPressed: () => _delete(w), icon: const Icon(Icons.delete_outline, color: Colors.red), label: const Text('Delete', style: TextStyle(color: Colors.red))),
+                                    TextButton.icon(onPressed: () => _delete(w), icon: const Icon(Icons.delete_outline, color: AppColors.error), label: const Text('Delete', style: TextStyle(color: AppColors.error))),
                                 ],
                               ),
                             ],

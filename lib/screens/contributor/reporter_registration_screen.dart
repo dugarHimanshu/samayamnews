@@ -4,6 +4,7 @@
 // The admin reviews each application; once approved, the person signs in with the
 // email + password chosen here and can submit stories.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -15,7 +16,7 @@ import '../../services/location_repository.dart';
 const _ink = Color(0xFF111111);
 const _muted = Color(0xFF6B7280);
 const _line = Color(0xFFE5E7EB);
-const _gold = Color(0xFFC9A24B);
+const _gold = AppColors.yellow;
 
 class ReporterRegistrationScreen extends StatefulWidget {
   const ReporterRegistrationScreen({super.key});
@@ -234,7 +235,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
             height: 54,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: _ink,
+                backgroundColor: AppColors.green,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
               onPressed: _submitting ? null : _submit,
@@ -277,7 +278,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _ink,
-                  side: const BorderSide(color: _ink),
+                  side: const BorderSide(color: AppColors.green),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
                 onPressed: () => Navigator.of(context).pop(true),
@@ -299,14 +300,14 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? _ink : Colors.white,
+          color: selected ? AppColors.green : Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? _ink : _line),
+          border: Border.all(color: selected ? AppColors.green : _line),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: selected ? _gold : _ink, size: 24),
+            Icon(icon, color: selected ? _gold : AppColors.green, size: 24),
             const SizedBox(height: 10),
             Text(title, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: selected ? Colors.white : _ink)),
             const SizedBox(height: 2),
@@ -332,7 +333,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _ink, width: 1.4)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.green, width: 1.4)),
       );
 
   Widget _field(

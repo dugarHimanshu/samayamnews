@@ -1,4 +1,5 @@
 //screens/contributor/my_submissions_screen.dart
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/news_submission.dart';
@@ -173,7 +174,7 @@ class _MySubmissionsScreenState extends State<MySubmissionsScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Colors.redAccent,
+                  color: AppColors.error,
                   decoration: TextDecoration.underline,
                 ),
               ),
@@ -189,11 +190,11 @@ class _MySubmissionsScreenState extends State<MySubmissionsScreen> {
       case 'pending':
         return const _StatusInfo('Pending', Colors.grey);
       case 'in_review':
-        return const _StatusInfo('In review', Colors.blueGrey);
+        return const _StatusInfo('In review', Colors.black54);
       case 'published':
-        return const _StatusInfo('Published', Colors.green);
+        return const _StatusInfo('Published', AppColors.green);
       case 'rejected':
-        return const _StatusInfo('Rejected', Colors.redAccent);
+        return const _StatusInfo('Rejected', AppColors.error);
       default:
         return const _StatusInfo('Unknown', Colors.grey);
     }

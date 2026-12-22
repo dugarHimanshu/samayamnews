@@ -1,5 +1,6 @@
 // lib/screens/admin/ad_campaign_planner_screen.dart
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -117,13 +118,13 @@ class _AdCampaignPlannerScreenState extends State<AdCampaignPlannerScreen>
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1565C0).withValues(alpha: 0.1),
+                    color: AppColors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
                     Icons.campaign_rounded,
                     size: 20,
-                    color: Color(0xFF1565C0),
+                    color: AppColors.green,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -277,16 +278,16 @@ class _CampaignCard extends StatelessWidget {
     String scheduleBadge;
 
     if (campaign.scheduleType == AdScheduleType.oneDay) {
-      badgeColor = const Color(0xFFFEF3C7);
-      badgeTextColor = const Color(0xFFB45309);
+      badgeColor = AppColors.yellowTint;
+      badgeTextColor = AppColors.gold;
       scheduleBadge = '1 DAY CAMPAIGN';
     } else if (campaign.scheduleType == AdScheduleType.threePlusOne) {
-      badgeColor = const Color(0xFFDBEAFE);
-      badgeTextColor = const Color(0xFF1D4ED8);
+      badgeColor = AppColors.greenTint;
+      badgeTextColor = AppColors.green;
       scheduleBadge = '3+1 SCHEDULE (4 DAYS)';
     } else {
-      badgeColor = const Color(0xFFE0E7FF);
-      badgeTextColor = const Color(0xFF4338CA);
+      badgeColor = AppColors.greenTint;
+      badgeTextColor = AppColors.green;
       scheduleBadge = 'CUSTOM (${campaign.totalDays} DAYS)';
     }
 
@@ -302,7 +303,7 @@ class _CampaignCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: campaign.isCurrentlyActive
-              ? const Color(0xFF10B981).withValues(alpha: 0.35)
+              ? AppColors.green.withValues(alpha: 0.35)
               : Colors.black.withValues(alpha: 0.06),
           width: campaign.isCurrentlyActive ? 1.5 : 1,
         ),
@@ -343,13 +344,13 @@ class _CampaignCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.place_rounded, size: 12, color: Color(0xFF2E7D32)),
+                      const Icon(Icons.place_rounded, size: 12, color: AppColors.green),
                       const SizedBox(width: 2),
                       Flexible(
                         child: Text(
                           campaign.targetLabel,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF2E7D32)),
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.green),
                         ),
                       ),
                     ],
@@ -360,20 +361,20 @@ class _CampaignCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD1FAE5),
+                      color: AppColors.greenTint,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.circle, size: 7, color: Color(0xFF059669)),
+                        Icon(Icons.circle, size: 7, color: AppColors.green),
                         SizedBox(width: 4),
                         Text(
                           'LIVE ON FEED',
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF065F46),
+                            color: AppColors.greenDeep,
                           ),
                         ),
                       ],
@@ -383,7 +384,7 @@ class _CampaignCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: AppColors.yellowTint,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Text(
@@ -391,7 +392,7 @@ class _CampaignCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF92400E),
+                        color: AppColors.gold,
                       ),
                     ),
                   )
@@ -491,7 +492,7 @@ class _CampaignCard extends StatelessWidget {
                 const Spacer(),
                 IconButton(
                   onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
                   tooltip: 'Delete Campaign',
                 ),
               ],
@@ -667,15 +668,15 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: selected ? const Color(0xFFE8F5E9) : Colors.white,
+                color: selected ? AppColors.greenTint : Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: selected ? const Color(0xFF2E7D32) : Colors.black12, width: selected ? 1.6 : 1),
+                border: Border.all(color: selected ? AppColors.green : Colors.black12, width: selected ? 1.6 : 1),
               ),
               child: Row(children: [
-                Icon(icon, size: 20, color: selected ? const Color(0xFF2E7D32) : Colors.black45),
+                Icon(icon, size: 20, color: selected ? AppColors.green : Colors.black45),
                 const SizedBox(width: 10),
-                Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? const Color(0xFF1B5E20) : Colors.black87))),
-                if (selected) const Icon(Icons.check_circle_rounded, color: Color(0xFF2E7D32), size: 20),
+                Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? AppColors.greenDark : Colors.black87))),
+                if (selected) const Icon(Icons.check_circle_rounded, color: AppColors.green, size: 20),
               ]),
             ),
           ),
@@ -850,14 +851,14 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                         const SizedBox(height: 10),
                         Row(
                           children: [
-                            const Icon(Icons.arrow_forward_rounded, size: 13, color: Color(0xFF1565C0)),
+                            const Icon(Icons.arrow_forward_rounded, size: 13, color: AppColors.green),
                             const SizedBox(width: 6),
                             Text(
                               'Runs until: ${_calculatedEndDate.day}/${_calculatedEndDate.month}/${_calculatedEndDate.year} (${_scheduleType == AdScheduleType.oneDay ? '1 Day' : (_scheduleType == AdScheduleType.threePlusOne ? '4 Days Total (3+1)' : '$_customDays Days')})',
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF1565C0),
+                                color: AppColors.green,
                               ),
                             ),
                           ],
@@ -917,7 +918,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                          color: AppColors.green.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: const Text(
@@ -925,7 +926,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF047857),
+                            color: AppColors.greenDark,
                           ),
                         ),
                       ),
@@ -952,7 +953,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                                 height: 22,
                                 alignment: Alignment.center,
                                 decoration: const BoxDecoration(
-                                  color: Colors.black87,
+                                  color: AppColors.green,
                                   shape: BoxShape.circle,
                                 ),
                                 child: Text(
@@ -998,7 +999,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: AppColors.green,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -1026,10 +1027,10 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF1565C0) : const Color(0xFFF1F3F5),
+          color: selected ? AppColors.green : const Color(0xFFF1F3F5),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? const Color(0xFF1565C0) : Colors.black.withValues(alpha: 0.05),
+            color: selected ? AppColors.green : Colors.black.withValues(alpha: 0.05),
           ),
         ),
         child: Column(

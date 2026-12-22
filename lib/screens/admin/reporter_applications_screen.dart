@@ -3,6 +3,7 @@
 // Admin list of reporter / freelancer registrations: review details, approve
 // (optionally changing Reporter ↔ Freelancer) or reject with a reason.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -85,7 +86,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF15803D)),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.green),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Approve'),
             ),
@@ -117,7 +118,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB91C1C)),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
               if (reason.text.trim().length >= 3) Navigator.pop(ctx, true);
             },
@@ -178,7 +179,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
                     child: ChoiceChip(
                       label: Text('${s[0].toUpperCase()}${s.substring(1)} (${_counts[s] ?? 0})'),
                       selected: _status == s,
-                      selectedColor: _ink,
+                      selectedColor: AppColors.green,
                       labelStyle: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -249,7 +250,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: _ink,
+                backgroundColor: AppColors.green,
                 child: Text(
                   a.fullName.isEmpty ? '?' : a.fullName[0].toUpperCase(),
                   style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w800),
@@ -286,8 +287,8 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
                 Expanded(
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFB91C1C),
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      foregroundColor: AppColors.error,
+                      side: const BorderSide(color: AppColors.errorSoft),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: busy ? null : () => _reject(a),
@@ -298,7 +299,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
                 Expanded(
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF15803D),
+                      backgroundColor: AppColors.green,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: busy ? null : () => _approve(a),

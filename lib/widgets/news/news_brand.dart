@@ -1,75 +1,74 @@
 // widgets/news/news_brand.dart
 //
-// Client branding on news photos (M2M banner bottom-left, Samayam badge
-// bottom-right, both the same height) and the one font every news page uses, so all stories look alike.
+// The client's page sizes, the logos on news photos, and the one font every
+// news page uses, so all stories look alike.
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:news_app/utils/app_colors.dart';
 
-/// News photo height as a share of the page: 6 cm on the client's phone
-/// (it was 45% = 6.5 cm).
-const double kNewsPhotoFraction = 0.415;
+/// The client's page drawing: every size is given on a 1080 x 1920 page.
+/// Multiply by [scale] to get the size on the reader's phone. On taller phones
+/// the extra height goes to the article text.
+class NewsPageSpec {
+  NewsPageSpec._();
+
+  static const double width = 1080;
+  static const double height = 1920;
+
+  static const double photo = 800;
+  static const double headline = 190;
+  static const double info = 75; // time, date and reporter name
+  static const double actions = 145; // like, share…
+  static const double margin = 40;
+
+  static const double headlineSize = 42, headlineLine = 1.15;
+  static const double articleSize = 34, articleLine = 1.4;
+
+  static double scale(double pageWidth, double pageHeight) => math.min(pageWidth / width, pageHeight / height);
+}
 
 /// Same typeface on every news page (Home, Categories, full story).
 class NewsFonts {
   NewsFonts._();
 
-  static TextStyle title(double size, {Color color = Colors.black}) =>
-      GoogleFonts.notoSansTelugu(fontSize: size, fontWeight: FontWeight.w800, height: 1.3, color: color);
+  static TextStyle title(double size, {double height = NewsPageSpec.headlineLine, Color color = AppColors.headline}) =>
+      GoogleFonts.notoSansTelugu(fontSize: size, fontWeight: FontWeight.w700, height: height, color: color);
 
-  static TextStyle body(double size, {double height = 1.55, Color color = const Color(0xFF222222)}) =>
+  static TextStyle body(double size, {double height = NewsPageSpec.articleLine, Color color = AppColors.article}) =>
       GoogleFonts.notoSansTelugu(fontSize: size, fontWeight: FontWeight.w500, height: height, color: color);
 }
 
-/// Both photo logos are exactly this tall, so they look the same size.
-const double kNewsLogoHeight = 32;
+/// The two logos along the bottom of a news photo, at the drawing's sizes:
+/// M2M box 55 x 55 and "Minute 2 Minute" 180 x 60 on the left, Samayam 120 x 35 on the right.
+class NewsPhotoLogos extends StatelessWidget {
+  final double scale;
+  const NewsPhotoLogos({super.key, required this.scale});
 
-/// The client's M2M banner (M2M box + "MINUTE 2 MINUTE"), bottom-left of the photo.
-class M2MCornerTag extends StatelessWidget {
-  final double height;
-  const M2MCornerTag({super.key, this.height = kNewsLogoHeight});
-
-  @override
-  Widget build(BuildContext context) => _LogoCard(
-        height: height,
-        padding: 0,
-        asset: 'assets/public/images/brand/m2m_banner.png',
-      );
-}
-
-/// Small Samayam logo on a white card, bottom-right of the photo; same height as the M2M banner.
-class SamayamBadge extends StatelessWidget {
-  final double height;
-  const SamayamBadge({super.key, this.height = kNewsLogoHeight});
-
-  @override
-  Widget build(BuildContext context) => _LogoCard(
-        height: height,
-        padding: 1.5,
-        color: Colors.white,
-        asset: 'assets/public/images/brand/samayam_wide.jpg',
-      );
-}
-
-class _LogoCard extends StatelessWidget {
-  final double height;
-  final double padding;
-  final Color? color;
-  final String asset;
-  const _LogoCard({required this.height, required this.padding, required this.asset, this.color});
+  static const _dir = 'assets/public/images/brand';
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      padding: EdgeInsets.all(padding),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(4),
-        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1))],
+    Widget logo(String file, double w, double h) => Image.asset(
+          '$_dir/$file',
+          width: w * scale,
+          height: h * scale,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        );
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20 * scale, vertical: 16 * scale),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          logo('m2m_photo_logo.png', 55 + 180, 60), // box and words on one green strip
+          const Spacer(),
+          logo('samayam_photo_logo.png', 120, 35),
+        ],
       ),
-      child: Image.asset(asset, height: height - padding * 2, fit: BoxFit.fitHeight, errorBuilder: (_, _, _) => const SizedBox.shrink()),
     );
   }
 }

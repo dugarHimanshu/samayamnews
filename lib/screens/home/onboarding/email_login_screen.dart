@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -619,8 +620,8 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                           colors: [
-                                            Color(0xFF242629),
-                                            Color(0xFF111214),
+                                            AppColors.green,
+                                            AppColors.greenDark,
                                           ],
                                         ),
                                         borderRadius: BorderRadius.circular(21),
@@ -861,11 +862,11 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFFE57373)),
+        borderSide: const BorderSide(color: AppColors.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: Color(0xFFE57373), width: 1.2),
+        borderSide: const BorderSide(color: AppColors.error, width: 1.2),
       ),
       errorStyle: GoogleFonts.inter(
         fontSize: 10.5,
@@ -894,8 +895,8 @@ class _AuroraBackground extends StatelessWidget {
               size: 330,
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFDCE9FF),
-                  Color(0xFFE7DEFF),
+                  AppColors.greenTint,
+                  AppColors.greenTint,
                   Color(0x00FFFFFF),
                 ],
               ),
@@ -908,8 +909,8 @@ class _AuroraBackground extends StatelessWidget {
               size: 350,
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFDDF8F0),
-                  Color(0xFFE4F0FF),
+                  AppColors.greenTint,
+                  AppColors.greenTint,
                   Color(0x00FFFFFF),
                 ],
               ),
@@ -922,8 +923,8 @@ class _AuroraBackground extends StatelessWidget {
               size: 330,
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFFFE5EE),
-                  Color(0xFFE9E2FF),
+                  AppColors.yellowTint,
+                  AppColors.greenTint,
                   Color(0x00FFFFFF),
                 ],
               ),

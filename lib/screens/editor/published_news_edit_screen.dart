@@ -1,5 +1,6 @@
 // screens/editor/published_news_edit_screen.dart
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/location_data.dart';
@@ -313,10 +314,10 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEAF7EE),
+                            color: AppColors.greenTint,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: const Color(0xFF318451).withValues(alpha: 0.2),
+                              color: AppColors.green.withValues(alpha: 0.2),
                             ),
                           ),
                           child: const Text(
@@ -324,7 +325,7 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF318451),
+                              color: AppColors.green,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -471,7 +472,7 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
               child: ElevatedButton(
                 onPressed: _busy ? null : _save,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
+                  backgroundColor: AppColors.green,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -553,7 +554,7 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: hasTimeline
-                  ? const Color(0xFF1565C0).withValues(alpha: 0.3)
+                  ? AppColors.green.withValues(alpha: 0.3)
                   : Colors.black.withValues(alpha: 0.06),
               width: hasTimeline ? 1.5 : 1,
             ),
@@ -567,14 +568,14 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: hasTimeline
-                          ? const Color(0xFF1565C0).withValues(alpha: 0.12)
+                          ? AppColors.green.withValues(alpha: 0.12)
                           : Colors.black.withValues(alpha: 0.05),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.timeline_rounded,
                       size: 20,
-                      color: hasTimeline ? const Color(0xFF1565C0) : Colors.black54,
+                      color: hasTimeline ? AppColors.green : Colors.black54,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -587,7 +588,7 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: hasTimeline ? const Color(0xFF1565C0) : Colors.black87,
+                            color: hasTimeline ? AppColors.green : Colors.black87,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -658,8 +659,8 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1565C0),
-                    side: const BorderSide(color: Color(0xFF1565C0)),
+                    foregroundColor: AppColors.green,
+                    side: const BorderSide(color: AppColors.green),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),

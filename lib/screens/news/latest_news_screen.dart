@@ -3,6 +3,7 @@
 // "News" tab: every story, newest first, as compact fixed-size cards
 // (card size never grows with the length of the story).
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -96,7 +97,7 @@ class _LatestNewsScreenState extends State<LatestNewsScreen> with AutomaticKeepA
             width: double.infinity,
             padding: EdgeInsets.fromLTRB(60, top + 12, 60, 14),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [Color(0xFF1E88E5), Color(0xFF3949AB)]),
+              gradient: LinearGradient(colors: [AppColors.green, AppColors.green]),
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
             ),
             child: Text(
@@ -162,10 +163,10 @@ class _NewsTile extends StatelessWidget {
                 width: 118,
                 height: double.infinity,
                 child: img.isEmpty
-                    ? Container(color: const Color(0xFFE3E8F4), child: const Icon(Icons.article_outlined, color: Colors.black26))
+                    ? Container(color: AppColors.greenTint, child: const Icon(Icons.article_outlined, color: Colors.black26))
                     : video
                         ? Container(color: Colors.black87, child: const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 40))
-                        : CachedNetworkImage(imageUrl: img, fit: BoxFit.cover, errorWidget: (_, _, _) => Container(color: const Color(0xFFE3E8F4))),
+                        : CachedNetworkImage(imageUrl: img, fit: BoxFit.cover, errorWidget: (_, _, _) => Container(color: AppColors.greenTint)),
               ),
               Expanded(
                 child: Padding(
@@ -177,7 +178,7 @@ class _NewsTile extends StatelessWidget {
                         [article.categoryIn(language), article.districtName].where((x) => x.isNotEmpty).join(' • '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(fontSize: 10.5, fontWeight: FontWeight.w800, color: const Color(0xFF1E88E5)),
+                        style: GoogleFonts.inter(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.green),
                       ),
                       const SizedBox(height: 4),
                       Expanded(

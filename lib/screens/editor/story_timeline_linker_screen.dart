@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -108,7 +109,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
           content: Text(
             'Story Timeline updated! ${followUpIds.length + 1} articles linked chronologically.',
           ),
-          backgroundColor: const Color(0xFF166534),
+          backgroundColor: AppColors.greenDark,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -118,7 +119,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Failed to update story timeline. Please try again.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.error,
         ),
       );
     } finally {
@@ -137,7 +138,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Unlink'),
           ),
@@ -172,7 +173,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
         actions: [
           if (_existingTimeline != null)
             IconButton(
-              icon: const Icon(Icons.link_off_rounded, color: Colors.redAccent),
+              icon: const Icon(Icons.link_off_rounded, color: AppColors.error),
               tooltip: 'Unlink Timeline',
               onPressed: _unlinkAll,
             ),
@@ -222,7 +223,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
             height: 50,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black87,
+                backgroundColor: AppColors.green,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
@@ -269,10 +270,10 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: AppColors.greenTint,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.timeline_rounded, color: Colors.blueAccent, size: 18),
+                child: const Icon(Icons.timeline_rounded, color: AppColors.green, size: 18),
               ),
               const SizedBox(width: 8),
               Text(
@@ -309,9 +310,9 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
+        color: AppColors.greenTint,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFBBF7D0)),
+        border: Border.all(color: AppColors.greenSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,7 +322,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF166534),
+                  color: AppColors.greenDark,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text(
@@ -390,7 +391,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
               ),
               Text(
                 'Earliest → Latest',
-                style: GoogleFonts.inter(fontSize: 10.5, color: Colors.blueAccent, fontWeight: FontWeight.w600),
+                style: GoogleFonts.inter(fontSize: 10.5, color: AppColors.green, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -428,8 +429,8 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isFirst
-                    ? const Color(0xFF166534)
-                    : (isLast ? Colors.purple : const Color(0xFF3B82F6)),
+                    ? AppColors.greenDark
+                    : (isLast ? AppColors.green : AppColors.green),
                 shape: BoxShape.circle,
               ),
               child: Text(
@@ -463,8 +464,8 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         color: isFirst
-                            ? const Color(0xFF166534)
-                            : (isLast ? Colors.purple : const Color(0xFF2563EB)),
+                            ? AppColors.greenDark
+                            : (isLast ? AppColors.green : AppColors.green),
                       ),
                     ),
                     const Spacer(),
@@ -568,7 +569,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
                 return CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: isSelected,
-                  activeColor: Colors.black87,
+                  activeColor: AppColors.green,
                   onChanged: (val) {
                     setState(() {
                       if (val == true) {

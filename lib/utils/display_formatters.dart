@@ -1,5 +1,6 @@
 // lib/utils/display_formatters.dart
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -243,7 +244,7 @@ class LocationPill extends StatelessWidget {
           const Icon(
             Icons.location_on_rounded,
             size: 13,
-            color: Color(0xFFE53935),
+            color: AppColors.error,
           ),
           const SizedBox(width: 4),
           ConstrainedBox(
@@ -360,13 +361,13 @@ class NeatLanguagePickerSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1565C0).withValues(alpha: 0.1),
+                      color: AppColors.green.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.translate_rounded,
                       size: 18,
-                      color: Color(0xFF1565C0),
+                      color: AppColors.green,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -406,8 +407,8 @@ class NeatLanguagePickerSheet extends StatelessWidget {
                   child: Material(
                     color: isSelected
                         ? (isDark
-                            ? const Color(0xFF1565C0).withValues(alpha: 0.22)
-                            : const Color(0xFFEBF3FE))
+                            ? AppColors.green.withValues(alpha: 0.22)
+                            : AppColors.greenTint)
                         : cardBg,
                     borderRadius: BorderRadius.circular(16),
                     child: InkWell(
@@ -425,7 +426,7 @@ class NeatLanguagePickerSheet extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: isSelected
-                                ? const Color(0xFF1565C0)
+                                ? AppColors.green
                                 : (isDark
                                     ? Colors.white10
                                     : Colors.black.withValues(alpha: 0.05)),
@@ -441,7 +442,7 @@ class NeatLanguagePickerSheet extends StatelessWidget {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? const Color(0xFF1565C0)
+                                    ? AppColors.green
                                     : (isDark
                                         ? Colors.white12
                                         : Colors.black.withValues(alpha: 0.06)),
@@ -510,7 +511,7 @@ class NeatLanguagePickerSheet extends StatelessWidget {
                               const Icon(
                                 Icons.check_circle_rounded,
                                 size: 20,
-                                color: Color(0xFF1565C0),
+                                color: AppColors.green,
                               ),
                           ],
                         ),

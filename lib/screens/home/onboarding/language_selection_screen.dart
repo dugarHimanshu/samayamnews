@@ -4,6 +4,7 @@
 // Districts are an even grid of name cards (pin icon, clear Telugu / English font).
 // (Class name kept so every login flow that opens it still works.)
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -20,14 +21,14 @@ class _Lang {
 }
 
 const _languages = [
-  _Lang('telugu', 'తెలుగు', 'Telugu', [Color(0xFFFF9800), Color(0xFFF4511E)]),
-  _Lang('english', 'English', 'English', [Color(0xFF42A5F5), Color(0xFF3949AB)]),
-  _Lang('hindi', 'हिंदी', 'Hindi', [Color(0xFF66BB6A), Color(0xFF00897B)]),
+  _Lang('telugu', 'తెలుగు', 'Telugu', [AppColors.green, AppColors.greenDark]),
+  _Lang('english', 'English', 'English', [AppColors.green, AppColors.greenDark]),
+  _Lang('hindi', 'हिंदी', 'Hindi', [AppColors.green, AppColors.greenDark]),
 ];
 
 const _stateColors = [
-  [Color(0xFFEC407A), Color(0xFFAB47BC)], // first state
-  [Color(0xFF26C6DA), Color(0xFF00897B)], // second state
+  [AppColors.green, AppColors.greenDark], // first state
+  [AppColors.green, AppColors.greenDark], // second state
 ];
 
 class LanguageSelectionScreen extends StatefulWidget {
@@ -96,7 +97,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF3E0), Color(0xFFFCE4EC), Color(0xFFE8EAF6)],
+            colors: [AppColors.yellowTint, Colors.white, AppColors.greenTint],
           ),
         ),
         child: SafeArea(
@@ -115,9 +116,9 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(te ? 'మీ వార్తలు, మీ భాషలో' : 'Your news, your way',
-                              style: GoogleFonts.notoSansTelugu(fontSize: 18, fontWeight: FontWeight.w900, color: const Color(0xFF1A237E))),
+                              style: GoogleFonts.notoSansTelugu(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.greenDark)),
                           Text(te ? 'భాష, రాష్ట్రం, జిల్లా ఎంచుకోండి' : 'Choose language, state and district',
-                              style: GoogleFonts.notoSansTelugu(fontSize: 12, color: const Color(0xFF5C6BC0), fontWeight: FontWeight.w600)),
+                              style: GoogleFonts.notoSansTelugu(fontSize: 12, color: AppColors.green, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -126,7 +127,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                 const SizedBox(height: 12),
 
                 // 1. Language
-                _StepLabel(n: 1, text: te ? 'భాష' : 'Language', color: const Color(0xFFF4511E)),
+                _StepLabel(n: 1, text: te ? 'భాష' : 'Language', color: AppColors.green),
                 Row(
                   children: [
                     for (final l in _languages) ...[
@@ -150,7 +151,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                 const SizedBox(height: 12),
 
                 // 2. State
-                _StepLabel(n: 2, text: te ? 'రాష్ట్రం' : 'State', color: const Color(0xFFAB47BC)),
+                _StepLabel(n: 2, text: te ? 'రాష్ట్రం' : 'State', color: AppColors.green),
                 if (!_loading && _error == null)
                   Row(
                     children: [
@@ -181,7 +182,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                 const SizedBox(height: 12),
 
                 // 3. District (compact chips)
-                _StepLabel(n: 3, text: te ? 'జిల్లా' : 'District', color: const Color(0xFF00897B)),
+                _StepLabel(n: 3, text: te ? 'జిల్లా' : 'District', color: AppColors.green),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(10),
@@ -211,7 +212,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
                       gradient: LinearGradient(
-                        colors: _district == null ? [Colors.grey.shade400, Colors.grey.shade500] : const [Color(0xFFFF6F00), Color(0xFFD81B60), Color(0xFF5E35B1)],
+                        colors: _district == null ? [Colors.grey.shade400, Colors.grey.shade500] : const [AppColors.green, AppColors.greenDark],
                       ),
                     ),
                     child: Material(

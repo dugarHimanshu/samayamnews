@@ -84,7 +84,7 @@ class SubmissionService {
         'title': s.title,
         'summary': s.description,
         'body': s.content,
-        'language': detectLanguage('${s.title} ${s.content}'),
+        'language': detectLanguage('${s.title} ${s.description} ${s.content}'),
         'categoryId': category?.id,
         'stateId': state.id,
         'districtId': district.id,

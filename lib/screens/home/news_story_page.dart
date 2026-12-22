@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -111,7 +112,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
   /// Body text; the follow-up anchor word is highlighted and opens the earlier story.
   Widget _bodyText(String text) {
-    final style = NewsFonts.body(16.5, height: 1.75);
+    final style = NewsFonts.body(16, height: 1.6);
     final anchor = _article.relatedAnchor?.trim() ?? '';
     final relatedId = _article.relatedArticleId;
     final at = anchor.isEmpty ? -1 : text.indexOf(anchor);
@@ -126,10 +127,10 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
             onTap: () => _openRelated(relatedId),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: AppColors.yellowTint, borderRadius: BorderRadius.circular(6)),
               child: Text(
                 anchor,
-                style: style.copyWith(color: const Color(0xFFD84315), fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: const Color(0xFFD84315)),
+                style: style.copyWith(color: AppColors.gold, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: AppColors.gold),
               ),
             ),
           ),
@@ -223,7 +224,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
             physics: const BouncingScrollPhysics(),
             slivers: [
               SliverAppBar(
-                expandedHeight: MediaQuery.of(context).size.height * kNewsPhotoFraction, // same photo height as the news pages
+                expandedHeight: NewsPageSpec.photo * MediaQuery.of(context).size.width / NewsPageSpec.width, // same photo height as the news pages
                 pinned: true,
                 backgroundColor: Colors.black,
                 elevation: 0,
@@ -252,14 +253,10 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
                       // Client's logos at the bottom of the photo: M2M left, Samayam right
                       Positioned(
-                        left: 8,
-                        bottom: 6,
-                        child: const M2MCornerTag(),
-                      ),
-                      Positioned(
-                        right: 8,
-                        bottom: 6,
-                        child: const SamayamBadge(),
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: NewsPhotoLogos(scale: MediaQuery.of(context).size.width / NewsPageSpec.width),
                       ),
 
                     ],
@@ -277,7 +274,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                       // Title using Poppins Font
                       Text(
                         displayTitle,
-                        style: NewsFonts.title(24),
+                        style: NewsFonts.title(22, height: 1.3),
                       ),
                       const SizedBox(height: 18),
 
@@ -371,7 +368,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                           children: [
                             Text(
                               displayDescription,
-                              style: NewsFonts.body(16.5, height: 1.75),
+                              style: NewsFonts.body(16, height: 1.6),
                             ),
                             const SizedBox(height: 12),
                             _bodyText(displayBody),
@@ -472,7 +469,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton.icon(
-                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: const Color(0xFF2E7D32)),
+                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: AppColors.green),
                           onPressed: () => Navigator.pop(context, true),
                           icon: const Icon(Icons.check_rounded),
                           label: const Text('Looks good'),

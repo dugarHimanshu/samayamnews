@@ -4,6 +4,7 @@
 // Removing (after confirmation) stops the person signing in or uploading news;
 // stories they already published stay in the app.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -56,7 +57,7 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.person_remove_rounded, color: Color(0xFFC62828), size: 38),
+        icon: const Icon(Icons.person_remove_rounded, color: AppColors.error, size: 38),
         title: Text('Remove ${_name(u)}?'),
         content: Text(
           'This $role will no longer be able to log in or upload news. '
@@ -65,7 +66,7 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Remove'),
           ),
@@ -130,8 +131,8 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
                                 child: Row(
                                   children: [
                                     CircleAvatar(
-                                      backgroundColor: freelancer ? const Color(0xFFFFF3E0) : const Color(0xFFE3F2FD),
-                                      child: Icon(freelancer ? Icons.edit_note_rounded : Icons.badge_rounded, color: freelancer ? Colors.orange.shade800 : Colors.blue.shade800),
+                                      backgroundColor: freelancer ? AppColors.yellowTint : AppColors.greenTint,
+                                      child: Icon(freelancer ? Icons.edit_note_rounded : Icons.badge_rounded, color: freelancer ? AppColors.gold : AppColors.green),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
@@ -151,7 +152,7 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
                                     _busy.contains(id)
                                         ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
                                         : OutlinedButton.icon(
-                                            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFC62828), side: const BorderSide(color: Color(0xFFEF9A9A)), visualDensity: VisualDensity.compact),
+                                            style: OutlinedButton.styleFrom(foregroundColor: AppColors.error, side: const BorderSide(color: AppColors.errorSoft), visualDensity: VisualDensity.compact),
                                             onPressed: () => _remove(u),
                                             icon: const Icon(Icons.person_remove_outlined, size: 18),
                                             label: const Text('Delete'),

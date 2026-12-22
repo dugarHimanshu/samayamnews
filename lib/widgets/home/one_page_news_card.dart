@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -114,7 +115,7 @@ class _OnePageNewsCardState extends State<OnePageNewsCard> {
             child: Icon(
               _isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
               key: ValueKey(_isLiked),
-              color: _isLiked ? Colors.redAccent : Colors.white,
+              color: _isLiked ? AppColors.error : Colors.white,
               size: 25,
             ),
           ),

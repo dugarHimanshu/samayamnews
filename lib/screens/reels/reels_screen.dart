@@ -3,6 +3,7 @@
 // "Reels" tab: full-screen, swipe-up feed of news stories that have a video.
 // Only the video on screen plays, and nothing plays while another tab is open.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -229,7 +230,7 @@ class _ReelState extends State<_Reel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (a.districtName.isNotEmpty)
-                  Text(a.districtName, style: GoogleFonts.inter(color: const Color(0xFFFFD54F), fontWeight: FontWeight.w800, fontSize: 12)),
+                  Text(a.districtName, style: GoogleFonts.inter(color: AppColors.yellow, fontWeight: FontWeight.w800, fontSize: 12)),
                 const SizedBox(height: 4),
                 Text(a.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: GoogleFonts.notoSansTelugu(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, height: 1.3)),
                 const SizedBox(height: 4),
@@ -245,7 +246,7 @@ class _ReelState extends State<_Reel> {
           child: Column(
             children: [
               _ReelButton(
-                icon: Icon(_liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: _liked ? const Color(0xFFFF5252) : Colors.white, size: 30),
+                icon: Icon(_liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: _liked ? AppColors.error : Colors.white, size: 30),
                 label: '${a.likeCount + (_liked ? 1 : 0)}',
                 onTap: _toggleLike,
               ),

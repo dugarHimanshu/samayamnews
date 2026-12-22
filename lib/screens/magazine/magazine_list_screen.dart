@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -246,7 +247,7 @@ class _MagazineListScreenState extends State<MagazineListScreen> {
                                       child: Icon(
                                         isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                                         size: 19,
-                                        color: isLiked ? Colors.redAccent : subtleTextColor,
+                                        color: isLiked ? AppColors.error : subtleTextColor,
                                       ),
                                     ),
                                   ),
@@ -263,7 +264,7 @@ class _MagazineListScreenState extends State<MagazineListScreen> {
                                       child: Icon(
                                         isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                                         size: 19,
-                                        color: isSaved ? Colors.amber.shade700 : subtleTextColor,
+                                        color: isSaved ? AppColors.gold : subtleTextColor,
                                       ),
                                     ),
                                   ),

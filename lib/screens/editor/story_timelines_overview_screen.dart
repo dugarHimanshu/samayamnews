@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -140,10 +141,10 @@ class _StoryTimelinesOverviewScreenState extends State<StoryTimelinesOverviewScr
                           ? Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
+                                color: AppColors.greenTint,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text('LINKED', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.blueAccent)),
+                              child: const Text('LINKED', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.green)),
                             )
                           : const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                       onTap: () {
@@ -221,8 +222,8 @@ class _StoryTimelinesOverviewScreenState extends State<StoryTimelinesOverviewScr
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(color: Color(0xFFEFF6FF), shape: BoxShape.circle),
-              child: const Icon(Icons.timeline_rounded, size: 40, color: Colors.blueAccent),
+              decoration: const BoxDecoration(color: AppColors.greenTint, shape: BoxShape.circle),
+              child: const Icon(Icons.timeline_rounded, size: 40, color: AppColors.green),
             ),
             const SizedBox(height: 16),
             Text(
@@ -238,7 +239,7 @@ class _StoryTimelinesOverviewScreenState extends State<StoryTimelinesOverviewScr
             const SizedBox(height: 20),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black87,
+                backgroundColor: AppColors.green,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -277,17 +278,17 @@ class _StoryTimelinesOverviewScreenState extends State<StoryTimelinesOverviewScr
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: AppColors.greenTint,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.hub_outlined, size: 12, color: Colors.blueAccent),
+                    const Icon(Icons.hub_outlined, size: 12, color: AppColors.green),
                     const SizedBox(width: 4),
                     Text(
                       '${timeline.articleIds.length} ARTICLES LINKED',
-                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.blueAccent),
+                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.green),
                     ),
                   ],
                 ),
@@ -328,7 +329,7 @@ class _StoryTimelinesOverviewScreenState extends State<StoryTimelinesOverviewScr
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 20),
+                icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 20),
                 tooltip: 'Delete Timeline',
                 onPressed: () async {
                   final confirm = await showDialog<bool>(
@@ -339,7 +340,7 @@ class _StoryTimelinesOverviewScreenState extends State<StoryTimelinesOverviewScr
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
                         ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
                           onPressed: () => Navigator.pop(ctx, true),
                           child: const Text('Delete'),
                         ),

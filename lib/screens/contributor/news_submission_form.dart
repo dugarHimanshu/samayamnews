@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:io' show File;
 import 'dart:typed_data';
 
@@ -6,7 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show TextInputFormatter;
+import 'package:flutter/services.dart' show MaxLengthEnforcement, TextInputFormatter;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -61,6 +62,10 @@ const int kMaxVideoSizeMb = 50;
 const int kHeadlineMaxLength = 140;
 const int kDescriptionMaxLength = 300;
 const int kContentMaxLength = 10000;
+
+/// Client's limits for freelancers, counted as visible letters. They have no full story.
+const int kFreelancerHeadlineMaxLength = 72;
+const int kFreelancerDescriptionMaxLength = 400;
 
 // Maximum recommended words/lines that can be visibly displayed on a single-page news card
 // Client rule: every story (reporter, editor, admin, super admin) is at most 80 words.
@@ -193,6 +198,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
   }
 
   bool get _isFreelancer => _userRole == 'freelancer';
+
+  /// Freelancers send a headline and a short description only (also while the role is still loading,
+  /// so the full story box never flashes up for them).
+  bool get _shortForm => _loadingUsage || _isFreelancer;
 
   bool get _limitReached => _isFreelancer && _todaySubmissionCount >= 10;
 
@@ -361,10 +370,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 leading: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: AppColors.greenTint,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.photo_library_outlined, color: Colors.blueAccent),
+                  child: const Icon(Icons.photo_library_outlined, color: AppColors.green),
                 ),
                 title: const Text('Choose Photo from Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 subtitle: const Text('JPEG, PNG, WEBP up to 15MB', style: TextStyle(fontSize: 11)),
@@ -378,10 +387,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 leading: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0FDF4),
+                    color: AppColors.greenTint,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.camera_alt_outlined, color: Colors.green),
+                  child: const Icon(Icons.camera_alt_outlined, color: AppColors.green),
                 ),
                 title: const Text('Take Photo with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 subtitle: const Text('Capture a live picture', style: TextStyle(fontSize: 11)),
@@ -398,7 +407,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                     color: const Color(0xFFFAF5FF),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.video_library_outlined, color: Colors.purple),
+                  child: const Icon(Icons.video_library_outlined, color: AppColors.green),
                 ),
                 title: const Text('Choose Video from Gallery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 subtitle: const Text('MP4, MOV, WEBM up to 50MB', style: TextStyle(fontSize: 11)),
@@ -412,10 +421,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 leading: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF1F2),
+                    color: AppColors.errorTint,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.videocam_outlined, color: Colors.redAccent),
+                  child: const Icon(Icons.videocam_outlined, color: AppColors.error),
                 ),
                 title: const Text('Record Video with Camera', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 subtitle: const Text('Record live video footage', style: TextStyle(fontSize: 11)),
@@ -618,7 +627,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         author: _authorController.text.trim(),
         designation: _designation,
         source: _sourceController.text.trim(),
-        content: _contentController.text.trim(),
+        content: _shortForm ? '' : _contentController.text.trim(),
         coverMediaId: coverMediaId,
         state: _selectedState!,
         district: _selectedDistrict!,
@@ -806,7 +815,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                           Navigator.pop(sheetContext, true);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.black,
+                          backgroundColor: AppColors.green,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           minimumSize: const Size.fromHeight(52),
@@ -894,13 +903,13 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                   width: 68,
                   height: 68,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFEAF7EE),
+                    color: AppColors.greenTint,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.check_rounded,
                     size: 35,
-                    color: Color(0xFF318451),
+                    color: AppColors.green,
                   ),
                 ),
 
@@ -940,7 +949,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
+                      backgroundColor: AppColors.green,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -1093,20 +1102,19 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
                 const SizedBox(height: 26),
 
+                if (!_shortForm) ...[
+                  _sectionHeader(
+                    number: '03',
+                    title: 'Story content',
+                    subtitle: 'Give our editors enough information to verify it.',
+                  ),
+                  const SizedBox(height: 14),
+                  _buildContentCard(),
+                  const SizedBox(height: 26),
+                ],
+
                 _sectionHeader(
-                  number: '03',
-                  title: 'Story content',
-                  subtitle: 'Give our editors enough information to verify it.',
-                ),
-
-                const SizedBox(height: 14),
-
-                _buildContentCard(),
-
-                const SizedBox(height: 26),
-
-                _sectionHeader(
-                  number: '04',
+                  number: _shortForm ? '03' : '04',
                   title: 'Source & reporter',
                   subtitle: 'Help our editorial team verify the information.',
                 ),
@@ -1118,7 +1126,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 const SizedBox(height: 26),
 
                 _sectionHeader(
-                  number: '05',
+                  number: _shortForm ? '04' : '05',
                   title: 'Add photo or video',
                   subtitle: 'Upload a clear photo or video to accompany your story.',
                 ),
@@ -1150,7 +1158,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: AppColors.greenDark,
         borderRadius: BorderRadius.circular(26),
       ),
       child: Stack(
@@ -1296,7 +1304,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         decoration: BoxDecoration(
           color: const Color(0xFFEFF7F1),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFDCEFE0)),
+          border: Border.all(color: AppColors.greenTint),
         ),
         child: Row(
           children: [
@@ -1304,13 +1312,13 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               width: 38,
               height: 38,
               decoration: const BoxDecoration(
-                color: Color(0xFFDFF1E3),
+                color: AppColors.greenTint,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.all_inclusive_rounded,
                 size: 19,
-                color: Color(0xFF317D4C),
+                color: AppColors.green,
               ),
             ),
 
@@ -1349,11 +1357,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: _limitReached ? const Color(0xFFFFF1F1) : Colors.white,
+        color: _limitReached ? AppColors.errorTint : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: _limitReached
-              ? const Color(0xFFF3D6D6)
+              ? AppColors.errorTint
               : const Color(0xFFEAEAE7),
         ),
       ),
@@ -1366,14 +1374,14 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 height: 38,
                 decoration: BoxDecoration(
                   color: _limitReached
-                      ? const Color(0xFFFFE2E2)
-                      : const Color(0xFFF1F1EF),
+                      ? AppColors.errorTint
+                      : AppColors.greenTint,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   _limitReached ? Icons.block_rounded : Icons.bolt_rounded,
                   size: 19,
-                  color: _limitReached ? Colors.redAccent : Colors.black87,
+                  color: _limitReached ? AppColors.error : AppColors.green,
                 ),
               ),
 
@@ -1399,7 +1407,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                       style: GoogleFonts.inter(
                         fontSize: 9.5,
                         color: _limitReached
-                            ? Colors.redAccent
+                            ? AppColors.error
                             : Colors.black54,
                       ),
                     ),
@@ -1412,7 +1420,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 style: GoogleFonts.inter(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: _limitReached ? Colors.redAccent : Colors.black87,
+                  color: _limitReached ? AppColors.error : AppColors.green,
                 ),
               ),
             ],
@@ -1426,7 +1434,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               value: progress,
               minHeight: 6,
               backgroundColor: Colors.black.withValues(alpha: 0.06),
-              color: _limitReached ? Colors.redAccent : Colors.black,
+              color: _limitReached ? AppColors.error : Colors.black,
             ),
           ),
         ],
@@ -1451,7 +1459,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           height: 32,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.black,
+            color: AppColors.green,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
@@ -1501,7 +1509,8 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           _titleController,
           'Headline',
           required: true,
-          maxLength: kHeadlineMaxLength,
+          maxLines: _shortForm ? 2 : 1,
+          maxLength: _shortForm ? kFreelancerHeadlineMaxLength : kHeadlineMaxLength,
           textCapitalization: TextCapitalization.sentences,
         ),
 
@@ -1511,8 +1520,8 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           _descriptionController,
           'Short description',
           required: true,
-          maxLines: 4,
-          maxLength: kDescriptionMaxLength,
+          maxLines: _shortForm ? 8 : 4,
+          maxLength: _shortForm ? kFreelancerDescriptionMaxLength : kDescriptionMaxLength,
           textCapitalization: TextCapitalization.sentences,
         ),
 
@@ -1735,7 +1744,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                     fontWeight: FontWeight.w700,
                     color: _designation == e.key ? Colors.white : Colors.black87,
                   ),
-                  selectedColor: Colors.black87,
+                  selectedColor: AppColors.green,
                   backgroundColor: const Color(0xFFF2F2EF),
                   showCheckmark: false,
                   side: BorderSide.none,
@@ -1752,10 +1761,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isExceeding ? const Color(0xFFFFFBEB) : const Color(0xFFF0FDF4),
+        color: isExceeding ? AppColors.yellowTint : AppColors.greenTint,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isExceeding ? const Color(0xFFFDE68A) : const Color(0xFFBBF7D0),
+          color: isExceeding ? AppColors.yellowSoft : AppColors.greenSoft,
         ),
       ),
       child: Column(
@@ -1766,7 +1775,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               Icon(
                 isExceeding ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded,
                 size: 18,
-                color: isExceeding ? Colors.amber.shade900 : Colors.green.shade800,
+                color: isExceeding ? AppColors.gold : AppColors.green,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1777,7 +1786,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: isExceeding ? Colors.amber.shade900 : Colors.green.shade900,
+                    color: isExceeding ? AppColors.gold : AppColors.green,
                   ),
                 ),
               ),
@@ -1791,7 +1800,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
             style: GoogleFonts.inter(
               fontSize: 11,
               height: 1.4,
-              color: isExceeding ? const Color(0xFF92400E) : const Color(0xFF166534),
+              color: isExceeding ? AppColors.gold : AppColors.greenDark,
             ),
           ),
           if (isExceeding) ...[
@@ -1813,7 +1822,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Colors.amber.shade900,
+                        color: AppColors.gold,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -1821,7 +1830,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                     Icon(
                       _showCutOffPreview ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
                       size: 16,
-                      color: Colors.amber.shade900,
+                      color: AppColors.gold,
                     ),
                   ],
                 ),
@@ -1857,12 +1866,12 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
               ),
               const SizedBox(width: 6),
               Text(
                 'WILL APPEAR ON NEWS CARD (~$kMaxCardDisplayWords words):',
-                style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.green.shade800),
+                style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.green),
               ),
             ],
           ),
@@ -1879,12 +1888,12 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle),
               ),
               const SizedBox(width: 6),
               Text(
                 'WILL NOT APPEAR ON NEWS CARD (CLIPPED):',
-                style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.redAccent.shade700),
+                style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.error),
               ),
             ],
           ),
@@ -2014,10 +2023,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                     side: const BorderSide(color: Color(0xFFD1D5DB)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  icon: const Icon(Icons.videocam_outlined, color: Colors.deepPurple),
+                  icon: const Icon(Icons.videocam_outlined, color: AppColors.green),
                   label: Text(
                     'Upload Video',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.deepPurple),
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.green),
                   ),
                   onPressed: _submitting ? null : () => _pickVideo(source: ImageSource.gallery),
                 ),
@@ -2262,7 +2271,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           child: ElevatedButton(
             onPressed: (_submitting || _limitReached) ? null : _handleSubmit,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
+              backgroundColor: AppColors.green,
               disabledBackgroundColor: Colors.black12,
               foregroundColor: Colors.white,
               disabledForegroundColor: Colors.black38,
@@ -2360,6 +2369,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
       controller: controller,
       maxLines: maxLines,
       maxLength: maxLength,
+      maxLengthEnforcement: MaxLengthEnforcement.enforced, // typing stops at the limit; longer pastes are cut
       inputFormatters: inputFormatters,
       textCapitalization: textCapitalization,
       style: GoogleFonts.inter(
@@ -2367,7 +2377,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         fontWeight: FontWeight.w500,
         color: Colors.black87,
       ),
-      cursorColor: Colors.black,
+      cursorColor: AppColors.green,
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,
         hintText: hint,
@@ -2383,7 +2393,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
             : Icon(prefixIcon, size: 18, color: Colors.black38),
         filled: true,
         fillColor: const Color(0xFFF8F8F6),
-        counterStyle: GoogleFonts.inter(fontSize: 8, color: Colors.black38),
+        counterStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.black54),
         contentPadding: EdgeInsets.symmetric(
           horizontal: 14,
           vertical: maxLines > 1 ? 14 : 0,
@@ -2402,11 +2412,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: Color(0xFFE4A4A4)),
+          borderSide: const BorderSide(color: AppColors.errorSoft),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: Colors.redAccent),
+          borderSide: const BorderSide(color: AppColors.error),
         ),
       ),
       validator: required

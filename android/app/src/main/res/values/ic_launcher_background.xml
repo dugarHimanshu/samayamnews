@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Grey of the M2M logo: the app icon is filled with it edge to edge. -->
-    <color name="ic_launcher_background">#B2B2B2</color>
+    <!-- Yellow frame of the M2M box: fills the icon edge to edge. -->
+    <color name="ic_launcher_background">#FFC84D</color>
 </resources>

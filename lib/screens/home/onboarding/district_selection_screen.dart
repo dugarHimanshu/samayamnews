@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -143,7 +144,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
           ),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(18),
-          backgroundColor: const Color(0xFF171717),
+          backgroundColor: AppColors.greenDark,
           elevation: 12,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -212,7 +213,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                         right: -110,
                         child: const _AuroraBlob(
                           size: 350,
-                          color: Color(0x40D7C2FF),
+                          color: Color(0x40EAF4EE),
                         ),
                       ),
                       Positioned(
@@ -220,7 +221,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                         left: -160,
                         child: const _AuroraBlob(
                           size: 320,
-                          color: Color(0x38B9E9FF),
+                          color: Color(0x38CBE4D6),
                         ),
                       ),
                       Positioned(
@@ -228,7 +229,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                         right: -90,
                         child: const _AuroraBlob(
                           size: 350,
-                          color: Color(0x35DEC68B),
+                          color: Color(0x35FEC74C),
                         ),
                       ),
                       Positioned(
@@ -236,7 +237,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                         left: -120,
                         child: const _AuroraBlob(
                           size: 250,
-                          color: Color(0x28EAC7DD),
+                          color: Color(0x28FBE2A4),
                         ),
                       ),
                     ],
@@ -440,7 +441,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                   const Icon(
                     Icons.auto_awesome_rounded,
                     size: 13,
-                    color: Color(0xFFB18A48),
+                    color: AppColors.gold,
                   ),
                   const SizedBox(width: 7),
                   Text(
@@ -484,7 +485,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
               height: 2,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFB58A3A), Color(0xFFE5C98A)],
+                  colors: [AppColors.gold, AppColors.yellow],
                 ),
                 borderRadius: BorderRadius.circular(20),
               ),
@@ -496,7 +497,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2,
-                color: const Color(0xFFB18A48),
+                color: AppColors.gold,
               ),
             ),
           ],
@@ -575,7 +576,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                 ),
                 child: const Icon(
                   Icons.location_on_rounded,
-                  color: Color(0xFFB18A48),
+                  color: AppColors.gold,
                   size: 21,
                 ),
               ),
@@ -620,7 +621,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
                 child: const Icon(
                   Icons.check_rounded,
                   size: 17,
-                  color: Color(0xFFB18A48),
+                  color: AppColors.gold,
                 ),
               ),
             ],
@@ -638,7 +639,7 @@ class _DistrictSelectionScreenState extends State<DistrictSelectionScreen>
           style: GoogleFonts.playfairDisplay(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFFB18A48),
+            color: AppColors.gold,
           ),
         ),
         const SizedBox(width: 8),
@@ -893,14 +894,14 @@ class _BouncyDistrictCardState extends State<_BouncyDistrictCard> {
               borderRadius: BorderRadius.circular(21),
               border: Border.all(
                 color: widget.isSelected
-                    ? const Color(0xBFD8B66A) // Gold 0.75
+                    ? const Color(0xBFFEC74C) // Gold 0.75
                     : const Color(0xE0FFFFFF), // White 0.88
                 width: widget.isSelected ? 1.2 : 1,
               ),
               boxShadow: [
                 BoxShadow(
                   color: widget.isSelected
-                      ? const Color(0x35B18A48)
+                      ? const Color(0x359A6B00)
                       : const Color(0x0B000000), // Black 0.045
                   blurRadius: widget.isSelected ? 23 : 16,
                   offset: const Offset(0, 8),
@@ -919,7 +920,7 @@ class _BouncyDistrictCardState extends State<_BouncyDistrictCard> {
                         ? const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFE4C98A), Color(0xFFB78B42)],
+                            colors: [AppColors.yellow, AppColors.gold],
                           )
                         : const LinearGradient(
                             begin: Alignment.topLeft,
@@ -930,7 +931,7 @@ class _BouncyDistrictCardState extends State<_BouncyDistrictCard> {
                     boxShadow: [
                       BoxShadow(
                         color: widget.isSelected
-                            ? const Color(0x50B18A48)
+                            ? const Color(0x509A6B00)
                             : const Color(0x0E000000),
                         blurRadius: 12,
                         offset: const Offset(3, 5),
@@ -1023,7 +1024,7 @@ class _BouncyDistrictCardState extends State<_BouncyDistrictCard> {
                         : Icons.arrow_forward_ios_rounded,
                     size: widget.isSelected ? 18 : 11,
                     color: widget.isSelected
-                        ? const Color(0xFFE4C98A)
+                        ? AppColors.yellow
                         : const Color(0xFF999999),
                   ),
                 ),
@@ -1087,7 +1088,7 @@ class _LuxuryContinueButtonState extends State<_LuxuryContinueButton> {
           transformAlignment: Alignment.center,
           decoration: BoxDecoration(
             color: widget.isActive
-                ? const Color(0xFF171717)
+                ? AppColors.green
                 : const Color(0xFFD7D7D2),
             borderRadius: BorderRadius.circular(21),
             boxShadow: widget.isActive
@@ -1159,7 +1160,7 @@ class _PremiumProgress extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: active
             ? const LinearGradient(
-                colors: [Color(0xFF171717), Color(0xFF555555)],
+                colors: [AppColors.green, AppColors.yellow],
               )
             : const LinearGradient(
                 colors: [Color(0xFFE1E1DC), Color(0xFFEAEAE6)],

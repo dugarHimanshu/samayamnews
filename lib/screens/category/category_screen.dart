@@ -10,6 +10,7 @@
 //  • Names are always in the reader's chosen language.
 //  • Opening a tile shows its news with the same page turn as Home.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -34,43 +35,44 @@ class _Look {
   const _Look(this.icon, this.colors);
 }
 
+// Tiles use the M2M logo's green and yellow, taking turns across the grid.
+const _tileGreen = [AppColors.green, AppColors.greenDark];
+const _tileYellow = [AppColors.yellow, Color(0xFFF2B227)];
+const _tileDeep = [AppColors.greenDark, AppColors.greenDeep];
+const _tileShades = [_tileGreen, _tileYellow, _tileDeep];
+
 const Map<String, _Look> _looks = {
-  'local': _Look(Icons.location_city_rounded, [Color(0xFFFF7043), Color(0xFFF4511E)]),
-  'politics': _Look(Icons.account_balance_rounded, [Color(0xFF3949AB), Color(0xFF283593)]),
-  'national': _Look(Icons.flag_rounded, [Color(0xFFFFA726), Color(0xFFEF6C00)]),
-  'international': _Look(Icons.public_rounded, [Color(0xFF29B6F6), Color(0xFF0277BD)]),
-  'business': _Look(Icons.trending_up_rounded, [Color(0xFF26A69A), Color(0xFF00796B)]),
-  'sports': _Look(Icons.sports_cricket_rounded, [Color(0xFF66BB6A), Color(0xFF2E7D32)]),
-  'entertainment': _Look(Icons.movie_filter_rounded, [Color(0xFFEC407A), Color(0xFFAD1457)]),
-  'technology': _Look(Icons.memory_rounded, [Color(0xFF7E57C2), Color(0xFF4527A0)]),
-  'health': _Look(Icons.favorite_rounded, [Color(0xFFEF5350), Color(0xFFC62828)]),
-  'education': _Look(Icons.school_rounded, [Color(0xFF5C6BC0), Color(0xFF303F9F)]),
-  'crime': _Look(Icons.local_police_rounded, [Color(0xFF78909C), Color(0xFF37474F)]),
-  'agriculture': _Look(Icons.agriculture_rounded, [Color(0xFF9CCC65), Color(0xFF558B2F)]),
-  'weather': _Look(Icons.cloud_rounded, [Color(0xFF4FC3F7), Color(0xFF0288D1)]),
-  'devotional': _Look(Icons.temple_hindu_rounded, [Color(0xFFFFB74D), Color(0xFFE65100)]),
-  'cinema': _Look(Icons.theaters_rounded, [Color(0xFFF06292), Color(0xFFC2185B)]),
-  'movies': _Look(Icons.theaters_rounded, [Color(0xFFF06292), Color(0xFFC2185B)]),
-  'world': _Look(Icons.public_rounded, [Color(0xFF29B6F6), Color(0xFF0277BD)]),
-  'tg-excise': _Look(Icons.local_drink_rounded, [Color(0xFF8D6E63), Color(0xFF4E342E)]),
-  'tg-revenue': _Look(Icons.account_balance_wallet_rounded, [Color(0xFF26C6DA), Color(0xFF00838F)]),
-  'tg-police': _Look(Icons.local_police_rounded, [Color(0xFF5C6BC0), Color(0xFF1A237E)]),
-  'real-estate': _Look(Icons.apartment_rounded, [Color(0xFFAB47BC), Color(0xFF6A1B9A)]),
-  'houses': _Look(Icons.home_work_rounded, [Color(0xFFFF8A65), Color(0xFFD84315)]),
-  'lands-plots': _Look(Icons.landscape_rounded, [Color(0xFF9CCC65), Color(0xFF558B2F)]),
-  'jobs': _Look(Icons.work_rounded, [Color(0xFF4DB6AC), Color(0xFF00695C)]),
+  'local': _Look(Icons.location_city_rounded, _tileGreen),
+  'politics': _Look(Icons.account_balance_rounded, _tileGreen),
+  'national': _Look(Icons.flag_rounded, _tileGreen),
+  'international': _Look(Icons.public_rounded, _tileGreen),
+  'business': _Look(Icons.trending_up_rounded, _tileGreen),
+  'sports': _Look(Icons.sports_cricket_rounded, _tileGreen),
+  'entertainment': _Look(Icons.movie_filter_rounded, _tileGreen),
+  'technology': _Look(Icons.memory_rounded, _tileGreen),
+  'health': _Look(Icons.favorite_rounded, _tileGreen),
+  'education': _Look(Icons.school_rounded, _tileGreen),
+  'crime': _Look(Icons.local_police_rounded, _tileGreen),
+  'agriculture': _Look(Icons.agriculture_rounded, _tileGreen),
+  'weather': _Look(Icons.cloud_rounded, _tileGreen),
+  'devotional': _Look(Icons.temple_hindu_rounded, _tileGreen),
+  'cinema': _Look(Icons.theaters_rounded, _tileGreen),
+  'movies': _Look(Icons.theaters_rounded, _tileGreen),
+  'world': _Look(Icons.public_rounded, _tileGreen),
+  'tg-excise': _Look(Icons.local_drink_rounded, _tileGreen),
+  'tg-revenue': _Look(Icons.account_balance_wallet_rounded, _tileGreen),
+  'tg-police': _Look(Icons.local_police_rounded, _tileGreen),
+  'real-estate': _Look(Icons.apartment_rounded, _tileGreen),
+  'houses': _Look(Icons.home_work_rounded, _tileGreen),
+  'lands-plots': _Look(Icons.landscape_rounded, _tileGreen),
+  'jobs': _Look(Icons.work_rounded, _tileGreen),
   // The app's own tiles
-  '_all': _Look(Icons.dashboard_rounded, [Color(0xFFE53935), Color(0xFFB71C1C)]),
-  '_state0': _Look(Icons.map_rounded, [Color(0xFFEC407A), Color(0xFF8E24AA)]),
-  '_state1': _Look(Icons.map_rounded, [Color(0xFF26A69A), Color(0xFF00695C)]),
-  '_unread': _Look(Icons.mark_email_unread_rounded, [Color(0xFF7E57C2), Color(0xFF4527A0)]),
+  '_all': _Look(Icons.dashboard_rounded, _tileGreen),
+  '_state0': _Look(Icons.map_rounded, _tileGreen),
+  '_state1': _Look(Icons.map_rounded, _tileGreen),
+  '_unread': _Look(Icons.mark_email_unread_rounded, _tileGreen),
 };
-const List<List<Color>> _fallbackColors = [
-  [Color(0xFF8D6E63), Color(0xFF5D4037)],
-  [Color(0xFF26C6DA), Color(0xFF00838F)],
-  [Color(0xFFAB47BC), Color(0xFF6A1B9A)],
-  [Color(0xFFFFCA28), Color(0xFFFF8F00)],
-];
+const List<List<Color>> _fallbackColors = [_tileGreen];
 
 class CategoryScreen extends StatefulWidget {
   final String selectedLanguage;
@@ -140,6 +142,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                       child: SizedBox(
                         height: 130,
                         child: _HeadlineTile(
+                          shade: i,
                           data: _TileData(
                             label: t.label,
                             look: t.look,
@@ -221,8 +224,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
     if (!statesPlaced) tiles.addAll(stateTiles);
     // Client point 18: Birthday and Marriage Day wishes also live in Categories.
     for (final (kind, key, look) in const [
-      ('birthday', 'birthday_wishes', _Look(Icons.cake_rounded, [Color(0xFFEC407A), Color(0xFFAD1457)])),
-      ('anniversary', 'anniversary_wishes', _Look(Icons.favorite_rounded, [Color(0xFFFF7043), Color(0xFFC62828)])),
+      ('birthday', 'birthday_wishes', _Look(Icons.cake_rounded, _tileGreen)),
+      ('anniversary', 'anniversary_wishes', _Look(Icons.favorite_rounded, _tileGreen)),
     ]) {
       tiles.add(_TileData(
         label: AppStrings.t(key, widget.selectedLanguage),
@@ -233,7 +236,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF8E1), Color(0xFFFFFFFF)]),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.greenTint, Colors.white]),
       ),
       padding: EdgeInsets.fromLTRB(12, mq.padding.top + 8, 12, mq.padding.bottom + kNewsBottomBarSpace + 6),
       child: Column(
@@ -243,7 +246,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
             child: Center(
               child: Text(
                 AppStrings.t('categories', widget.selectedLanguage),
-                style: GoogleFonts.notoSansTelugu(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFFBF360C)),
+                style: GoogleFonts.notoSansTelugu(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.greenDark),
               ),
             ),
           ),
@@ -272,7 +275,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     return Wrap(
                       spacing: gap,
                       runSpacing: gap,
-                      children: [for (final t in tiles) SizedBox(width: tileW, height: tileH, child: _HeadlineTile(data: t))],
+                      children: [
+                        for (final (i, t) in tiles.indexed)
+                          SizedBox(width: tileW, height: tileH, child: _HeadlineTile(data: t, shade: i % cols + i ~/ cols)),
+                      ],
                     );
                   }),
           ),
@@ -291,19 +297,22 @@ class _TileData {
 
 class _HeadlineTile extends StatelessWidget {
   final _TileData data;
-  const _HeadlineTile({required this.data});
+  final int shade; // position in the green / yellow / dark green rotation
+  const _HeadlineTile({required this.data, this.shade = 0});
 
   @override
   Widget build(BuildContext context) {
+    final colors = _tileShades[shade % _tileShades.length];
+    final fg = colors == _tileYellow ? AppColors.greenDeep : Colors.white;
     return LayoutBuilder(builder: (context, box) {
       final s = math.min(box.maxWidth, box.maxHeight);
       return Material(
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         elevation: 2,
-        shadowColor: data.look.colors.last.withValues(alpha: 0.4),
+        shadowColor: colors.last.withValues(alpha: 0.4),
         child: Ink(
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: data.look.colors)),
+          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors)),
           child: InkWell(
             onTap: data.onTap,
             child: Padding(
@@ -314,7 +323,7 @@ class _HeadlineTile extends StatelessWidget {
                   Container(
                     padding: EdgeInsets.all(s * 0.08),
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
-                    child: Icon(data.look.icon, color: Colors.white, size: s * 0.28),
+                    child: Icon(data.look.icon, color: fg, size: s * 0.28),
                   ),
                   SizedBox(height: s * 0.06),
                   Flexible(
@@ -326,7 +335,7 @@ class _HeadlineTile extends StatelessWidget {
                           data.label,
                           textAlign: TextAlign.center,
                           maxLines: 2,
-                          style: GoogleFonts.notoSansTelugu(fontSize: (s * 0.13).clamp(11.0, 16.0), fontWeight: FontWeight.w800, color: Colors.white, height: 1.15),
+                          style: GoogleFonts.notoSansTelugu(fontSize: (s * 0.13).clamp(11.0, 16.0), fontWeight: FontWeight.w800, color: fg, height: 1.15),
                         ),
                       ),
                     ),
@@ -426,7 +435,6 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
-    final bottomInset = 12 + MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7F5),
@@ -456,7 +464,7 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
                       likedInitially: _initiallyLiked.contains(articleKey),
                       bookmarked: _savedStore.isSaved(article.id),
                       enableFullStoryTap: false,
-                      bottomPadding: widget.embedded ? bottomInset + kNewsBottomBarSpace : bottomInset,
+                      bottomSpace: widget.embedded ? kNewsBottomBarSpace : 0,
                       onLike: () {
                         HapticFeedback.lightImpact();
                         setState(() {

@@ -3,6 +3,7 @@
 // Admin News List: every published story with a clearly visible Delete button.
 // Deleting asks for confirmation and removes the story for all readers.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -73,13 +74,13 @@ class _AdminNewsListScreenState extends State<AdminNewsListScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.delete_forever_rounded, color: Color(0xFFC62828), size: 38),
+        icon: const Icon(Icons.delete_forever_rounded, color: AppColors.error, size: 38),
         title: const Text('Delete this news permanently?'),
         content: Text('"${a.title}"\n\nIt will be removed from the app for all readers, including likes and comments. This cannot be undone.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -168,7 +169,7 @@ class _AdminNewsListScreenState extends State<AdminNewsListScreen> {
                                           [a.author, a.districtName, a.publishedAt, if (unpublished) 'UNPUBLISHED'].where((x) => x.isNotEmpty).join(' • '),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(fontSize: 11, color: unpublished ? Colors.orange.shade800 : Colors.black45),
+                                          style: GoogleFonts.inter(fontSize: 11, color: unpublished ? AppColors.gold : Colors.black45),
                                         ),
                                       ],
                                     ),
@@ -178,8 +179,8 @@ class _AdminNewsListScreenState extends State<AdminNewsListScreen> {
                                       ? const SizedBox(width: 36, height: 36, child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2)))
                                       : OutlinedButton.icon(
                                           style: OutlinedButton.styleFrom(
-                                            foregroundColor: const Color(0xFFC62828),
-                                            side: const BorderSide(color: Color(0xFFEF9A9A)),
+                                            foregroundColor: AppColors.error,
+                                            side: const BorderSide(color: AppColors.errorSoft),
                                             padding: const EdgeInsets.symmetric(horizontal: 10),
                                             visualDensity: VisualDensity.compact,
                                           ),

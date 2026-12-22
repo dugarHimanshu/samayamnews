@@ -1,5 +1,6 @@
 // widgets/timeline/story_timeline_sheet.dart
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -113,10 +114,10 @@ class StoryTimelineSheet extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1565C0).withValues(alpha: 0.12),
+                          color: AppColors.green.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: const Color(0xFF1565C0).withValues(alpha: 0.3),
+                            color: AppColors.green.withValues(alpha: 0.3),
                           ),
                         ),
                         child: Row(
@@ -125,7 +126,7 @@ class StoryTimelineSheet extends StatelessWidget {
                             const Icon(
                               Icons.timeline_rounded,
                               size: 13,
-                              color: Color(0xFF1565C0),
+                              color: AppColors.green,
                             ),
                             const SizedBox(width: 5),
                             Text(
@@ -134,7 +135,7 @@ class StoryTimelineSheet extends StatelessWidget {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.6,
-                                color: const Color(0xFF1565C0),
+                                color: AppColors.green,
                               ),
                             ),
                           ],
@@ -254,19 +255,19 @@ class _TimelineStepCard extends StatelessWidget {
     IconData stepIcon;
 
     if (item.isLatestDevelopment) {
-      indicatorColor = const Color(0xFF10B981);
-      badgeBg = const Color(0xFF10B981).withValues(alpha: 0.15);
-      badgeTextColor = const Color(0xFF059669);
+      indicatorColor = AppColors.green;
+      badgeBg = AppColors.green.withValues(alpha: 0.15);
+      badgeTextColor = AppColors.green;
       stepIcon = Icons.auto_awesome_rounded;
     } else if (item.isOriginalReport) {
-      indicatorColor = const Color(0xFF3B82F6);
-      badgeBg = const Color(0xFF3B82F6).withValues(alpha: 0.12);
-      badgeTextColor = const Color(0xFF2563EB);
+      indicatorColor = AppColors.green;
+      badgeBg = AppColors.green.withValues(alpha: 0.12);
+      badgeTextColor = AppColors.green;
       stepIcon = Icons.flag_rounded;
     } else {
-      indicatorColor = const Color(0xFFF59E0B);
-      badgeBg = const Color(0xFFF59E0B).withValues(alpha: 0.15);
-      badgeTextColor = const Color(0xFFD97706);
+      indicatorColor = AppColors.yellow;
+      badgeBg = AppColors.yellow.withValues(alpha: 0.15);
+      badgeTextColor = AppColors.gold;
       stepIcon = Icons.update_rounded;
     }
 
@@ -334,7 +335,7 @@ class _TimelineStepCard extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: isCurrent
-                    ? (isDark ? const Color(0xFF282C39) : const Color(0xFFEEF4FF))
+                    ? (isDark ? const Color(0xFF282C39) : AppColors.greenTint)
                     : cardBg,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
@@ -439,7 +440,7 @@ class _TimelineStepCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          foregroundColor: const Color(0xFF1565C0),
+                          foregroundColor: AppColors.green,
                         ),
                         icon: const Icon(Icons.arrow_forward_rounded, size: 14),
                         label: Text(
@@ -512,13 +513,13 @@ class StoryTimelineInlineSection extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1565C0).withValues(alpha: 0.12),
+                      color: AppColors.green.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.timeline_rounded,
                       size: 16,
-                      color: Color(0xFF1565C0),
+                      color: AppColors.green,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -532,7 +533,7 @@ class StoryTimelineInlineSection extends StatelessWidget {
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.6,
-                            color: const Color(0xFF1565C0),
+                            color: AppColors.green,
                           ),
                         ),
                         Text(
@@ -566,7 +567,7 @@ class StoryTimelineInlineSection extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1565C0),
+                        color: AppColors.green,
                       ),
                     ),
                   ),
@@ -597,12 +598,12 @@ class StoryTimelineInlineSection extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
                         color: isCurrent
-                            ? const Color(0xFF1565C0).withValues(alpha: 0.08)
+                            ? AppColors.green.withValues(alpha: 0.08)
                             : (isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isCurrent
-                              ? const Color(0xFF1565C0).withValues(alpha: 0.3)
+                              ? AppColors.green.withValues(alpha: 0.3)
                               : Colors.black.withValues(alpha: 0.04),
                         ),
                       ),
@@ -614,7 +615,7 @@ class StoryTimelineInlineSection extends StatelessWidget {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: isCurrent
-                                  ? const Color(0xFF1565C0)
+                                  ? AppColors.green
                                   : (isDark ? Colors.white12 : Colors.black12),
                               shape: BoxShape.circle,
                             ),
@@ -642,9 +643,9 @@ class StoryTimelineInlineSection extends StatelessWidget {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                         color: item.isLatestDevelopment
-                                            ? const Color(0xFF059669)
+                                            ? AppColors.green
                                             : (isCurrent
-                                                ? const Color(0xFF1565C0)
+                                                ? AppColors.green
                                                 : Colors.black45),
                                       ),
                                     ),
@@ -655,7 +656,7 @@ class StoryTimelineInlineSection extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontStyle: FontStyle.italic,
-                                          color: Color(0xFF1565C0),
+                                          color: AppColors.green,
                                         ),
                                       ),
                                     ],

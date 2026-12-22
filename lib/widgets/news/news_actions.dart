@@ -3,6 +3,7 @@
 // The Like · Share (WhatsApp) · Comment bar shown on every news page, the WhatsApp
 // share helper, and the comments sheet.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -67,11 +68,11 @@ class NewsActionBar extends StatelessWidget {
       children: [
         Expanded(
           child: _ActionPill(
-            icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 23, color: liked ? const Color(0xFFE53935) : (dark ? Colors.white : const Color(0xFF1F2937))),
+            icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 23, color: liked ? AppColors.error : (dark ? Colors.white : const Color(0xFF1F2937))),
             label: '', // client: icons only, no words on the buttons
             onTap: onLike,
             dark: dark,
-            highlight: liked ? const Color(0xFFFFEBEE) : null,
+            highlight: liked ? AppColors.errorTint : null,
           ),
         ),
         const SizedBox(width: 8),
@@ -102,7 +103,7 @@ class NewsActionBar extends StatelessWidget {
               child: Icon(
                 bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                 size: 22,
-                color: bookmarked ? const Color(0xFF6D28D9) : (dark ? Colors.white70 : Colors.black54),
+                color: bookmarked ? AppColors.green : (dark ? Colors.white70 : Colors.black54),
               ),
             ),
           ),
@@ -314,8 +315,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                   children: [
                                     CircleAvatar(
                                       radius: 17,
-                                      backgroundColor: const Color(0xFFEDE9FE),
-                                      child: Text(c.author.isEmpty ? '?' : c.author[0].toUpperCase(), style: GoogleFonts.inter(fontWeight: FontWeight.w800, color: const Color(0xFF5B21B6))),
+                                      backgroundColor: AppColors.greenTint,
+                                      child: Text(c.author.isEmpty ? '?' : c.author[0].toUpperCase(), style: GoogleFonts.inter(fontWeight: FontWeight.w800, color: AppColors.green)),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(

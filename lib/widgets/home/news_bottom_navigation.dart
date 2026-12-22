@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -52,7 +53,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.home_outlined,
                         selectedIcon: Icons.home_rounded,
                         label: AppStrings.t('home', language),
-                        color: const Color(0xFFE53935),
+                        color: AppColors.green,
                         selected: currentIndex == 0,
                         onTap: () => onItemSelected(0),
                       ),
@@ -62,7 +63,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.view_module_outlined,
                         selectedIcon: Icons.view_module_rounded,
                         label: AppStrings.t('categories', language),
-                        color: const Color(0xFFFB8C00),
+                        color: AppColors.green,
                         selected: currentIndex == 1,
                         onTap: () => onItemSelected(1),
                       ),
@@ -72,7 +73,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.play_circle_outline_rounded,
                         selectedIcon: Icons.play_circle_fill_rounded,
                         label: AppStrings.t('reels', language),
-                        color: const Color(0xFF8E24AA),
+                        color: AppColors.green,
                         selected: currentIndex == 2,
                         onTap: () => onItemSelected(2),
                       ),
@@ -82,7 +83,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.mark_email_unread_outlined,
                         selectedIcon: Icons.mark_email_unread_rounded,
                         label: AppStrings.t('unread', language),
-                        color: const Color(0xFF5E35B1),
+                        color: AppColors.green,
                         selected: currentIndex == 3,
                         onTap: () => onItemSelected(3),
                       ),
@@ -92,7 +93,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.location_on_outlined,
                         selectedIcon: Icons.location_on_rounded,
                         label: AppStrings.t('location', language),
-                        color: const Color(0xFF43A047),
+                        color: AppColors.green,
                         selected: currentIndex == 4,
                         onTap: () => onItemSelected(4),
                       ),

@@ -1,3 +1,4 @@
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:math' as math; // pi, sin for the curl maths
 import 'dart:ui' as ui; // ui.Image (page snapshot), ui.Gradient, ui.Vertices
 import 'package:flutter/material.dart';
@@ -26,7 +27,6 @@ import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/home/auto_sliding_ad_card.dart';
 import '../../widgets/news/news_actions.dart';
 import '../../widgets/news/news_brand.dart';
-import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
 import 'news_story_page.dart';
 import '../../widgets/timeline/story_timeline_sheet.dart';
 import '../magazine/magazine_reader_page.dart';
@@ -935,17 +935,17 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
   }
 
   // Called every frame while flipping, with the live page position.
-  // Client: the bottom tabs show on the first story only; from the second story on
-  // they are hidden (Back returns to the first story and brings them back).
+  // Client: the bottom tabs show on the logo page only; on the news pages they
+  // are hidden (Back returns to the logo page and brings them back).
   void _onScroll(double page) {
-    final show = page < 1.5; // cover (page 0) and the first story (page 1)
+    final show = page < 0.5; // the logo page (page 0)
     if (show != _showHeader) {
       _showHeader = show;
       widget.onChromeVisibilityChanged?.call(show);
     }
   }
 
-  /// True when the reader is past the first story (Back then returns to it).
+  /// True when the reader is past the logo page (Back then returns to it).
   bool get isPastFirstPage => _currentPage > 0;
 
   void backToFirstPage() {
@@ -1003,8 +1003,6 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
       },
       selectedLanguage: widget.selectedLanguage,
       selectedDistrict: widget.selectedDistrict,
-      // The bottom tabs are hidden after the first story, so later pages use that space.
-      bottomPadding: index <= 1 ? null : 12 + MediaQuery.of(context).padding.bottom,
     );
   }
 
@@ -1069,8 +1067,12 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
             ),
           ),
 
-          // Page counter badge (top right), e.g. "3/12" — counts stories, not the cover
-          if (_currentPage > 0)
+          // Page counter badge (top right), e.g. "3/12" — counts stories, not the cover.
+          // Hidden on ads, so nothing sits on the advertiser's picture.
+          if (_currentPage > 0 &&
+              _currentPage < _feedItems.length &&
+              _feedItems[_currentPage] is! AdvertisementItem &&
+              _feedItems[_currentPage] is! AdvertisementCampaign)
           Positioned(
             right: 16,
             top: MediaQuery.of(context).padding.top + 70,
@@ -1130,7 +1132,7 @@ class HomeNewsStoryCard extends StatefulWidget {
   final String selectedDistrict;
   final List<NewsArticle>? allArticles;
   final bool enableFullStoryTap;
-  final double? bottomPadding;
+  final double bottomSpace; // room kept for the bottom tabs, when they are showing
 
   const HomeNewsStoryCard({
     super.key,
@@ -1144,7 +1146,7 @@ class HomeNewsStoryCard extends StatefulWidget {
     required this.selectedDistrict,
     this.allArticles,
     this.enableFullStoryTap = false, // client: no Full Story / Read More — the page ends within 10 lines
-    this.bottomPadding,
+    this.bottomSpace = 0,
   });
 
   @override
@@ -1199,15 +1201,18 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
 
   String get _bodySource => widget.article.content.isNotEmpty ? widget.article.content : widget.article.bodyPreview;
 
-  static const int _maxPageLines = 10; // client: the story ends within 10 lines, no Read More
-
-  /// Summary then story text in one style, at most [_maxPageLines] lines
-  /// (fewer if the page is short).
-  Widget _pageText(BoxConstraints box, double size, double lh) {
-    final style = NewsFonts.body(size, height: lh);
-    final desc = _desc.trim();
-    final body = _body.trim();
-    final lines = (box.maxHeight / (size * lh)).floor().clamp(1, _maxPageLines);
+  /// Summary then story text in one style, filling the article box of the drawing.
+  Widget _pageText(BoxConstraints box, TextStyle style, TextScaler scaler) {
+    var desc = _desc.trim();
+    var body = _body.trim();
+    // Many stories repeat the same words in both boxes: show them once.
+    String flat(String t) => t.replaceAll(RegExp(r'\s+'), ' ');
+    if (flat(body).contains(flat(desc))) {
+      desc = '';
+    } else if (widget.article.relatedArticleId == null && flat(desc).contains(flat(body))) {
+      body = '';
+    }
+    final lines = (box.maxHeight / (scaler.scale(style.fontSize!) * style.height!)).floor().clamp(1, 60);
     return Text.rich(
       TextSpan(children: [
         if (desc.isNotEmpty) TextSpan(text: desc, style: style),
@@ -1216,6 +1221,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
       ]),
       maxLines: lines,
       overflow: TextOverflow.ellipsis,
+      textScaler: scaler,
     );
   }
 
@@ -1234,10 +1240,10 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
           onTap: () => _openRelated(relatedId),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(color: const Color(0xFFFFF3CD), borderRadius: BorderRadius.circular(5)),
+            decoration: BoxDecoration(color: AppColors.yellowTint, borderRadius: BorderRadius.circular(5)),
             child: Text(
               anchor,
-              style: style.copyWith(color: const Color(0xFFD84315), fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: const Color(0xFFD84315)),
+              style: style.copyWith(color: AppColors.gold, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: AppColors.gold),
             ),
           ),
         ),
@@ -1356,10 +1362,10 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
               decoration: BoxDecoration(
-                color: const Color(0xFFEBF3FE),
+                color: AppColors.greenTint,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: const Color(0xFF2979FF).withValues(alpha: 0.35),
+                  color: AppColors.green.withValues(alpha: 0.35),
                 ),
               ),
               child: Row(
@@ -1368,7 +1374,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                   const Icon(
                     Icons.timeline_rounded,
                     size: 13,
-                    color: Color(0xFF1565C0),
+                    color: AppColors.green,
                   ),
                   const SizedBox(width: 5),
                   Text(
@@ -1376,14 +1382,14 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0D47A1),
+                      color: AppColors.green,
                     ),
                   ),
                   const SizedBox(width: 4),
                   const Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 8.5,
-                    color: Color(0xFF1565C0),
+                    color: AppColors.green,
                   ),
                 ],
               ),
@@ -1398,161 +1404,129 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   Widget build(BuildContext context) {
     final maxW = NewsLayoutConfig.maxWidth(context);
 
-    // Client layout: photo 6 cm (kNewsPhotoFraction of the page), text below.
+    // Client's drawing (1080 x 1920): photo, headline, article, time/date/name, buttons.
     return LayoutBuilder(builder: (context, page) {
-    final pageH = page.maxHeight.isFinite ? page.maxHeight : MediaQuery.of(context).size.height;
-    final heroH = pageH * kNewsPhotoFraction;
-    return Center(
-      child: Container(
-        constraints: BoxConstraints(maxWidth: maxW),
-        color: Colors.white,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // HERO IMAGE + WATERMARKS
-            SizedBox(
-              height: heroH,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // The news media (video or image, grey box if there is no media)
-                  widget.article.imageUrl.isEmpty
-                      ? Container(color: Colors.grey.shade200)
-                      : AppMediaViewer(
-                          url: widget.article.imageUrl,
-                          fit: BoxFit.cover,
-                          autoPlay: true,
-                          looping: true,
-                          showControls: true,
-                        ),
-                  // Light shade at the top only, so the menu buttons stay readable;
-                  // the bottom of the photo stays as it is, with the logos on it.
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: [0.0, 0.35],
-                        colors: [Colors.black38, Colors.transparent],
-                      ),
-                    ),
-                  ),
-                  // Client's logos on the photo itself: M2M bottom-left, Samayam bottom-right
-                  const Positioned(left: 8, bottom: 6, child: M2MCornerTag()),
-                  const Positioned(right: 8, bottom: 6, child: SamayamBadge()),
-                ],
-              ),
-            ),
+      final pageH = page.maxHeight.isFinite ? page.maxHeight : MediaQuery.of(context).size.height;
+      final bottom = widget.bottomSpace + MediaQuery.of(context).padding.bottom;
+      final s = NewsPageSpec.scale(math.min(page.maxWidth, maxW), pageH - bottom);
+      // Follow the phone's text-size setting, but only a little, so the page still fits.
+      final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
+      final margin = EdgeInsets.symmetric(horizontal: NewsPageSpec.margin * s);
+      final headline = NewsFonts.title(NewsPageSpec.headlineSize * s);
+      final headlineLines = (NewsPageSpec.headline * s / (scaler.scale(headline.fontSize!) * NewsPageSpec.headlineLine)).floor().clamp(1, 3);
 
-            // ARTICLE INFO & COMPACT CONTENT
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  12,
-                  16,
-                  widget.bottomPadding ?? (12 + kNewsBottomBarSpace + MediaQuery.of(context).padding.bottom),
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final availableHeight = constraints.maxHeight;
-                    final isSmallScreen = availableHeight < 360;
-                    final titleLines = isSmallScreen ? 2 : 3;
-                    final bodyFontSize = isSmallScreen ? 14.5 : 15.5;
-                    const bodyLineHeight = 1.55;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Scrollable/flexible text block (title, divider, description, body)
-                        Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: widget.enableFullStoryTap ? _openFullStory : null,
-                            child: ClipRect(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Spacer(), // no category label: only the translate button
-                                    InkWell(
-                                      onTap: _showLangPicker,
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(4),
-                                        child: _isTranslating
-                                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                            : const Icon(Icons.translate_rounded, size: 18, color: Colors.black45),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                _buildTimelineBadge(),
-                                // Title displays gracefully with enhanced size
-                                Text(
-                                  _title,
-                                  maxLines: titleLines,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: NewsFonts.title(isSmallScreen ? 18 : 20),
-                                ),
-                                const SizedBox(height: 7),
-                                // Thin line under the title
-                                Divider(
-                                  color: Colors.black.withValues(alpha: 0.35),
-                                  thickness: 1,
-                                  height: 1,
-                                ),
-                                const SizedBox(height: 8),
-                                // Summary + story text: up to 10 lines.
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, box) => _pageText(box, bodyFontSize, bodyLineHeight),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            ),
+      return Center(
+        child: Container(
+          constraints: BoxConstraints(maxWidth: maxW),
+          color: Colors.white,
+          padding: EdgeInsets.only(bottom: bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // PHOTO / VIDEO with the client's logos along its bottom edge
+              SizedBox(
+                height: NewsPageSpec.photo * s,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    widget.article.imageUrl.isEmpty
+                        ? Container(color: Colors.grey.shade200)
+                        : AppMediaViewer(
+                            url: widget.article.imageUrl,
+                            fit: BoxFit.cover,
+                            autoPlay: true,
+                            looping: true,
+                            showControls: true,
                           ),
-                        ),
+                    Positioned(left: 0, right: 0, bottom: 0, child: IgnorePointer(child: NewsPhotoLogos(scale: s))),
+                  ],
+                ),
+              ),
 
-                        const SizedBox(height: 8),
+              // HEADLINE
+              Container(
+                height: NewsPageSpec.headline * s,
+                padding: margin,
+                alignment: Alignment.centerLeft,
+                child: Text(_title, maxLines: headlineLines, overflow: TextOverflow.ellipsis, textScaler: scaler, style: headline),
+              ),
 
-                        // FOOTER INFO + LIKE / SHARE / COMMENT
-                        Text(
-                          widget.article.byline,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(fontSize: isSmallScreen ? 11 : 12, color: Colors.black54),
-                        ),
-                        const SizedBox(height: 8),
-                        NewsActionBar(
-                          article: widget.article,
-                          liked: widget.liked,
-                          likeCount: _likeCount + (widget.liked ? 1 : 0) - (widget.likedInitially ? 1 : 0),
-                          commentCount: _commentCount,
-                          bookmarked: widget.bookmarked,
-                          onLike: widget.onLike,
-                          onBookmark: widget.onBookmark,
-                          onShare: () => shareNewsToWhatsApp(widget.article, title: _title, summary: _desc),
-                          onComment: () => CommentsSheet.show(
-                            context,
-                            widget.article,
-                            onCountChanged: (n) => setState(() => _commentCount = n),
+              // ARTICLE (takes any extra height on taller phones)
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.enableFullStoryTap ? _openFullStory : null,
+                  child: Padding(
+                    padding: margin,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTimelineBadge(),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, box) => _pageText(box, NewsFonts.body(NewsPageSpec.articleSize * s), scaler),
                           ),
                         ),
                       ],
-                    );
-                  },
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+
+              // TIME · DATE · REPORTER NAME, and the translate button
+              Container(
+                height: NewsPageSpec.info * s,
+                padding: margin,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.article.infoLine,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textScaler: scaler,
+                        style: NewsFonts.body(28 * s, color: AppColors.headline),
+                      ),
+                    ),
+                    InkResponse(
+                      onTap: _showLangPicker,
+                      radius: 20,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: _isTranslating
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.translate_rounded, size: 18, color: AppColors.green),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // LIKE / SHARE / COMMENT / SAVE
+              Container(
+                height: NewsPageSpec.actions * s,
+                padding: margin,
+                alignment: Alignment.center,
+                child: NewsActionBar(
+                  article: widget.article,
+                  liked: widget.liked,
+                  likeCount: _likeCount + (widget.liked ? 1 : 0) - (widget.likedInitially ? 1 : 0),
+                  commentCount: _commentCount,
+                  bookmarked: widget.bookmarked,
+                  onLike: widget.onLike,
+                  onBookmark: widget.onBookmark,
+                  onShare: () => shareNewsToWhatsApp(widget.article, title: _title, summary: _desc),
+                  onComment: () => CommentsSheet.show(
+                    context,
+                    widget.article,
+                    onCountChanged: (n) => setState(() => _commentCount = n),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
     });
   }
 }
@@ -1650,7 +1624,7 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
     final isSmallScreen = screenHeight < 680;
 
     return Container(
-      color: const Color(0xFF0F1115),
+      color: AppColors.greenDeep,
       child: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -1660,13 +1634,15 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top magazine label pill
-              Row(
+              // Top magazine label pill (clear of the menu and profile buttons)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 4),
+                child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE5A93B),
+                      color: AppColors.yellow,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Row(
@@ -1705,6 +1681,7 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
                   ),
                 ],
               ),
+              ),
 
               SizedBox(height: isSmallScreen ? 10 : 16),
 
@@ -1724,7 +1701,7 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
                             offset: const Offset(0, 15),
                           ),
                           BoxShadow(
-                            color: const Color(0xFFE5A93B).withValues(alpha: 0.12),
+                            color: AppColors.yellow.withValues(alpha: 0.12),
                             blurRadius: 40,
                             spreadRadius: 2,
                           ),
@@ -1819,7 +1796,7 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
               Text(
                 widget.magazine.issue.toUpperCase(),
                 style: const TextStyle(
-                  color: Color(0xFFE5A93B),
+                  color: AppColors.yellow,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
@@ -1890,7 +1867,7 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
                       constraints: const BoxConstraints(),
                       icon: Icon(
                         isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                        color: isLiked ? Colors.redAccent : Colors.white,
+                        color: isLiked ? AppColors.error : Colors.white,
                         size: 20,
                       ),
                       onPressed: () {
@@ -1914,7 +1891,7 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
                       constraints: const BoxConstraints(),
                       icon: Icon(
                         isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                        color: isSaved ? Colors.amber : Colors.white,
+                        color: isSaved ? AppColors.yellow : Colors.white,
                         size: 20,
                       ),
                       onPressed: () {

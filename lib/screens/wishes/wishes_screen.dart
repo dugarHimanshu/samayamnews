@@ -5,6 +5,7 @@
 // the names of the people sending the wishes (shown at the bottom of the poster).
 // Posters appear here once an editor approves them.
 
+import 'package:news_app/utils/app_colors.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -24,7 +25,7 @@ import '../../services/submission_service.dart';
 import '../home/onboarding/welcome_screen.dart';
 
 List<Color> _wishColors(String kind) =>
-    kind == 'birthday' ? const [Color(0xFFFF4081), Color(0xFF7C4DFF)] : const [Color(0xFFFF6F00), Color(0xFFD50000)];
+    kind == 'birthday' ? const [AppColors.greenMid, AppColors.green] : const [AppColors.green, AppColors.greenDeep];
 
 String _wishTitle(String kind) => kind == 'birthday' ? 'Happy Birthday' : 'Happy Wedding Anniversary';
 String _wishTitleTe(String kind) => kind == 'birthday' ? 'పుట్టినరోజు శుభాకాంక్షలు' : 'పెళ్లిరోజు శుభాకాంక్షలు';
@@ -386,7 +387,7 @@ class _WishFormScreenState extends State<WishFormScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.check_circle_rounded, color: Colors.green, size: 40),
+          icon: const Icon(Icons.check_circle_rounded, color: AppColors.green, size: 40),
           title: Text(w.status == 'approved' ? 'Wishes published' : 'Wishes sent'),
           content: Text(w.status == 'approved' ? 'Your poster is now visible to everyone.' : 'Your poster will appear after our team reviews it.'),
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
