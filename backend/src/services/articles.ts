@@ -167,7 +167,7 @@ export async function activeAds() {
 
 type AdRow = Awaited<ReturnType<typeof activeAds>>['rows'][number]
 
-/** Ads for a reader in `districtId`: everywhere-ads, ads for their state, and ads for their district. */
+/** Ads for a reader in `districtId`: everywhere-ads, ads for their state, and ads that chose their district. */
 export async function adsForDistrict(districtId?: number) {
   const { rows } = await activeAds()
   if (!districtId) return rows.filter((r) => r.ad.targetScope === 'all')
@@ -177,7 +177,7 @@ export async function adsForDistrict(districtId?: number) {
     ({ ad }) =>
       ad.targetScope === 'all' ||
       (ad.targetScope === 'state' && ad.targetStateId === stateId) ||
-      (ad.targetScope === 'district' && ad.targetDistrictId === districtId),
+      (ad.targetScope === 'district' && (ad.targetDistrictIds ?? [ad.targetDistrictId]).includes(districtId)),
   )
 }
 
@@ -199,6 +199,7 @@ export function adDto({ ad, image }: AdRow) {
     targetScope: ad.targetScope,
     targetStateId: ad.targetStateId,
     targetDistrictId: ad.targetDistrictId,
+    targetDistrictIds: ad.targetDistrictIds,
   }
 }
 
