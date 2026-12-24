@@ -316,7 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           content: const Text(
-            'This action is irreversible. All your profile data, bookmarks, reading preferences, and submissions will be permanently wiped from the database.',
+            'This action is irreversible. Your profile, saved stories, likes, comments, wishes and correspondent application will be permanently deleted. News reports you sent stay in our records.',
             style: TextStyle(fontSize: 13, height: 1.45),
           ),
           actions: [
@@ -379,7 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(
         title: Text(
           AppStrings.t('settings', _language),
-          style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.w700),
+          style: GoogleFonts.playfairDisplay(fontWeight: FontWeight.w700, color: AppColors.green),
         ),
         backgroundColor: cardBg,
         elevation: 0,
@@ -420,7 +420,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         // App Language
                         ListTile(
-                          leading: Icon(Icons.language_outlined, color: isDark ? Colors.white70 : Colors.black87),
+                          leading: _plainIcon(Icons.language_rounded, isDark),
                           title: const Text('App Language', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           subtitle: Text(
                             DisplayFormatters.languageDisplayName(_language),
@@ -432,11 +432,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           onTap: _openLanguageDialog,
                         ),
-                        Divider(height: 1, indent: 56, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
+                        Divider(height: 1, indent: 70, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
 
                         // Location (moved under Settings)
                         ListTile(
-                          leading: Icon(Icons.location_on_outlined, color: isDark ? Colors.white70 : Colors.black87),
+                          leading: _plainIcon(Icons.location_on_rounded, isDark),
                           title: const Text('News Location', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           subtitle: Text(
                             DisplayFormatters.compactLocation(_district, _state),
@@ -449,13 +449,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           onTap: _openLocationDialog,
                         ),
-                        Divider(height: 1, indent: 56, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
+                        Divider(height: 1, indent: 70, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
                         // Data Saver
                         SwitchListTile(
-                          secondary: Icon(Icons.data_saver_on_outlined, color: isDark ? Colors.white70 : Colors.black87),
+                          secondary: _plainIcon(Icons.data_saver_on_rounded, isDark),
                           title: const Text('Data Saver', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           subtitle: Text('Load lower resolution images on mobile data', style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.black54)),
                           value: _dataSaver,
+                          activeTrackColor: isDark ? Colors.white54 : Colors.black87,
+                          activeThumbColor: Colors.white,
                           onChanged: (val) => setState(() => _dataSaver = val),
                         ),
                       ],
@@ -485,18 +487,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Column(
                       children: [
                         SwitchListTile(
-                          secondary: Icon(Icons.notifications_active_outlined, color: isDark ? Colors.white70 : Colors.black87),
+                          secondary: _plainIcon(Icons.notifications_active_rounded, isDark),
                           title: const Text('Breaking News Alerts', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           subtitle: Text('Get instant push alerts for critical events', style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.black54)),
                           value: _breakingNewsNotifications,
+                          activeTrackColor: isDark ? Colors.white54 : Colors.black87,
+                          activeThumbColor: Colors.white,
                           onChanged: (val) => setState(() => _breakingNewsNotifications = val),
                         ),
-                        Divider(height: 1, indent: 56, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
+                        Divider(height: 1, indent: 70, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
                         SwitchListTile(
-                          secondary: Icon(Icons.wb_sunny_outlined, color: isDark ? Colors.white70 : Colors.black87),
+                          secondary: _plainIcon(Icons.wb_sunny_rounded, isDark),
                           title: const Text('Daily Morning Digest', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           subtitle: Text('Summarized briefing delivered at 8:00 AM', style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.black54)),
                           value: _dailyDigest,
+                          activeTrackColor: isDark ? Colors.white54 : Colors.black87,
+                          activeThumbColor: Colors.white,
                           onChanged: (val) => setState(() => _dailyDigest = val),
                         ),
                       ],
@@ -526,7 +532,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Column(
                       children: [
                         ListTile(
-                          leading: Icon(Icons.shield_outlined, color: isDark ? Colors.white70 : Colors.black87),
+                          leading: _plainIcon(Icons.shield_rounded, isDark),
                           title: const Text('Privacy Policy', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           trailing: Icon(Icons.open_in_new_rounded, size: 18, color: isDark ? Colors.white54 : Colors.black45),
                           onTap: () {
@@ -535,12 +541,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             );
                           },
                         ),
-                        Divider(height: 1, indent: 56, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
+                        Divider(height: 1, indent: 70, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
                         ListTile(
-                          leading: const Icon(Icons.delete_forever_rounded, color: AppColors.error),
+                          leading: _plainIcon(Icons.delete_forever_rounded, isDark),
                           title: const Text(
                             'Delete User Account & Data',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.error),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
                             'Permanently wipe your account, preferences, and submissions',
@@ -572,16 +578,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _plainIcon(IconData icon, bool isDark) => SizedBox(
+        width: 38,
+        height: 38,
+        child: Icon(icon, size: 23, color: isDark ? Colors.white70 : Colors.black87),
+      );
+
   Widget _sectionHeader(String title, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 0, 0, 8),
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 10.5,
+          fontSize: 11.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.1,
-          color: isDark ? Colors.white54 : Colors.black45,
+          color: isDark ? Colors.white60 : Colors.black54,
         ),
       ),
     );

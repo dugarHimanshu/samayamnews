@@ -4,6 +4,7 @@ import 'dart:async';
 // screens/editor/editor_review_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import '../../data/location_data.dart';
 import '../../services/location_repository.dart';
@@ -14,6 +15,7 @@ import '../../models/news_article.dart';
 import '../../services/news_service.dart';
 import '../home/news_story_page.dart';
 import '../../widgets/common/app_media_viewer.dart';
+import '../../widgets/common/text_limit.dart';
 import '../contributor/news_submission_form.dart'
     show kNewsCategories, kAllowedStates;
 
@@ -437,6 +439,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
             const SizedBox(height: 6),
             TextField(
               controller: _anchorController,
+              inputFormatters: const [TextLimit(120)],
               decoration: InputDecoration(
                 labelText: 'Word to highlight (copy it exactly from the story text)',
                 filled: true,
@@ -462,7 +465,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
 
     FocusScope.of(context).unfocus();
 
-    if (!_validateLocation()) {
+    if (!_validateLength() || !_validateLocation()) {
       return;
     }
 
@@ -506,7 +509,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
       return;
     }
 
-    if (!_validateLocation()) {
+    if (!_validateLength() || !_validateLocation()) {
       return;
     }
 
@@ -548,6 +551,20 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
   // ============================================================
   // LOCATION VALIDATION
   // ============================================================
+
+  /// Stories sent before the limits were enforced can still arrive too long.
+  bool _validateLength() {
+    final title = _titleController.text.trim().length, text = _descriptionController.text.trim().length;
+    if (title > kHeadlineMaxLength) {
+      _showMessage('Headline has $title characters. Please shorten it to $kHeadlineMaxLength.');
+      return false;
+    }
+    if (text > kDescriptionMaxLength) {
+      _showMessage('Description has $text characters. Please shorten it to $kDescriptionMaxLength.');
+      return false;
+    }
+    return true;
+  }
 
   bool _validateLocation() {
     if (_state.trim().isEmpty) {
@@ -633,6 +650,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
         ),
         content: TextField(
           controller: reasonController,
+          inputFormatters: const [TextLimit(1000)],
           maxLines: 4,
           autofocus: true,
           decoration: InputDecoration(
@@ -825,7 +843,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
 
                 const SizedBox(height: 12),
 
-                _field('Headline', _titleController),
+                _field('Headline', _titleController, max: kHeadlineMaxLength),
 
                 StoryDescriptionField(controller: _descriptionController),
 
@@ -905,7 +923,7 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                 // Preserve an old manually entered region
                 // when it doesn't exist in the current hierarchy.
                 if (_regionController.text.trim().isNotEmpty)
-                  _field('Existing Region / Mandal', _regionController),
+                  _field('Existing Region / Mandal', _regionController, max: 120),
 
                 const SizedBox(height: 16),
 
@@ -927,9 +945,9 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _field('Source', _sourceController)),
+                    Expanded(child: _field('Source', _sourceController, max: 200)),
                     const SizedBox(width: 12),
-                    Expanded(child: _field('Author', _authorController)),
+                    Expanded(child: _field('Author', _authorController, max: 120)),
                   ],
                 ),
 
@@ -1045,15 +1063,20 @@ class _EditorReviewScreenState extends State<EditorReviewScreen>
     String label,
     TextEditingController controller, {
     int maxLines = 1,
+    required int max,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
         controller: controller,
-        maxLines: maxLines,
+        // The headline box grows, so the whole headline can be read.
+        minLines: max == kHeadlineMaxLength ? 1 : null,
+        maxLines: max == kHeadlineMaxLength ? null : maxLines,
+        inputFormatters: [FilteringTextInputFormatter.singleLineFormatter, TextLimit(max)],
         style: const TextStyle(fontSize: 14, color: Colors.black87),
         decoration: InputDecoration(
           labelText: label,
+          counter: max == kHeadlineMaxLength ? LimitCounter(controller, max) : null,
           labelStyle: const TextStyle(color: Colors.black54, fontSize: 13),
           filled: true,
           fillColor: Colors.white,

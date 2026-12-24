@@ -10,6 +10,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../services/api_client.dart';
 import '../../services/community_service.dart';
 import '../wishes/wishes_screen.dart';
+import '../../widgets/common/text_limit.dart';
 
 class WishesReviewScreen extends StatefulWidget {
   const WishesReviewScreen({super.key});
@@ -62,7 +63,7 @@ class _WishesReviewScreenState extends State<WishesReviewScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Reject wishes'),
-        content: TextField(controller: reason, decoration: const InputDecoration(hintText: 'Reason')),
+        content: TextField(controller: reason, inputFormatters: const [TextLimit(500)], decoration: const InputDecoration(hintText: 'Reason')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reject')),
@@ -140,10 +141,13 @@ class _WishesReviewScreenState extends State<WishesReviewScreen> {
                                 child: WishPoster(
                                   kind: w.kind,
                                   photo: w.photoUrl == null ? null : CachedNetworkImageProvider(w.photoUrl!),
+                                  spousePhoto: w.spousePhotoUrl == null ? null : CachedNetworkImageProvider(w.spousePhotoUrl!),
                                   recipientName: w.recipientName,
                                   message: w.message,
                                   fromNames: w.fromNames,
                                   details: w.details,
+                                  fromPhoto: w.fromPhotoUrl == null ? null : CachedNetworkImageProvider(w.fromPhotoUrl!),
+                                  fromDetails: w.fromDetails,
                                 ),
                               ),
                               const SizedBox(height: 8),

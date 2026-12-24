@@ -18,6 +18,7 @@ import 'services/story_timeline_service.dart';
 import 'screens/home/onboarding/welcome_screen.dart';
 import 'screens/main/main_shell.dart';
 import 'screens/editor/editor_dashboard_screen.dart';
+import 'widgets/common/text_limit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,6 +80,7 @@ class NewsApp extends StatelessWidget {
             ),
             textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
           ),
+          navigatorKey: appNavigatorKey,
           home: const AuthGate(),
         );
       },

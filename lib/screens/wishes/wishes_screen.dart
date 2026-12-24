@@ -1,8 +1,8 @@
 // screens/wishes/wishes_screen.dart
 //
 // Birthday Wishes / Marriage Day Wishes (from the Headlines tab).
-// Readers send a poster: photo + name of the person being wished + greeting +
-// the names of the people sending the wishes (shown at the bottom of the poster).
+// Readers send a poster: photo + name + designation of the person being wished + greeting +
+// photo + name + designation of the person sending them (at the bottom of the poster).
 // Posters appear here once an editor approves them.
 
 import 'package:news_app/utils/app_colors.dart';
@@ -23,6 +23,7 @@ import '../../services/app_strings.dart';
 import '../../services/community_service.dart';
 import '../../services/submission_service.dart';
 import '../home/onboarding/welcome_screen.dart';
+import '../../widgets/common/text_limit.dart';
 
 List<Color> _wishColors(String kind) =>
     kind == 'birthday' ? const [AppColors.greenMid, AppColors.green] : const [AppColors.green, AppColors.greenDeep];
@@ -136,14 +137,55 @@ class WishPoster extends StatelessWidget {
   final String fromNames;
   final String details; // designation / about the person, up to 2 lines under the name
 
-  const WishPoster({super.key, required this.kind, this.photo, required this.recipientName, required this.message, required this.fromNames, this.details = ''});
+  final ImageProvider? spousePhoto; // only older anniversary posters have this second photo
+  final ImageProvider? fromPhoto; // the person sending the wishes
+  final String fromDetails; // the sender's designation
+  final bool showEmptyPhotos; // form preview: show where the sender's photo will go
+
+  const WishPoster({
+    super.key,
+    required this.kind,
+    this.photo,
+    this.spousePhoto,
+    required this.recipientName,
+    required this.message,
+    required this.fromNames,
+    this.details = '',
+    this.fromPhoto,
+    this.fromDetails = '',
+    this.showEmptyPhotos = false,
+  });
+
+  Widget _photoFrame(ImageProvider? image, double ratio, IconData empty, {bool round = false}) => AspectRatio(
+        aspectRatio: ratio,
+        child: Container(
+          decoration: BoxDecoration(
+            shape: round ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: round ? null : BorderRadius.circular(22),
+            border: Border.all(color: Colors.white, width: 5),
+            color: Colors.white24,
+            image: image == null ? null : DecorationImage(image: image, fit: BoxFit.cover),
+          ),
+          child: image == null ? Icon(empty, color: Colors.white70, size: 72) : null,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final colors = _wishColors(kind);
+    final couple = kind == 'anniversary';
+    final twoPhotos = couple && spousePhoto != null;
+    // A little taller when the sender's photo is shown, so the main photo stays the biggest.
+    final ratio = fromPhoto != null || showEmptyPhotos ? 7 / 9 : 4 / 5;
+    // Drawn at one size and scaled to fit, so both photos keep the same
+    // proportions on every phone and in the small form preview.
+    const drawWidth = 380.0;
     return AspectRatio(
-      aspectRatio: 4 / 5,
-      child: Container(
+      aspectRatio: ratio,
+      child: FittedBox(
+        child: Container(
+        width: drawWidth,
+        height: drawWidth / ratio,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
@@ -157,18 +199,25 @@ class WishPoster extends StatelessWidget {
             Text(_wishTitle(kind).toUpperCase(), style: GoogleFonts.inter(color: Colors.white70, fontSize: 11, letterSpacing: 2, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             Expanded(
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 5),
-                    color: Colors.white24,
-                    image: photo == null ? null : DecorationImage(image: photo!, fit: BoxFit.cover),
-                  ),
-                  child: photo == null ? const Icon(Icons.person_rounded, color: Colors.white70, size: 72) : null,
-                ),
-              ),
+              // Anniversary: one wide photo of the couple together.
+              // Posters already sent with two photos still show both, side by side.
+              child: twoPhotos
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      child: Center(
+                        child: AspectRatio(
+                          aspectRatio: 1.91, // both frames and the gap; never wider than the poster
+                          child: Row(
+                            children: [
+                              Expanded(child: _photoFrame(photo, 0.92, Icons.man_rounded)),
+                              const SizedBox(width: 12),
+                              Expanded(child: _photoFrame(spousePhoto, 0.92, Icons.woman_rounded)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : _photoFrame(photo, couple ? 1.7 : 1, couple ? Icons.people_alt_rounded : Icons.person_rounded, round: !couple),
             ),
             const SizedBox(height: 10),
             Padding(
@@ -205,36 +254,61 @@ class WishPoster extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            // "Wishes from" strip at the bottom of the poster
+            // "Wishes from" strip: the sender's photo, name and designation, and the M2M logo
             Container(
               width: double.infinity,
               color: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
-                  // Client's M2M brand logo on every poster
-                  Image.asset('assets/public/images/brand/m2m_logo.png', width: 52, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-                  const SizedBox(width: 10),
+                  if (fromPhoto != null || showEmptyPhotos) ...[
+                    Container(
+                      width: 110,
+                      height: 110,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: colors.first, width: 2.5),
+                        color: AppColors.greenTint,
+                        image: fromPhoto == null ? null : DecorationImage(image: fromPhoto!, fit: BoxFit.cover),
+                      ),
+                      child: fromPhoto == null ? Icon(Icons.person_rounded, color: colors.first, size: 58) : null,
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: Column(
                       children: [
-                        Text('శుభాకాంక్షలతో • WISHES FROM', style: GoogleFonts.notoSansTelugu(fontSize: 10, fontWeight: FontWeight.w800, color: colors.last, letterSpacing: 0.8)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('శుభాకాంక్షలతో • WISHES FROM', style: GoogleFonts.notoSansTelugu(fontSize: 10, fontWeight: FontWeight.w800, color: colors.last, letterSpacing: 0.8)),
+                        ),
                         const SizedBox(height: 2),
                         Text(
-                          fromNames.isEmpty ? 'Names of the people sending wishes' : fromNames,
+                          fromNames.isEmpty ? 'Name of the sender' : fromNames,
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.notoSansTelugu(fontSize: 13.5, fontWeight: FontWeight.w800, color: const Color(0xFF212121)),
+                          style: GoogleFonts.notoSansTelugu(fontSize: 13.5, fontWeight: FontWeight.w800, height: 1.25, color: const Color(0xFF212121)),
                         ),
+                        if (fromDetails.trim().isNotEmpty)
+                          Text(
+                            fromDetails.trim(),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.notoSansTelugu(fontSize: 11, fontWeight: FontWeight.w600, height: 1.25, color: Colors.black54),
+                          ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
+                  // Client's M2M brand logo on every poster
+                  Image.asset('assets/public/images/brand/m2m_logo.png', width: 44, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                 ],
               ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -285,10 +359,13 @@ class _SharableWishPosterState extends State<SharableWishPoster> {
           child: WishPoster(
             kind: w.kind,
             photo: w.photoUrl == null ? null : CachedNetworkImageProvider(w.photoUrl!),
+            spousePhoto: w.spousePhotoUrl == null ? null : CachedNetworkImageProvider(w.spousePhotoUrl!),
             recipientName: w.recipientName,
             message: w.message,
             fromNames: w.fromNames,
             details: w.details,
+            fromPhoto: w.fromPhotoUrl == null ? null : CachedNetworkImageProvider(w.fromPhotoUrl!),
+            fromDetails: w.fromDetails,
           ),
         ),
         const SizedBox(height: 8),
@@ -320,6 +397,8 @@ class _SharableWishPosterState extends State<SharableWishPoster> {
   }
 }
 
+enum _PhotoOf { receiver, sender }
+
 class WishFormScreen extends StatefulWidget {
   final String kind;
   const WishFormScreen({super.key, required this.kind});
@@ -334,28 +413,29 @@ class _WishFormScreenState extends State<WishFormScreen> {
   final _message = TextEditingController();
   final _from = TextEditingController();
   final _details = TextEditingController();
-  XFile? _photo;
-  Uint8List? _bytes;
+  final _fromDetails = TextEditingController();
+  XFile? _photo, _fromPhoto;
+  Uint8List? _bytes, _fromBytes;
   bool _sending = false;
 
   @override
   void initState() {
     super.initState();
     _message.text = widget.kind == 'birthday' ? 'మీకు పుట్టినరోజు శుభాకాంక్షలు! 🎂' : 'మీకు పెళ్లిరోజు శుభాకాంక్షలు! 💐';
-    for (final c in [_name, _message, _from, _details]) {
+    for (final c in [_name, _message, _from, _details, _fromDetails]) {
       c.addListener(() => setState(() {}));
     }
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _message, _from, _details]) {
+    for (final c in [_name, _message, _from, _details, _fromDetails]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _pick() async {
+  Future<void> _pick(_PhotoOf who) async {
     final p = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600);
     if (p == null) return;
     final b = await p.readAsBytes();
@@ -364,8 +444,14 @@ class _WishFormScreenState extends State<WishFormScreen> {
       return;
     }
     setState(() {
-      _photo = p;
-      _bytes = b;
+      switch (who) {
+        case _PhotoOf.receiver:
+          _photo = p;
+          _bytes = b;
+        case _PhotoOf.sender:
+          _fromPhoto = p;
+          _fromBytes = b;
+      }
     });
   }
 
@@ -375,6 +461,8 @@ class _WishFormScreenState extends State<WishFormScreen> {
     try {
       String? mediaId;
       if (_bytes != null) mediaId = await SubmissionService().uploadImage(_bytes!, fileName: _photo!.name);
+      String? fromMediaId;
+      if (_fromBytes != null) fromMediaId = await SubmissionService().uploadImage(_fromBytes!, fileName: _fromPhoto!.name);
       final w = await CommunityService.instance.sendWish(
         kind: widget.kind,
         photoMediaId: mediaId,
@@ -382,6 +470,8 @@ class _WishFormScreenState extends State<WishFormScreen> {
         message: _message.text.trim(),
         fromNames: _from.text.trim(),
         details: _details.text.trim(),
+        fromPhotoMediaId: fromMediaId,
+        fromDetails: _fromDetails.text.trim(),
       );
       if (!mounted) return;
       await showDialog<void>(
@@ -405,6 +495,18 @@ class _WishFormScreenState extends State<WishFormScreen> {
 
   void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
+  Widget _heading(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(text, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.green)),
+      );
+
+  Widget _photoButton(Uint8List? photo, VoidCallback onPressed, {String upload = 'Upload photo', String change = 'Change photo'}) => OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: photo == null ? const Icon(Icons.add_a_photo_rounded) : CircleAvatar(radius: 14, backgroundImage: MemoryImage(photo)),
+        label: Text(photo == null ? upload : change),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      );
+
   InputDecoration _dec(String label, IconData icon) => InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon),
@@ -416,6 +518,7 @@ class _WishFormScreenState extends State<WishFormScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = _wishColors(widget.kind);
+    final couple = widget.kind == 'anniversary';
     return Scaffold(
       backgroundColor: const Color(0xFFFFF7FB),
       appBar: AppBar(
@@ -440,44 +543,60 @@ class _WishFormScreenState extends State<WishFormScreen> {
                   message: _message.text,
                   fromNames: _from.text,
                   details: _details.text,
+                  fromPhoto: _fromBytes == null ? null : MemoryImage(_fromBytes!),
+                  fromDetails: _fromDetails.text,
+                  showEmptyPhotos: true,
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            OutlinedButton.icon(
-              onPressed: _pick,
-              icon: const Icon(Icons.add_a_photo_rounded),
-              label: Text(_bytes == null ? 'Upload photo' : 'Change photo'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            _heading(couple ? 'Couple receiving the wishes' : 'Person receiving the wishes'),
+            _photoButton(
+              _bytes,
+              () => _pick(_PhotoOf.receiver),
+              upload: couple ? 'Upload photo of the couple together' : 'Upload photo',
+              change: couple ? 'Change photo of the couple' : 'Change photo',
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _name,
-              decoration: _dec('Name of the person receiving the wishes', Icons.person_rounded),
+              inputFormatters: const [TextLimit(120)],
+              decoration: _dec(couple ? 'Names of husband and wife' : 'Name', couple ? Icons.people_alt_rounded : Icons.person_rounded).copyWith(counter: LimitCounter(_name, 120)),
               validator: (v) => (v ?? '').trim().length < 2 ? 'Please enter the name' : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _details,
+              inputFormatters: const [TextLimit(160)],
               minLines: 2,
               maxLines: 2,
-              maxLength: 160,
-              decoration: _dec('Designation / about them (2 lines, optional)', Icons.badge_rounded),
+              decoration: _dec('Designation / about them (optional)', Icons.badge_rounded).copyWith(counter: LimitCounter(_details, 160)),
             ),
             const SizedBox(height: 4),
             TextFormField(
               controller: _message,
+              inputFormatters: const [TextLimit(500)],
               maxLines: 3,
-              maxLength: 500,
-              decoration: _dec('Greeting message', Icons.edit_note_rounded),
+              decoration: _dec('Greeting message', Icons.edit_note_rounded).copyWith(counter: LimitCounter(_message, 500)),
               validator: (v) => (v ?? '').trim().length < 2 ? 'Please enter a message' : null,
+            ),
+            const SizedBox(height: 10),
+            _heading('Person sending the wishes'),
+            _photoButton(_fromBytes, () => _pick(_PhotoOf.sender)),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _from,
+              inputFormatters: const [TextLimit(300)],
+              decoration: _dec('Name', Icons.person_rounded).copyWith(counter: LimitCounter(_from, 300)),
+              validator: (v) => (v ?? '').trim().length < 2 ? 'Please enter who is sending the wishes' : null,
             ),
             const SizedBox(height: 4),
             TextFormField(
-              controller: _from,
-              maxLength: 300,
-              decoration: _dec('Wishes from (names, shown at the bottom)', Icons.groups_rounded),
-              validator: (v) => (v ?? '').trim().length < 2 ? 'Please enter who is sending the wishes' : null,
+              controller: _fromDetails,
+              inputFormatters: const [TextLimit(160)],
+              minLines: 2,
+              maxLines: 2,
+              decoration: _dec('Designation (optional)', Icons.badge_rounded).copyWith(counter: LimitCounter(_fromDetails, 160)),
             ),
             const SizedBox(height: 12),
             FilledButton(

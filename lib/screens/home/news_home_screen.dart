@@ -7,7 +7,6 @@ import 'package:flutter/rendering.dart'; // RenderRepaintBoundary (used to snaps
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import 'dart:async';
@@ -16,6 +15,7 @@ import '../../services/api_client.dart';
 import '../../models/magazine.dart';
 import '../../models/news_article.dart';
 import '../../models/advertisement_campaign.dart';
+import '../../services/like_store.dart';
 import '../../services/news_service.dart';
 import '../../services/saved_news_store.dart';
 import '../../services/read_news_store.dart';
@@ -26,6 +26,7 @@ import '../../utils/display_formatters.dart';
 import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/home/auto_sliding_ad_card.dart';
 import '../../widgets/news/news_actions.dart';
+import '../../widgets/home/swipe_up_button.dart';
 import '../../widgets/news/news_brand.dart';
 import 'news_story_page.dart';
 import '../../widgets/timeline/story_timeline_sheet.dart';
@@ -228,6 +229,13 @@ class BookPageFlipState extends State<BookPageFlip>
     }
   }
 
+  /// Turns to the next page with the same animation as a swipe.
+  void flipToNext() {
+    final page = _ctrl.value.round();
+    if (!_isIdle || page >= widget.itemCount - 1) return;
+    _ctrl.animateWith(SpringSimulation(_spring, _ctrl.value, page + 1.0, 0));
+  }
+
   // Jump to a page instantly with no animation (used via GlobalKey)
   void jumpToPage(int page) {
     _ctrl.stop();
@@ -332,8 +340,11 @@ class BookPageFlipState extends State<BookPageFlip>
   // Finger lifted
   void _onDragEnd(DragEndDetails d) => _release(d.primaryVelocity ?? 0);
 
-  // Drag was cancelled (e.g. a system gesture took over)
-  void _onDragCancel() => _release(0);
+  // Drag was cancelled (e.g. a system gesture took over). A plain tap also ends up
+  // here without any drag having started: nothing to settle then.
+  void _onDragCancel() {
+    if (_dragging) _release(0);
+  }
 
   // Decide which page to land on, then spring there
   void _release(double velocity) {
@@ -800,8 +811,6 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
   String? _error;
   int _currentPage = 0;
   bool _showHeader = true;
-  final Set<String> _likedArticleIds = {};
-  final Set<String> _initiallyLiked = {}; // server already counted these in likeCount
   Timer? _headTimer;
 
   @override
@@ -885,6 +894,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
         _appendFeed(page.items);
         _nextCursor = page.nextCursor;
       });
+      LikeStore.instance.load(page.articles);
     } catch (_) {
     } finally {
       _loadingMore = false;
@@ -916,7 +926,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
         _isLoading = false;
         _currentPage = 0;
       });
-      _loadMyLikes(page.articles);
+      LikeStore.instance.load(page.articles);
       _trackPage(0); // the first page is on screen now (later pages report through onPageChanged)
       // Go back to the first page after reloading
       _flipKey.currentState?.jumpToPage(0);
@@ -927,35 +937,6 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
         _isLoading = false;
       });
     }
-  }
-
-  bool get _signedIn => Supabase.instance.client.auth.currentSession != null;
-
-  // Liked flags for signed-in readers (the feed itself is shared & cached, so per-user state is separate).
-  Future<void> _loadMyLikes(List<NewsArticle> articles) async {
-    if (!_signedIn || articles.isEmpty) return;
-    try {
-      final res = await ApiClient.instance.get('/me/state', query: {'ids': articles.map((a) => a.id).join(',')}) as Map;
-      if (!mounted) return;
-      final liked = (res['liked'] as List).map((e) => e.toString());
-      setState(() {
-        _likedArticleIds.addAll(liked);
-        _initiallyLiked.addAll(liked);
-      });
-    } catch (_) {}
-  }
-
-  Future<void> _toggleLike(String articleId) async {
-    final nowLiked = !_likedArticleIds.contains(articleId);
-    setState(() => nowLiked ? _likedArticleIds.add(articleId) : _likedArticleIds.remove(articleId));
-    if (!_signedIn) return;
-    try {
-      if (nowLiked) {
-        await ApiClient.instance.put('/me/likes/$articleId');
-      } else {
-        await ApiClient.instance.delete('/me/likes/$articleId');
-      }
-    } catch (_) {}
   }
 
   // Called every frame while flipping, with the live page position.
@@ -988,7 +969,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
     final item = _feedItems[index];
 
     // Case 0: the M2M logo cover (first page)
-    if (item is _FeedCover) return const _FeedCoverPage();
+    if (item is _FeedCover) return _FeedCoverPage(onOpenNews: () => _flipKey.currentState?.flipToNext());
 
     // Case 1: Ad page (4-page auto-sliding carousel)
     if (item is AdvertisementCampaign) {
@@ -1014,13 +995,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
       key: ValueKey(articleKey),
       article: article,
       allArticles: _articles,
-      liked: _likedArticleIds.contains(articleKey),
-      likedInitially: _initiallyLiked.contains(articleKey),
       bookmarked: _savedStore.isSaved(article.id),
-      onLike: () {
-        HapticFeedback.lightImpact();
-        _toggleLike(articleKey);
-      },
       onBookmark: () async {
         await _savedStore.toggle(article);
         setState(() {});
@@ -1119,10 +1094,7 @@ class NewsHomeScreenState extends State<NewsHomeScreen>
 
 class HomeNewsStoryCard extends StatefulWidget {
   final NewsArticle article;
-  final bool liked;
-  final bool likedInitially; // liked when the feed loaded (already included in likeCount)
   final bool bookmarked;
-  final VoidCallback onLike;
   final VoidCallback onBookmark;
   final String selectedLanguage;
   final String selectedDistrict;
@@ -1133,10 +1105,7 @@ class HomeNewsStoryCard extends StatefulWidget {
   const HomeNewsStoryCard({
     super.key,
     required this.article,
-    required this.liked,
-    this.likedInitially = false,
     required this.bookmarked,
-    required this.onLike,
     required this.onBookmark,
     required this.selectedLanguage,
     required this.selectedDistrict,
@@ -1158,8 +1127,13 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
   void initState() {
     super.initState();
     _lang = widget.selectedLanguage;
-    _likeCount = widget.article.likeCount;
     _commentCount = widget.article.commentCount;
+    // The first time, the news fonts arrive a moment later: fit the text again then.
+    NewsFonts.title(NewsPageSpec.headlineSize);
+    NewsFonts.body(NewsPageSpec.articleSize);
+    GoogleFonts.pendingFonts().then((_) {
+      if (mounted) setState(() {});
+    }, onError: (_) {});
     // Stories open in the language the reader last chose with the translate
     // button (or as written if they never chose one).
     _initContent();
@@ -1192,7 +1166,6 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     _translate(l);
   }
 
-  late int _likeCount;
   late int _commentCount;
 
   String get _bodySource => widget.article.content.isNotEmpty ? widget.article.content : widget.article.bodyPreview;
@@ -1212,7 +1185,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     // A very long story on a short phone gets slightly smaller text instead of being cut off.
     final full = style.fontSize!;
     final plain = [desc, body].where((t) => t.isNotEmpty).join('\n');
-    for (final shrink in const [1.0, 0.95, 0.9, 0.85, 0.8]) {
+    for (final shrink in const [1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65]) {
       style = style.copyWith(fontSize: full * shrink);
       final painter = TextPainter(
         text: TextSpan(text: plain, style: style),
@@ -1252,10 +1225,10 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
           onTap: () => _openRelated(relatedId),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(color: AppColors.yellowTint, borderRadius: BorderRadius.circular(5)),
+            decoration: BoxDecoration(color: const Color(0xFFEDEDED), borderRadius: BorderRadius.circular(5)),
             child: Text(
               anchor,
-              style: style.copyWith(color: AppColors.gold, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: AppColors.gold),
+              style: style.copyWith(decoration: TextDecoration.underline, decorationColor: Colors.black),
             ),
           ),
         ),
@@ -1297,7 +1270,6 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     if (oldWidget.article.id != widget.article.id ||
         oldWidget.selectedLanguage != widget.selectedLanguage) {
       _lang = widget.selectedLanguage;
-      _likeCount = widget.article.likeCount;
       _commentCount = widget.article.commentCount;
       _initContent();
       if (ArticleTranslator.readingLanguage.value != null) {
@@ -1424,8 +1396,11 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
       // Follow the phone's text-size setting, but only a little, so the page still fits.
       final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
       final margin = EdgeInsets.symmetric(horizontal: NewsPageSpec.margin * s);
-      final headline = NewsFonts.title(NewsPageSpec.headlineSize * s);
-      final headlineLines = (NewsPageSpec.headline * s / (scaler.scale(headline.fontSize!) * NewsPageSpec.headlineLine)).floor().clamp(1, 3);
+      final headline = NewsFonts.title(NewsPageSpec.headlineSize);
+      // Always room for two headline lines, also on small phones.
+      final headlineLineH = scaler.scale(headline.fontSize!) * NewsPageSpec.headlineLine;
+      final headlineH = math.max(NewsPageSpec.headline * s, headlineLineH * 2 + 4);
+      final headlineLines = (headlineH / headlineLineH).floor().clamp(2, 3);
 
       return Center(
         child: Container(
@@ -1457,10 +1432,16 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
 
               // HEADLINE
               Container(
-                height: NewsPageSpec.headline * s,
+                height: headlineH,
                 padding: margin,
                 alignment: Alignment.centerLeft,
                 child: Text(_title, maxLines: headlineLines, overflow: TextOverflow.ellipsis, textScaler: scaler, style: headline),
+              ),
+
+              // Thin line under the headline, as in the earlier design
+              Padding(
+                padding: EdgeInsets.fromLTRB(NewsPageSpec.margin * s, 0, NewsPageSpec.margin * s, 18 * s),
+                child: const NewsHeadlineLine(),
               ),
 
               // ARTICLE (takes any extra height on taller phones)
@@ -1476,7 +1457,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                         _buildTimelineBadge(),
                         Expanded(
                           child: LayoutBuilder(
-                            builder: (context, box) => _pageText(box, NewsFonts.body(NewsPageSpec.articleSize * s), scaler),
+                            builder: (context, box) => _pageText(box, NewsFonts.body(NewsPageSpec.articleSize), scaler),
                           ),
                         ),
                       ],
@@ -1485,20 +1466,14 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                 ),
               ),
 
-              // TIME · DATE · REPORTER NAME, and the translate button
+              // REPORTER NAME · DESIGNATION · DATE, TIME (with a line under it), and the translate button
               Container(
                 height: NewsPageSpec.info * s,
                 padding: margin,
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        widget.article.infoLine,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textScaler: scaler,
-                        style: NewsFonts.body(28 * s, color: AppColors.headline),
-                      ),
+                      child: NewsByline(article: widget.article, size: 28 * s, textScaler: scaler),
                     ),
                     InkResponse(
                       onTap: _showLangPicker,
@@ -1507,12 +1482,14 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                         padding: const EdgeInsets.only(left: 12),
                         child: _isTranslating
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.translate_rounded, size: 18, color: AppColors.green),
+                            : const Icon(Icons.translate_rounded, size: 18, color: Colors.black54),
                       ),
                     ),
                   ],
                 ),
               ),
+
+              Padding(padding: margin, child: const NewsHeadlineLine()),
 
               // LIKE / SHARE / COMMENT / SAVE
               Container(
@@ -1521,11 +1498,9 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
                 alignment: Alignment.center,
                 child: NewsActionBar(
                   article: widget.article,
-                  liked: widget.liked,
-                  likeCount: _likeCount + (widget.liked ? 1 : 0) - (widget.likedInitially ? 1 : 0),
+                  language: widget.selectedLanguage,
                   commentCount: _commentCount,
                   bookmarked: widget.bookmarked,
-                  onLike: widget.onLike,
                   onBookmark: widget.onBookmark,
                   onShare: () => shareNewsToWhatsApp(widget.article, title: _title, summary: _desc),
                   onComment: () => CommentsSheet.show(
@@ -1555,7 +1530,8 @@ class _FeedCover {
 
 /// Page 1 of the feed: the M2M logo; the reader swipes up for the news.
 class _FeedCoverPage extends StatelessWidget {
-  const _FeedCoverPage();
+  final VoidCallback onOpenNews;
+  const _FeedCoverPage({required this.onOpenNews});
 
   @override
   Widget build(BuildContext context) {
@@ -1568,8 +1544,7 @@ class _FeedCoverPage extends StatelessWidget {
             const Spacer(flex: 3),
             Image.asset('assets/public/images/brand/m2m_cover_logo.png', width: width * 0.8, fit: BoxFit.contain),
             const Spacer(flex: 3),
-            const Icon(Icons.keyboard_arrow_up_rounded, size: 30, color: Colors.black38),
-            Text('Swipe up for news', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black45)),
+            SwipeUpButton(onTap: onOpenNews),
             const SizedBox(height: 90), // clear of the bottom tabs
           ],
         ),

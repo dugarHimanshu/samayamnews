@@ -113,7 +113,7 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: 14),
 
                   // ======================================================
-                  // REPORTER / FREELANCER REGISTRATION
+                  // CORRESPONDENT REGISTRATION
                   // ======================================================
                   TextButton.icon(
                     onPressed: () {
@@ -126,7 +126,7 @@ class WelcomeScreen extends StatelessWidget {
                     },
                     icon: const Icon(Icons.how_to_reg_rounded, size: 18, color: Color(0xFF1A1A1A)),
                     label: Text(
-                      'Register as Reporter / Freelancer',
+                      'Register as Correspondent',
                       style: GoogleFonts.inter(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,

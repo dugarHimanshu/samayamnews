@@ -125,8 +125,6 @@ class _MySubmissionsScreenState extends State<MySubmissionsScreen> {
               Expanded(
                 child: Text(
                   submission.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -153,6 +151,10 @@ class _MySubmissionsScreenState extends State<MySubmissionsScreen> {
               ),
             ],
           ),
+          if (submission.description.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(submission.description.trim(), style: const TextStyle(fontSize: 13, height: 1.45, color: Colors.black)),
+          ],
           const SizedBox(height: 6),
           Text(
             '${submission.district} • ${submission.state}',

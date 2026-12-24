@@ -784,7 +784,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                                     MaterialPageRoute(builder: (_) => const ReporterRegistrationScreen()),
                                   ),
                           child: Text(
-                            'Want to send news? Register as Reporter / Freelancer',
+                            'Want to send news? Register as Correspondent',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.inter(
                               fontSize: 12,

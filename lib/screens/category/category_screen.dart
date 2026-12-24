@@ -23,6 +23,7 @@ import '../wishes/wishes_screen.dart';
 import '../../services/category_repository.dart';
 import '../../services/location_repository.dart';
 import '../../services/read_news_store.dart';
+import '../../services/like_store.dart';
 import '../../services/news_service.dart';
 import '../../services/saved_news_store.dart';
 import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
@@ -392,8 +393,6 @@ class HeadlinePagesScreen extends StatefulWidget {
 
 class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
   final List<NewsArticle> _items = [];
-  final Set<String> _likedIds = {};
-  final Set<String> _initiallyLiked = {};
   final SavedNewsStore _savedStore = SavedNewsStore.instance;
   String? _cursor;
   bool _loading = true;
@@ -432,6 +431,7 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
         _loading = false;
         _loadingMore = false;
       });
+      LikeStore.instance.load(added);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -470,19 +470,9 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
                       key: ValueKey('cat_${widget.feedKey}_$articleKey'),
                       article: article,
                       allArticles: _items,
-                      liked: _likedIds.contains(articleKey),
-                      likedInitially: _initiallyLiked.contains(articleKey),
                       bookmarked: _savedStore.isSaved(article.id),
                       enableFullStoryTap: false,
                       bottomSpace: widget.embedded ? kNewsBottomBarSpace : 0,
-                      onLike: () {
-                        HapticFeedback.lightImpact();
-                        setState(() {
-                          if (!_likedIds.add(articleKey)) {
-                            _likedIds.remove(articleKey);
-                          }
-                        });
-                      },
                       onBookmark: () async {
                         await _savedStore.toggle(article);
                         if (mounted) setState(() {});

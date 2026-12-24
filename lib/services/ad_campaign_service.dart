@@ -50,9 +50,12 @@ class AdCampaignService extends ChangeNotifier {
   String? error;
 
   /// Label for where an ad runs, from LGD ids.
-  static String targetLabel(int? stateId, int? districtId, String scope) {
+  static String targetLabel(int? stateId, List<int> districtIds, String scope) {
     final loc = LocationRepository.instance;
-    if (scope == 'district') return '${loc.byId(districtId)?.nameEn ?? 'District'} district';
+    if (scope == 'district') {
+      final names = [for (final id in districtIds) loc.byId(id)?.nameEn ?? 'District'];
+      return names.length == 1 ? '${names.first} district' : '${names.length} districts: ${names.join(', ')}';
+    }
     if (scope == 'state') return loc.byId(stateId)?.nameEn ?? 'State';
     return 'Telangana + Andhra Pradesh';
   }
@@ -98,6 +101,14 @@ class AdCampaignService extends ChangeNotifier {
     _campaignsById.remove(campaign.id);
     _campaignsById[saved.id] = saved;
     notifyListeners();
+    // A server without this update keeps only the first district: say so instead of hiding it.
+    if (saved.targetDistrictIds.length < campaign.targetDistrictIds.length) {
+      throw ApiException(
+        501,
+        'server_outdated',
+        'the server needs an update before an ad can run in several districts. For now this ad is saved for ${saved.targetLabel} only.',
+      );
+    }
   }
 
   /// Deletes a campaign.

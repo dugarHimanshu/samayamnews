@@ -80,33 +80,42 @@ export async function deleteComment(user: AuthUser, id: string) {
 export const wishInput = z.object({
   kind: z.enum(['birthday', 'anniversary']),
   photoMediaId: z.string().uuid().nullish(),
+  spousePhotoMediaId: z.string().uuid().nullish(),
   recipientName: z.string().trim().min(2).max(120),
   message: z.string().trim().min(2).max(500),
   fromNames: z.string().trim().min(2).max(300),
   details: z.string().trim().max(160).nullish(),
+  fromPhotoMediaId: z.string().uuid().nullish(),
+  fromDetails: z.string().trim().max(160).nullish(),
   districtId: z.number().int().positive().nullish(),
 })
 
 type WishRow = typeof wishes.$inferSelect
 
 async function wishDtos(rows: WishRow[]) {
-  const mediaIds = rows.map((r) => r.photoMediaId).filter((x): x is string => !!x)
+  const mediaIds = rows.flatMap((r) => [r.photoMediaId, r.spousePhotoMediaId, r.fromPhotoMediaId]).filter((x): x is string => !!x)
   const ms = mediaIds.length ? await db.select().from(media).where(inArray(media.id, mediaIds)) : []
   const byId = new Map(ms.map((m) => [m.id, m]))
   const dIds = [...new Set(rows.map((r) => r.districtId).filter((x): x is number => !!x))]
   const ds = dIds.length ? await db.select({ id: locations.id, nameEn: locations.nameEn, nameTe: locations.nameTe }).from(locations).where(inArray(locations.id, dIds)) : []
   const dById = new Map(ds.map((d) => [d.id, d]))
-  return rows.map((w) => {
-    const m = w.photoMediaId ? byId.get(w.photoMediaId) : undefined
+  const photoUrl = (id: string | null) => {
+    const m = id ? byId.get(id) : undefined
     const v = m?.status === 'ready' ? m.variants : null
+    return v ? mediaUrl(v['1080'] ?? v['640']) : null
+  }
+  return rows.map((w) => {
     return {
       id: w.id,
       kind: w.kind,
-      photoUrl: v ? mediaUrl(v['1080'] ?? v['640']) : null,
+      photoUrl: photoUrl(w.photoMediaId),
+      spousePhotoUrl: photoUrl(w.spousePhotoMediaId),
       recipientName: w.recipientName,
       message: w.message,
       fromNames: w.fromNames,
       details: w.details ?? '',
+      fromPhotoUrl: photoUrl(w.fromPhotoMediaId),
+      fromDetails: w.fromDetails ?? '',
       district: w.districtId ? (dById.get(w.districtId) ?? null) : null,
       status: w.status,
       rejectionReason: w.rejectionReason,
@@ -116,8 +125,9 @@ async function wishDtos(rows: WishRow[]) {
 }
 
 export async function submitWish(user: AuthUser, input: z.infer<typeof wishInput>) {
-  if (input.photoMediaId) {
-    const [m] = await db.select().from(media).where(eq(media.id, input.photoMediaId)).limit(1)
+  for (const id of [input.photoMediaId, input.spousePhotoMediaId, input.fromPhotoMediaId]) {
+    if (!id) continue
+    const [m] = await db.select().from(media).where(eq(media.id, id)).limit(1)
     if (!m || m.kind !== 'image' || m.ownerId !== user.id) throw badRequest('Unknown photo')
   }
   const [{ n }] = (await db.execute<{ n: number }>(

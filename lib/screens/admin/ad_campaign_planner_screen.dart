@@ -9,6 +9,7 @@ import '../../services/ad_campaign_service.dart';
 import '../../services/api_client.dart';
 import '../../services/location_repository.dart';
 import '../../widgets/home/auto_sliding_ad_card.dart';
+import '../../widgets/common/text_limit.dart';
 
 /// Screen allowing Admins and Editors to plan advertising campaigns in advance
 /// (1-day campaigns, 3+1 schedules = 4 days total, or custom durations)
@@ -525,7 +526,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
   // Where the advertiser wants the ad shown
   String _scope = 'all'; // all | state | district
   int? _targetStateId;
-  int? _targetDistrictId;
+  final Set<int> _targetDistrictIds = {};
   DateTime _startDate = DateTime.now();
   final int _customDays = 7;
 
@@ -607,9 +608,9 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
   }
 
   void _save() {
-    if (_scope == 'state' && _targetStateId == null || _scope == 'district' && _targetDistrictId == null) {
+    if (_scope == 'state' && _targetStateId == null || _scope == 'district' && _targetDistrictIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_scope == 'state' ? 'Please choose the state' : 'Please choose the district')),
+        SnackBar(content: Text(_scope == 'state' ? 'Please choose the state' : 'Please choose at least one district')),
       );
       return;
     }
@@ -649,8 +650,8 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
       createdAt: DateTime.now(),
       targetScope: _scope,
       targetStateId: _scope == 'state' ? _targetStateId : null,
-      targetDistrictId: _scope == 'district' ? _targetDistrictId : null,
-      targetLabel: AdCampaignService.targetLabel(_targetStateId, _targetDistrictId, _scope),
+      targetDistrictIds: _scope == 'district' ? _targetDistrictIds.toList() : const [],
+      targetLabel: AdCampaignService.targetLabel(_targetStateId, _targetDistrictIds.toList(), _scope),
     );
 
     widget.onSaved(campaign);
@@ -681,7 +682,6 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
             ),
           ),
         );
-    final districts = <Place>[for (final st in states) ...loc.childrenOf(st.id)]..sort((a, b) => a.nameEn.compareTo(b.nameEn));
     return Column(
       children: [
         option('Both Telugu states (Telangana + Andhra Pradesh)', Icons.public_rounded, _scope == 'all', () => setState(() => _scope = 'all')),
@@ -690,17 +690,48 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                 _scope = 'state';
                 _targetStateId = st.id;
               })),
-        option('Only one district', Icons.location_city_rounded, _scope == 'district', () => setState(() => _scope = 'district')),
+        option('Only the districts I choose (one or more)', Icons.location_city_rounded, _scope == 'district', () => setState(() => _scope = 'district')),
         if (_scope == 'district')
-          DropdownButtonFormField<int>(
-            initialValue: _targetDistrictId,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: 'District', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-            items: [
-              for (final d in districts)
-                DropdownMenuItem(value: d.id, child: Text('${d.nameEn}  (${loc.byId(d.parentId)?.nameEn ?? ''})')),
-            ],
-            onChanged: (v) => setState(() => _targetDistrictId = v),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _targetDistrictIds.isEmpty ? 'Tap every district where this ad should appear' : '${_targetDistrictIds.length} selected',
+                  style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.greenDark),
+                ),
+                for (final st in states) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 6),
+                    child: Text(st.nameEn, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w800)),
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    children: [
+                      for (final d in [...loc.childrenOf(st.id)]..sort((a, b) => a.nameEn.compareTo(b.nameEn)))
+                        FilterChip(
+                          label: Text(d.nameEn),
+                          selected: _targetDistrictIds.contains(d.id),
+                          onSelected: (on) => setState(() => on ? _targetDistrictIds.add(d.id) : _targetDistrictIds.remove(d.id)),
+                          visualDensity: VisualDensity.compact,
+                          labelStyle: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _targetDistrictIds.contains(d.id) ? Colors.white : Colors.black87,
+                          ),
+                          selectedColor: AppColors.green,
+                          checkmarkColor: Colors.white,
+                          backgroundColor: const Color(0xFFF2F2EF),
+                          side: BorderSide.none,
+                          shape: const StadiumBorder(),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
       ],
     );
@@ -890,15 +921,15 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  _inputField('Sponsor / Brand Name *', _sponsorController, hint: 'e.g. Aura Mobility'),
+                  _inputField('Sponsor / Brand Name *', _sponsorController, hint: 'e.g. Aura Mobility', max: 120),
                   Row(
                     children: [
-                      Expanded(child: _inputField('Category', _categoryController, hint: 'Automotive')),
+                      Expanded(child: _inputField('Category', _categoryController, hint: 'Automotive', max: 60)),
                       const SizedBox(width: 10),
-                      Expanded(child: _inputField('CTA Button Text', _ctaTextController, hint: 'Book Test Drive')),
+                      Expanded(child: _inputField('CTA Button Text', _ctaTextController, hint: 'Book Test Drive', max: 40)),
                     ],
                   ),
-                  _inputField('Destination URL / Website', _ctaUrlController, hint: 'https://example.com'),
+                  _inputField('Destination URL / Website', _ctaUrlController, hint: 'https://example.com', max: 1000),
 
                   const SizedBox(height: 20),
 
@@ -980,8 +1011,8 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
                           ),
                           const SizedBox(height: 10),
                           _inputField('Slide ${i + 1} Headline', _headlineControllers[i]),
-                          _inputField('Slide ${i + 1} Description', _descControllers[i], maxLines: 2),
-                          _inputField('Slide ${i + 1} Image URL', _imageControllers[i]),
+                          _inputField('Slide ${i + 1} Description', _descControllers[i], maxLines: 2, max: 500),
+                          _inputField('Slide ${i + 1} Image URL', _imageControllers[i], max: 1000),
                         ],
                       ),
                     );
@@ -1062,6 +1093,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
     String label,
     TextEditingController controller, {
     int maxLines = 1,
+    int max = 200,
     String? hint,
   }) {
     return Padding(
@@ -1077,6 +1109,7 @@ class _CreateCampaignSheetState extends State<_CreateCampaignSheet> {
           TextField(
             controller: controller,
             maxLines: maxLines,
+            inputFormatters: [TextLimit(max)],
             style: const TextStyle(fontSize: 13),
             decoration: InputDecoration(
               hintText: hint,

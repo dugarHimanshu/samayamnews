@@ -316,7 +316,7 @@ export const likes = app.table(
       .references(() => articles.id, { onDelete: 'cascade' }),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.articleId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.articleId] }), index('likes_article_idx').on(t.articleId)],
 )
 
 export const devices = app.table('devices', {
@@ -363,10 +363,11 @@ export const ads = app.table('ads', {
   slides: jsonb('slides').$type<Record<string, unknown>[]>(),
   scheduleType: text('schedule_type'), // oneDay | threePlusOne | custom
   category: text('category'),
-  // Where the ad is shown: everywhere, one state, or one district.
+  // Where the ad is shown: everywhere, one state, or the chosen districts.
   targetScope: adTargetScopeEnum('target_scope').notNull().default('all'),
   targetStateId: integer('target_state_id').references(() => locations.id),
-  targetDistrictId: integer('target_district_id').references(() => locations.id),
+  targetDistrictId: integer('target_district_id').references(() => locations.id), // the first chosen district
+  targetDistrictIds: integer('target_district_ids').array(), // every chosen district; null on older one-district ads
   isActive: boolean('is_active').notNull().default(true),
   createdBy: uuid('created_by').references(() => profiles.id),
   createdAt: ts('created_at').notNull().defaultNow(),
@@ -392,11 +393,16 @@ export const wishes = app.table(
     id: uuid('id').primaryKey().defaultRandom(),
     kind: wishKindEnum('kind').notNull(),
     photoMediaId: uuid('photo_media_id').references(() => media.id),
+    /** Anniversary posters: the wife's photo (photoMediaId is the husband's). */
+    spousePhotoMediaId: uuid('spouse_photo_media_id').references(() => media.id),
     recipientName: text('recipient_name').notNull(),
     message: text('message').notNull(),
     fromNames: text('from_names').notNull(),
     /** Two short lines under the name: designation and a little about the person. */
     details: text('details'),
+    /** The person sending the wishes: their own photo and designation. */
+    fromPhotoMediaId: uuid('from_photo_media_id').references(() => media.id),
+    fromDetails: text('from_details'),
     districtId: integer('district_id').references(() => locations.id),
     status: applicationStatusEnum('status').notNull().default('pending'),
     submittedBy: uuid('submitted_by')

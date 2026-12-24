@@ -72,7 +72,7 @@ class AdvertisementCampaign {
   // Where the ad is shown: 'all' (both Telugu states), 'state' or 'district'.
   final String targetScope;
   final int? targetStateId;
-  final int? targetDistrictId;
+  final List<int> targetDistrictIds; // one or more districts
   final String targetLabel; // e.g. "Telangana", "Karimnagar district"
 
   bool get isServerSaved => RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-').hasMatch(id);
@@ -91,7 +91,7 @@ class AdvertisementCampaign {
     required this.createdAt,
     this.targetScope = 'all',
     this.targetStateId,
-    this.targetDistrictId,
+    this.targetDistrictIds = const [],
     this.targetLabel = 'Telangana + Andhra Pradesh',
   });
 
@@ -109,7 +109,7 @@ class AdvertisementCampaign {
         createdAt: createdAt,
         targetScope: targetScope,
         targetStateId: targetStateId,
-        targetDistrictId: targetDistrictId,
+        targetDistrictIds: targetDistrictIds,
         targetLabel: targetLabel,
       );
 
@@ -145,12 +145,13 @@ class AdvertisementCampaign {
       'category': category,
       'targetScope': targetScope,
       'targetStateId': targetStateId,
-      'targetDistrictId': targetDistrictId,
+      'targetDistrictId': targetDistrictIds.isEmpty ? null : targetDistrictIds.first,
+      'targetDistrictIds': targetDistrictIds.isEmpty ? null : targetDistrictIds,
     };
   }
 
   /// From an ad served by the API (feed item or admin list row).
-  factory AdvertisementCampaign.fromApi(Map<String, dynamic> j, {String Function(int? stateId, int? districtId, String scope)? labelFor}) {
+  factory AdvertisementCampaign.fromApi(Map<String, dynamic> j, {String Function(int? stateId, List<int> districtIds, String scope)? labelFor}) {
     final rawSlides = (j['slides'] as List?) ?? const [];
     final slides = <AdSlide>[
       for (final r in rawSlides)
@@ -181,7 +182,10 @@ class AdvertisementCampaign {
     final end = DateTime.tryParse((j['endsAt'] ?? '').toString())?.toLocal() ?? DateTime.now().add(const Duration(days: 365));
     final scope = (j['targetScope'] ?? 'all').toString();
     final stateId = (j['targetStateId'] as num?)?.toInt();
-    final districtId = (j['targetDistrictId'] as num?)?.toInt();
+    final oneDistrict = (j['targetDistrictId'] as num?)?.toInt();
+    final districtIds = [
+      for (final d in (j['targetDistrictIds'] as List?) ?? [?oneDistrict]) (d as num).toInt(),
+    ];
     return AdvertisementCampaign(
       id: (j['id'] ?? '').toString(),
       sponsor: (j['sponsor'] ?? 'Sponsor').toString(),
@@ -196,8 +200,8 @@ class AdvertisementCampaign {
       createdAt: DateTime.tryParse((j['createdAt'] ?? '').toString()) ?? DateTime.now(),
       targetScope: scope,
       targetStateId: stateId,
-      targetDistrictId: districtId,
-      targetLabel: labelFor?.call(stateId, districtId, scope) ?? (scope == 'all' ? 'Telangana + Andhra Pradesh' : scope),
+      targetDistrictIds: districtIds,
+      targetLabel: labelFor?.call(stateId, districtIds, scope) ?? (scope == 'all' ? 'Telangana + Andhra Pradesh' : scope),
     );
   }
 

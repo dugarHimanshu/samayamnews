@@ -8,6 +8,11 @@ class AppStrings {
   AppStrings._();
 
   static const Map<String, Map<String, String>> _strings = {
+    'like_sign_in_title': {'english': 'Sign in to like', 'hindi': 'लाइक करने के लिए साइन इन करें', 'telugu': 'లైక్ చేయడానికి సైన్ ఇన్ చేయండి'},
+    'like_sign_in_body': {'english': 'Please sign in or create a free account to like this story.', 'hindi': 'इस खबर को लाइक करने के लिए साइन इन करें या मुफ़्त खाता बनाएँ।', 'telugu': 'ఈ వార్తను లైక్ చేయడానికి సైన్ ఇన్ చేయండి లేదా ఉచితంగా ఖాతా తెరవండి.'},
+    'like_failed': {'english': 'Your like could not be saved. Check your internet and try again.', 'hindi': 'आपका लाइक सेव नहीं हो सका। इंटरनेट जाँचकर फिर कोशिश करें।', 'telugu': 'మీ లైక్ సేవ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.'},
+    'sign_in': {'english': 'Sign in', 'hindi': 'साइन इन', 'telugu': 'సైన్ ఇన్'},
+    'not_now': {'english': 'Not now', 'hindi': 'अभी नहीं', 'telugu': 'ఇప్పుడు కాదు'},
     'home': {'english': 'Home', 'hindi': 'होम', 'telugu': 'హోమ్'},
     'news': {'english': 'News', 'hindi': 'समाचार', 'telugu': 'వార్తలు'},
     'headlines': {'english': 'Headlines', 'hindi': 'हेडलाइंस', 'telugu': 'ముఖ్యాంశాలు'},

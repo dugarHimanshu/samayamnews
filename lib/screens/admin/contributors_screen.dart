@@ -53,7 +53,7 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
   }
 
   Future<void> _remove(Map<String, dynamic> u) async {
-    final role = u['role'] == 'freelancer' ? 'freelancer' : 'reporter';
+    final role = u['role'] == 'freelancer' ? 'correspondent' : 'reporter';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -96,13 +96,13 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
     int count(String r) => _items.where((u) => u['role'] == r).length;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F6F4),
-      appBar: AppBar(title: Text('Reporters / Freelancers', style: GoogleFonts.inter(fontWeight: FontWeight.w800)), backgroundColor: Colors.white, foregroundColor: Colors.black),
+      appBar: AppBar(title: Text('Reporters / Correspondents', style: GoogleFonts.inter(fontWeight: FontWeight.w800)), backgroundColor: Colors.white, foregroundColor: Colors.black),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
             child: Row(children: [
-              for (final f in [('all', 'All (${_items.length})'), ('employee', 'Reporters (${count('employee')})'), ('freelancer', 'Freelancers (${count('freelancer')})')])
+              for (final f in [('all', 'All (${_items.length})'), ('employee', 'Reporters (${count('employee')})'), ('freelancer', 'Correspondents (${count('freelancer')})')])
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(label: Text(f.$2), selected: _filter == f.$1, onSelected: (_) => setState(() => _filter = f.$1)),
@@ -141,7 +141,7 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
                                         children: [
                                           Text(_name(u), style: GoogleFonts.inter(fontWeight: FontWeight.w800)),
                                           Text(
-                                            [freelancer ? 'Freelancer' : 'Reporter', ?district, (u['email'] ?? '').toString()].where((x) => x.isNotEmpty).join(' • '),
+                                            [freelancer ? 'Correspondent' : 'Reporter', ?district, (u['email'] ?? '').toString()].where((x) => x.isNotEmpty).join(' • '),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: GoogleFonts.inter(fontSize: 11.5, color: Colors.black54),

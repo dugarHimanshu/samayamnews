@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { db } from '../db/client.js'
+import { db, type Tx } from '../db/client.js'
 import { logger } from '../lib/logger.js'
 
 /**
@@ -10,6 +10,9 @@ const articleViews = new Map<string, number>()
 const articleShares = new Map<string, number>()
 const adImpressions = new Map<string, number>()
 const adClicks = new Map<string, number>()
+
+// Stories whose likes changed since the last batch. Each like is already saved in app.likes.
+const likedStories = new Set<string>()
 
 const bump = (m: Map<string, number>, k: string, by = 1) => m.set(k, (m.get(k) ?? 0) + by)
 
@@ -64,13 +67,47 @@ export async function flushCounters() {
   }
 }
 
+export function likesChanged(articleId: string) {
+  likedStories.add(articleId)
+}
+
+/** Set each story's total to the number of saved likes, so totals can never drift. */
+export async function recountLikes(articleIds: string[], conn: typeof db | Tx = db) {
+  if (!articleIds.length) return
+  await conn.execute(sql`
+    INSERT INTO app.article_stats (article_id, likes)
+    SELECT a.id, (SELECT count(*) FROM app.likes l WHERE l.article_id = a.id)
+    FROM app.articles a
+    WHERE a.id IN (SELECT jsonb_array_elements_text(${JSON.stringify(articleIds)}::text::jsonb)::uuid)
+    ORDER BY a.id
+    ON CONFLICT (article_id) DO UPDATE SET likes = EXCLUDED.likes`)
+}
+
+/** One total update per story, however many people liked it since the last batch. */
+export async function flushLikes() {
+  const ids = [...likedStories]
+  likedStories.clear()
+  try {
+    await recountLikes(ids)
+  } catch (err) {
+    for (const id of ids) likedStories.add(id) // try again in the next batch
+    logger.error({ err }, 'Like recount failed; will retry')
+  }
+}
+
 let timer: NodeJS.Timeout | null = null
-export function startCounterFlush(intervalMs = 30_000) {
+let likeTimer: NodeJS.Timeout | null = null
+export function startCounterFlush(intervalMs = 30_000, likesMs = 5_000) {
   timer ??= setInterval(() => void flushCounters(), intervalMs)
   timer.unref()
+  likeTimer ??= setInterval(() => void flushLikes(), likesMs)
+  likeTimer.unref()
 }
 export async function stopCounterFlush() {
   if (timer) clearInterval(timer)
   timer = null
+  if (likeTimer) clearInterval(likeTimer)
+  likeTimer = null
+  await flushLikes()
   await flushCounters()
 }

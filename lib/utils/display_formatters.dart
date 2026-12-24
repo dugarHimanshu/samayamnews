@@ -142,12 +142,14 @@ class LanguageModel {
 class LanguagePill extends StatelessWidget {
   final String language;
   final bool isDark;
+  final double fontSize;
   final VoidCallback? onTap;
 
   const LanguagePill({
     super.key,
     required this.language,
     this.isDark = false,
+    this.fontSize = 11.5,
     this.onTap,
   });
 
@@ -189,7 +191,7 @@ class LanguagePill extends StatelessWidget {
           Text(
             nativeName,
             style: GoogleFonts.inter(
-              fontSize: 11.5,
+              fontSize: fontSize,
               fontWeight: FontWeight.w600,
               color: isDark ? Colors.white : Colors.black87,
             ),
@@ -241,10 +243,10 @@ class LocationPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.location_on_rounded,
             size: 13,
-            color: AppColors.error,
+            color: isDark ? Colors.white70 : Colors.black54,
           ),
           const SizedBox(width: 4),
           ConstrainedBox(

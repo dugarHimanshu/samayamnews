@@ -149,11 +149,13 @@ Source of truth: the **LGD (Local Government Directory)** export for Telangana a
 ### 4.4 Counters (views, likes, ad impressions and clicks)
 The app batches events and sends them to `POST /v1/events`. Each API instance adds them to in-memory counters and writes one batched `UPSERT` to `article_stats` and `ad_stats_daily` every 30 seconds (and on shutdown), so 10k users generating events never hit Postgres row by row. A crash can lose up to 30 seconds of view counts, which is acceptable for analytics.
 
+Likes are different: each like is saved in `likes` straight away, and every 5 seconds the totals of the stories whose likes changed are recounted from that table. A crash never loses a like; that story's total is corrected at its next like.
+
 ### 4.5 Push notifications
 The app registers its FCM token with `POST /v1/devices`. Devices subscribe to topics `all`, `district_<lgd>` and `lang_<code>`. For breaking news, an editor marks the article (or calls `POST /v1/editor/notifications`). The worker sends **one** FCM topic message, and Firebase handles delivery to all devices. Before sending, the worker pre-warms the article's cache so the wave of opens lands on Cloudflare.
 
 ### 4.6 Account deletion
-`DELETE /v1/me` sets `deleted_at` and queues a job that anonymises the profile, removes bookmarks, likes and devices, and deletes the auth user through the Supabase Admin API. Submissions are kept and reassigned to an anonymised placeholder, because they're editorial records.
+`DELETE /v1/me` sets `deleted_at` and queues a job that anonymises the profile, removes bookmarks, likes, devices, comments, wishes, reporter applications and unused uploads, and deletes the auth user through the Supabase Admin API. Submissions are kept and reassigned to an anonymised placeholder, because they're editorial records.
 
 ## 5. Authentication and authorisation
 - Supabase Auth issues JWTs. A **Custom Access Token Hook** adds `app_role` from `profiles.role` to the token.

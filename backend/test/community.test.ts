@@ -65,6 +65,27 @@ describe('wishes', () => {
     const e = await submitWish(editor, { kind: 'anniversary', recipientName: 'Sita & Ram', message: 'Happy anniversary', fromNames: 'Friends' })
     expect(e.status).toBe('approved')
   })
+
+  it("keeps the sender's photo and designation, and only accepts the sender's own upload", async () => {
+    const photo = async (owner: string) => {
+      const [m] = await sql`
+        INSERT INTO app.media (owner_id, kind, status, raw_key, content_type, size_bytes, variants)
+        VALUES (${owner}, 'image', 'ready', ${'vitest/' + owner}, 'image/webp', 1, ${JSON.stringify({ '1080': 'vitest/from.webp' })}::text::jsonb) RETURNING id`
+      return m!.id as string
+    }
+    const base = { kind: 'birthday' as const, recipientName: 'Ravi', message: 'Happy birthday!', fromNames: 'Suresh' }
+    const mine = await photo(reader.id)
+    const theirs = await photo(other.id)
+    const w = await submitWish(reader, { ...base, details: 'Sarpanch', fromPhotoMediaId: mine, fromDetails: 'Ward member' })
+    expect(w).toMatchObject({ details: 'Sarpanch', fromDetails: 'Ward member', photoUrl: null })
+    expect(w.fromPhotoUrl).toContain('vitest/from.webp')
+    const couple = await submitWish(reader, { ...base, kind: 'anniversary', spousePhotoMediaId: mine })
+    expect(couple.spousePhotoUrl).toContain('vitest/from.webp')
+    await expect(submitWish(reader, { ...base, spousePhotoMediaId: theirs })).rejects.toMatchObject({ status: 400 })
+    await expect(submitWish(reader, { ...base, fromPhotoMediaId: theirs })).rejects.toMatchObject({ status: 400 })
+    await sql`DELETE FROM app.wishes WHERE id = ANY(${[w.id, couple.id]})`
+    await sql`DELETE FROM app.media WHERE id = ANY(${[mine, theirs]})`
+  })
 })
 
 describe('location-targeted ads', () => {

@@ -18,6 +18,7 @@ import '../../services/news_service.dart';
 import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
 import '../../widgets/news/news_actions.dart';
 import '../home/news_story_page.dart';
+import '../../widgets/common/color_icon_tile.dart';
 
 class ReelsScreen extends StatefulWidget {
   final String selectedLanguage;
@@ -246,7 +247,7 @@ class _ReelState extends State<_Reel> {
           child: Column(
             children: [
               _ReelButton(
-                icon: Icon(_liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: _liked ? AppColors.error : Colors.white, size: 30),
+                icon: Icon(_liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: Vivid.red, size: 30),
                 label: '${a.likeCount + (_liked ? 1 : 0)}',
                 onTap: _toggleLike,
               ),
@@ -256,7 +257,7 @@ class _ReelState extends State<_Reel> {
                 onTap: () => shareNewsToWhatsApp(a),
               ),
               _ReelButton(
-                icon: const Icon(Icons.mode_comment_outlined, color: Colors.white, size: 28),
+                icon: const Icon(Icons.mode_comment_rounded, color: Vivid.blue, size: 28),
                 label: '$_comments',
                 onTap: () => CommentsSheet.show(context, a, onCountChanged: (n) => setState(() => _comments = n)),
               ),

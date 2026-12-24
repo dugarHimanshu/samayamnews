@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show MaxLengthEnforcement, TextInputFormatter;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, TextInputFormatter;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -19,7 +19,9 @@ import '../../services/submission_service.dart';
 import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/common/full_story_word_limit.dart';
 import '../../models/news_article.dart' show kAuthorDesignations;
+import '../../widgets/news/news_brand.dart';
 import 'my_submissions_screen.dart';
+import '../../widgets/common/text_limit.dart';
 
 // ============================================================
 // CONFIGURATION
@@ -59,12 +61,7 @@ const List<String> kAllowedVideoExtensions = ['mp4', 'mov', 'm4v', 'webm', '3gp'
 const int kMaxImageSizeMb = 15;
 const int kMaxVideoSizeMb = 50;
 
-const int kHeadlineMaxLength = 140;
-const int kDescriptionMaxLength = 400; // counted as visible letters
 const int kDescriptionMinLength = 20; // the server's minimum for a story
-
-/// Client's headline limit for freelancers, counted as visible letters.
-const int kFreelancerHeadlineMaxLength = 72;
 
 // ============================================================
 // NEWS SUBMISSION FORM
@@ -187,10 +184,6 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
   }
 
   bool get _isFreelancer => _userRole == 'freelancer';
-
-  /// Freelancers have a shorter headline (also while the role is still loading).
-  /// Nobody writes a separate full story: every role sends a headline and a description.
-  bool get _shortHeadline => _loadingUsage || _isFreelancer;
 
   bool get _limitReached => _isFreelancer && _todaySubmissionCount >= 10;
 
@@ -659,6 +652,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(30),
           ),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.9),
           child: SafeArea(
             top: false,
             child: Column(
@@ -673,23 +667,13 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                   ),
                 ),
 
-                const SizedBox(height: 22),
-
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF1F1EF),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.send_rounded,
-                    size: 25,
-                    color: Colors.black87,
-                  ),
-                ),
-
                 const SizedBox(height: 16),
+
+                // Everything scrolls except the buttons, which stay in view.
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
 
                 Text(
                   'Ready to submit?',
@@ -715,11 +699,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
                 const SizedBox(height: 22),
 
-                _confirmationRow(
-                  Icons.article_outlined,
-                  'Headline',
-                  _titleController.text.trim(),
-                ),
+                _confirmationText('Headline', _titleController, kHeadlineMaxLength, NewsFonts.title(NewsPageSpec.headlineSize)),
+
+                const SizedBox(height: 8),
+
+                _confirmationText('Description', _descriptionController, kDescriptionMaxLength, NewsFonts.body(NewsPageSpec.articleSize)),
 
                 const SizedBox(height: 8),
 
@@ -771,8 +755,12 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                     _selectedVillage!,
                   ),
                 ],
+                      ],
+                    ),
+                  ),
+                ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 16),
 
                 Row(
                   children: [
@@ -790,7 +778,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                           ),
                         ),
                         child: const Text(
-                          'Review',
+                          'Edit again',
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -830,6 +818,32 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     return result ?? false;
   }
 
+  /// The whole headline or description, exactly as typed, to read before sending.
+  Widget _confirmationText(String label, TextEditingController text, int max, TextStyle style) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F7F5),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(label, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54)),
+              LimitCounter(text, max),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(text.text.trim(), style: style),
+        ],
+      ),
+    );
+  }
+
   Widget _confirmationRow(IconData icon, String label, String value) {
     return Container(
       padding: const EdgeInsets.all(11),
@@ -853,8 +867,6 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           Expanded(
             child: Text(
               value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
               style: GoogleFonts.inter(
                 fontSize: 10,
@@ -1487,8 +1499,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           _titleController,
           'Headline',
           required: true,
-          maxLines: _shortHeadline ? 2 : 1,
-          maxLength: _shortHeadline ? kFreelancerHeadlineMaxLength : kHeadlineMaxLength,
+          maxLines: 2,
+          textStyle: NewsFonts.title(NewsPageSpec.headlineSize), // same size as on the news page
+          maxLength: kHeadlineMaxLength,
+          inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
           textCapitalization: TextCapitalization.sentences,
         ),
 
@@ -1499,9 +1513,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           'Description',
           required: true,
           maxLines: 8,
+          textStyle: NewsFonts.body(NewsPageSpec.articleSize), // same size as on the news page
           maxLength: kDescriptionMaxLength,
           minLength: _isFreelancer ? 10 : kDescriptionMinLength,
-          inputFormatters: const [WordLimitInputFormatter(maxWords: kFullStoryMaxWords)],
+          maxWords: kFullStoryMaxWords,
           textCapitalization: TextCapitalization.sentences,
         ),
 
@@ -1681,6 +1696,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         _textField(
           _sourceController,
           'Source',
+          maxLength: 200,
           required: true,
           prefixIcon: Icons.link_rounded,
           hint: 'Example: Local resident, official statement...',
@@ -1691,6 +1707,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         _textField(
           _authorController,
           'Author / Reporter',
+          maxLength: 120,
           required: true,
           prefixIcon: Icons.person_outline_rounded,
           hint: 'Name of the person reporting this story',
@@ -2123,25 +2140,27 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     String label, {
     bool required = false,
     int maxLines = 1,
-    int? maxLength,
+    required int maxLength,
+    int? maxWords,
     int? minLength,
     String? hint,
     IconData? prefixIcon,
     TextCapitalization textCapitalization = TextCapitalization.none,
-    List<TextInputFormatter>? inputFormatters,
+    List<TextInputFormatter> inputFormatters = const [],
+    TextStyle? textStyle,
   }) {
     return TextFormField(
       controller: controller,
-      maxLines: maxLines,
-      maxLength: maxLength,
-      maxLengthEnforcement: MaxLengthEnforcement.enforced, // typing stops at the limit; longer pastes are cut
-      inputFormatters: inputFormatters,
+      minLines: maxLines > 1 ? maxLines : null,
+      maxLines: maxLines > 1 ? null : 1, // story boxes grow, so all the text can be read
+      inputFormatters: [...inputFormatters, TextLimit(maxLength, maxWords: maxWords)], // over the limit nothing is added
       textCapitalization: textCapitalization,
-      style: GoogleFonts.inter(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: Colors.black87,
-      ),
+      style: textStyle ??
+          GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
       cursorColor: AppColors.green,
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,
@@ -2158,7 +2177,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
             : Icon(prefixIcon, size: 18, color: Colors.black38),
         filled: true,
         fillColor: const Color(0xFFF8F8F6),
-        counterStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.black54),
+        counter: maxLines > 1 ? LimitCounter(controller, maxLength) : null,
         contentPadding: EdgeInsets.symmetric(
           horizontal: 14,
           vertical: maxLines > 1 ? 14 : 0,
@@ -2191,6 +2210,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               }
               if (minLength != null && value.trim().length < minLength) {
                 return 'Please write at least $minLength characters';
+              }
+              if (value.length > maxLength) {
+                return 'At most $maxLength characters';
               }
 
               return null;

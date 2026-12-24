@@ -1,6 +1,6 @@
 // screens/contributor/reporter_registration_screen.dart
 //
-// Simple sign-up form for people who want to send news as a Reporter or Freelancer.
+// Simple sign-up form for people who want to send news as a Correspondent.
 // The admin reviews each application; once approved, the person signs in with the
 // email + password chosen here and can submit stories.
 
@@ -12,6 +12,7 @@ import '../../services/api_client.dart';
 import '../../services/application_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/location_repository.dart';
+import '../../widgets/common/text_limit.dart';
 
 const _ink = Color(0xFF111111);
 const _muted = Color(0xFF6B7280);
@@ -34,7 +35,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
   final _address = TextEditingController();
 
   final _loc = LocationRepository.instance;
-  String _role = 'employee';
+  static const _role = 'freelancer'; // the server's name for a Correspondent, the only designation offered
   int? _stateId;
   int? _districtId;
   int? _mandalId;
@@ -123,7 +124,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
         backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: _ink,
-        title: Text('Reporter Registration', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16)),
+        title: Text('Correspondent Registration', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 16)),
       ),
       body: SafeArea(child: _submitted != null ? _success(_submitted!) : _form()),
     );
@@ -144,13 +145,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
           ),
           const SizedBox(height: 22),
           _label('I want to join as'),
-          Row(
-            children: [
-              Expanded(child: _roleCard('employee', Icons.badge_outlined, 'Reporter', 'Newsroom reporter')),
-              const SizedBox(width: 10),
-              Expanded(child: _roleCard('freelancer', Icons.edit_note_rounded, 'Freelancer', 'Up to 10 stories a day')),
-            ],
-          ),
+          _roleCard(Icons.badge_rounded, 'Correspondent', 'Up to 10 stories a day'),
           const SizedBox(height: 20),
           _label('Full name'),
           _field(_name, hint: 'Your name', icon: Icons.person_outline, validator: (v) => (v ?? '').trim().length < 2 ? 'Please enter your name' : null),
@@ -158,6 +153,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
           _field(
             _mobile,
             hint: '10-digit mobile number',
+            max: 16,
             icon: Icons.phone_outlined,
             keyboard: TextInputType.phone,
             validator: (v) {
@@ -170,6 +166,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
           _field(
             _email,
             hint: 'you@example.com',
+            max: 200,
             icon: Icons.mail_outline,
             keyboard: TextInputType.emailAddress,
             enabled: !_signedIn,
@@ -180,6 +177,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
             _field(
               _password,
               hint: 'At least 8 characters',
+              max: 72,
               icon: Icons.lock_outline,
               obscure: !_showPassword,
               suffix: IconButton(
@@ -229,7 +227,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
             onChanged: _mandals.isEmpty ? null : (v) => setState(() => _mandalId = v),
           ),
           _label('Address (optional)'),
-          _field(_address, hint: 'Village / town, street', icon: Icons.home_outlined, maxLines: 2),
+          _field(_address, hint: 'Village / town, street', icon: Icons.home_outlined, maxLines: 2, max: 500),
           const SizedBox(height: 26),
           SizedBox(
             height: 54,
@@ -291,32 +289,27 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
     );
   }
 
-  Widget _roleCard(String value, IconData icon, String title, String subtitle) {
-    final selected = _role == value;
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => setState(() => _role = value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+  Widget _roleCard(IconData icon, String title, String subtitle) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.green : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? AppColors.green : _line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        decoration: BoxDecoration(color: AppColors.green, borderRadius: BorderRadius.circular(18)),
+        child: Row(
           children: [
-            Icon(icon, color: selected ? _gold : AppColors.green, size: 24),
-            const SizedBox(height: 10),
-            Text(title, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: selected ? Colors.white : _ink)),
-            const SizedBox(height: 2),
-            Text(subtitle, style: GoogleFonts.inter(fontSize: 11, color: selected ? Colors.white70 : _muted)),
+            Icon(icon, color: _gold, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: GoogleFonts.inter(fontSize: 11.5, color: Colors.white70)),
+                ],
+              ),
+            ),
+            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 22),
           ],
         ),
-      ),
-    );
-  }
+      );
 
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(left: 4, top: 14, bottom: 6),
@@ -344,6 +337,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
     bool obscure = false,
     bool enabled = true,
     int maxLines = 1,
+    int max = 120,
     Widget? suffix,
     String? Function(String?)? validator,
   }) =>
@@ -353,6 +347,7 @@ class _ReporterRegistrationScreenState extends State<ReporterRegistrationScreen>
         obscureText: obscure,
         enabled: enabled,
         maxLines: maxLines,
+        inputFormatters: [TextLimit(max)],
         validator: validator,
         style: GoogleFonts.inter(fontSize: 14, color: _ink),
         decoration: _decoration(hint, icon: icon, suffix: suffix),

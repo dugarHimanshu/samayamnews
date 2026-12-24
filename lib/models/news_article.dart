@@ -182,17 +182,11 @@ class NewsArticle {
   /// "Senior Reporter" etc. for [designation]; empty when none was chosen.
   String get designationLabel => authorDesignationLabel(designation);
 
-  /// Name, designation, date and time on one line: "Ravi · Senior Reporter · 19/12/2026, 10:30 AM".
+  /// Name, designation, date and time on one line: "Ravi  •  Senior Reporter  •  19/12/2026, 10:30 AM".
   String get byline => [
         author.isEmpty ? source : author,
         designationLabel,
         publishedAt,
-      ].where((p) => p.isNotEmpty).join(' · ');
-
-  /// Client's order on the news page: "10:30 AM  •  19/12/2026  •  Ravi, Senior Reporter".
-  String get infoLine => [
-        ...publishedAt.split(', ').reversed,
-        [author.isEmpty ? source : author, designationLabel].where((p) => p.isNotEmpty).join(', '),
       ].where((p) => p.isNotEmpty).join('  •  ');
 
   // Date and time the story went live, e.g. 19/12/2026, 10:30 AM

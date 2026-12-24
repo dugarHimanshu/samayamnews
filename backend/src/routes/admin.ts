@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/client.js'
 import { adStatsDaily, ads, appConfig, locations, magazines, profiles, roleEnum } from '../db/schema.js'
@@ -148,20 +148,43 @@ const adInput = z.object({
   category: z.string().trim().max(60).nullish(),
   targetScope: z.enum(['all', 'state', 'district']).default('all'),
   targetStateId: z.number().int().positive().nullish(),
-  targetDistrictId: z.number().int().positive().nullish(),
+  targetDistrictId: z.number().int().positive().nullish(), // one district, sent by older apps
+  targetDistrictIds: z.array(z.number().int().positive()).max(100).nullish(),
 })
 
-/** Checks the area matches the scope (a state for 'state', a district for 'district') and clears the rest. */
-async function normaliseTarget<T extends { targetScope?: 'all' | 'state' | 'district'; targetStateId?: number | null; targetDistrictId?: number | null }>(b: T) {
-  if (b.targetScope === undefined) return b
-  if (b.targetScope === 'all') return { ...b, targetStateId: null, targetDistrictId: null }
-  const id = b.targetScope === 'state' ? b.targetStateId : b.targetDistrictId
-  if (!id) throw badRequest(b.targetScope === 'state' ? 'Choose a state for this ad' : 'Choose a district for this ad')
-  const [loc] = await db.select().from(locations).where(eq(locations.id, id)).limit(1)
-  if (!loc || loc.level !== b.targetScope) throw badRequest(`Unknown ${b.targetScope}`)
-  return b.targetScope === 'state'
-    ? { ...b, targetStateId: id, targetDistrictId: null }
-    : { ...b, targetDistrictId: id, targetStateId: loc.stateId ?? loc.parentId }
+/** Checks the area matches the scope (a state for 'state', one or more districts for 'district') and clears the rest. */
+export async function normaliseTarget<
+  T extends {
+    targetScope?: 'all' | 'state' | 'district'
+    targetStateId?: number | null
+    targetDistrictId?: number | null
+    targetDistrictIds?: number[] | null
+  },
+>(b: T) {
+  if (b.targetScope === undefined) {
+    // Without a scope the area stays as it is.
+    const { targetStateId: _s, targetDistrictId: _d, targetDistrictIds: _ds, ...rest } = b
+    return rest
+  }
+  if (b.targetScope === 'all') return { ...b, targetStateId: null, targetDistrictId: null, targetDistrictIds: null }
+  const ids =
+    b.targetScope === 'state'
+      ? [b.targetStateId]
+      : b.targetDistrictIds?.length
+        ? [...new Set(b.targetDistrictIds)]
+        : [b.targetDistrictId]
+  const wanted = ids.filter((id): id is number => !!id)
+  if (!wanted.length) throw badRequest(b.targetScope === 'state' ? 'Choose a state for this ad' : 'Choose a district for this ad')
+  const found = await db.select().from(locations).where(inArray(locations.id, wanted))
+  if (found.length !== wanted.length || found.some((l) => l.level !== b.targetScope)) throw badRequest(`Unknown ${b.targetScope}`)
+  if (b.targetScope === 'state') return { ...b, targetStateId: wanted[0]!, targetDistrictId: null, targetDistrictIds: null }
+  const states = new Set(found.map((l) => l.stateId ?? l.parentId))
+  return {
+    ...b,
+    targetDistrictId: wanted[0]!,
+    targetDistrictIds: wanted,
+    targetStateId: states.size === 1 ? [...states][0]! : null, // districts may be in both states
+  }
 }
 
 adminRouter.get('/ads', async (_req, res) => {

@@ -382,7 +382,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 'employee':
         return 'Employee';
       case 'freelancer':
-        return 'Freelancer';
+        return 'Correspondent';
       default:
         return role;
     }
@@ -597,7 +597,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             Expanded(
               child: _statCard(
-                'Freelancers',
+                'Correspondents',
                 _stats['freelancers'] ?? 0,
                 Icons.person_outline_rounded,
               ),
@@ -669,7 +669,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           _actionTile(
             icon: Icons.how_to_reg_rounded,
             title: 'Reporter applications',
-            subtitle: '${_stats['pending_applications'] ?? 0} reporter / freelancer registrations waiting for approval.',
+            subtitle: '${_stats['pending_applications'] ?? 0} correspondent registrations waiting for approval.',
             onTap: () async {
               await Navigator.push(
                 context,
@@ -681,7 +681,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           const SizedBox(height: 8),
           _actionTile(
             icon: Icons.groups_rounded,
-            title: 'Reporters / Freelancers',
+            title: 'Reporters / Correspondents',
             subtitle: 'See everyone who can send news and remove anyone when needed.',
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContributorsScreen())),
           ),

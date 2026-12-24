@@ -22,11 +22,14 @@ class NewsComment {
 class Wish {
   final String id;
   final String kind; // birthday | anniversary
-  final String? photoUrl;
+  final String? photoUrl; // anniversary: the husband (or one photo of the couple)
+  final String? spousePhotoUrl; // anniversary: the wife
   final String recipientName;
   final String message;
   final String fromNames;
   final String details; // two short lines: designation and a little about the person
+  final String? fromPhotoUrl; // photo of the person sending the wishes
+  final String fromDetails; // the sender's designation
   final String status;
   final String? rejectionReason;
   final DateTime createdAt;
@@ -35,10 +38,13 @@ class Wish {
     required this.id,
     required this.kind,
     this.photoUrl,
+    this.spousePhotoUrl,
     required this.recipientName,
     required this.message,
     required this.fromNames,
     this.details = '',
+    this.fromPhotoUrl,
+    this.fromDetails = '',
     required this.status,
     this.rejectionReason,
     required this.createdAt,
@@ -50,10 +56,13 @@ class Wish {
         id: j['id'].toString(),
         kind: (j['kind'] ?? 'birthday').toString(),
         photoUrl: j['photoUrl']?.toString(),
+        spousePhotoUrl: j['spousePhotoUrl']?.toString(),
         recipientName: (j['recipientName'] ?? '').toString(),
         message: (j['message'] ?? '').toString(),
         details: (j['details'] ?? '').toString(),
         fromNames: (j['fromNames'] ?? '').toString(),
+        fromPhotoUrl: j['fromPhotoUrl']?.toString(),
+        fromDetails: (j['fromDetails'] ?? '').toString(),
         status: (j['status'] ?? 'pending').toString(),
         rejectionReason: j['rejectionReason']?.toString(),
         createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
@@ -96,19 +105,25 @@ class CommunityService {
   Future<Wish> sendWish({
     required String kind,
     String? photoMediaId,
+    String? spousePhotoMediaId,
     required String recipientName,
     required String message,
     required String fromNames,
     String? details,
+    String? fromPhotoMediaId,
+    String? fromDetails,
     int? districtId,
   }) async =>
       Wish.fromApi(Map<String, dynamic>.from(await _api.post('/wishes', {
         'kind': kind,
         'photoMediaId': ?photoMediaId,
+        'spousePhotoMediaId': ?spousePhotoMediaId,
         'recipientName': recipientName,
         'message': message,
         'fromNames': fromNames,
         if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
+        'fromPhotoMediaId': ?fromPhotoMediaId,
+        if (fromDetails != null && fromDetails.trim().isNotEmpty) 'fromDetails': fromDetails.trim(),
         'districtId': ?districtId,
       }) as Map));
 

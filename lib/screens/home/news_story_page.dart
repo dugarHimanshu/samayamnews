@@ -5,9 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../widgets/common/full_story_word_limit.dart';
 import '../../models/news_article.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../services/api_client.dart';
+import '../../services/like_store.dart';
 import '../../services/news_service.dart';
 import '../../services/article_translator.dart';
 import '../../widgets/news/news_actions.dart';
@@ -36,7 +35,6 @@ class NewsStoryPage extends StatefulWidget {
 }
 
 class _NewsStoryPageState extends State<NewsStoryPage> {
-  bool _liked = false;
   String _currentLanguage = 'English';
   bool _isTranslating = false;
 
@@ -68,7 +66,10 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
     // Feed items carry only the summary; fetch the full story.
     // Always fetch the full story (body, live like/comment counts, follow-up link).
     // The story stays in its own language unless the reader taps translate.
-    if (widget.article.id.isNotEmpty && !widget.preview) _loadFullArticle();
+    if (widget.article.id.isNotEmpty && !widget.preview) {
+      _loadFullArticle();
+      LikeStore.instance.load([widget.article]);
+    }
     if (ArticleTranslator.readingLanguage.value != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _applyReadingLanguage());
     }
@@ -113,7 +114,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
 
   /// Body text; the follow-up anchor word is highlighted and opens the earlier story.
   Widget _bodyText(String text) {
-    final style = NewsFonts.body(18, height: 1.6);
+    final style = NewsFonts.body(NewsPageSpec.articleSize);
     final anchor = _article.relatedAnchor?.trim() ?? '';
     final relatedId = _article.relatedArticleId;
     final at = anchor.isEmpty ? -1 : text.indexOf(anchor);
@@ -128,10 +129,10 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
             onTap: () => _openRelated(relatedId),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              decoration: BoxDecoration(color: AppColors.yellowTint, borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: const Color(0xFFEDEDED), borderRadius: BorderRadius.circular(6)),
               child: Text(
                 anchor,
-                style: style.copyWith(color: AppColors.gold, fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: AppColors.gold),
+                style: style.copyWith(decoration: TextDecoration.underline, decorationColor: Colors.black),
               ),
             ),
           ),
@@ -179,17 +180,6 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
     }
   }
 
-
-  Future<void> _toggleLike() async {
-    HapticFeedback.lightImpact();
-    setState(() => _liked = !_liked);
-    if (Supabase.instance.client.auth.currentSession == null) return;
-    try {
-      _liked
-          ? await ApiClient.instance.put('/me/likes/${widget.article.id}')
-          : await ApiClient.instance.delete('/me/likes/${widget.article.id}');
-    } catch (_) {}
-  }
 
   void _showLanguageSelector() {
     NeatLanguagePickerSheet.show(
@@ -275,9 +265,11 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                       // Title using Poppins Font
                       Text(
                         displayTitle,
-                        style: NewsFonts.title(22, height: 1.3),
+                        style: NewsFonts.title(NewsPageSpec.headlineSize),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
+                      const NewsHeadlineLine(),
+                      const SizedBox(height: 16),
 
                       Row(
                         children: [
@@ -300,28 +292,9 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.article.author,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                Text(
-                                  [widget.article.designationLabel, widget.article.publishedAt].where((p) => p.isNotEmpty).join(' · '),
-                                  style: GoogleFonts.inter(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.black45,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            child: NewsByline(article: widget.article, size: 12.5),
                           ),
+                          const SizedBox(width: 8),
                           Tooltip(
                             message:
                                 'Change language (current: $_currentLanguage)',
@@ -354,7 +327,9 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 12),
+                      const NewsHeadlineLine(),
+                      const SizedBox(height: 18),
 
                       if (_isTranslating)
                         const Center(
@@ -475,10 +450,8 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                     ])
                   : NewsActionBar(
                 article: _article,
-                liked: _liked,
-                likeCount: _article.likeCount + (_liked ? 1 : 0),
+                language: widget.selectedLanguage,
                 commentCount: _commentCount ?? _article.commentCount,
-                onLike: _toggleLike,
                 onShare: () => shareNewsToWhatsApp(_article, title: _translatedTitle, summary: _translatedDescription),
                 onComment: () => CommentsSheet.show(context, _article, onCountChanged: (n) => setState(() => _commentCount = n)),
               ),

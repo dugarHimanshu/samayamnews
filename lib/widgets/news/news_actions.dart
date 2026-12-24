@@ -5,6 +5,7 @@
 
 import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,11 +15,18 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/news_article.dart';
 import '../../screens/home/onboarding/welcome_screen.dart';
 import '../../services/api_client.dart';
+import '../../services/app_strings.dart';
 import '../../services/auth_service.dart';
 import '../../services/community_service.dart';
+import '../../services/like_store.dart';
 import '../../services/news_service.dart';
+import '../common/color_icon_tile.dart';
+import '../common/text_limit.dart';
 
 const _whatsAppGreen = Color(0xFF25D366);
+
+/// The button colours, toned down so they do not draw the eye from the news.
+Color _soft(Color c) => Color.lerp(c, const Color(0xFF616161), 0.4)!;
 
 /// Opens WhatsApp with the story; falls back to the system share sheet.
 Future<void> shareNewsToWhatsApp(NewsArticle a, {String? title, String? summary}) async {
@@ -38,73 +46,94 @@ Future<void> shareNewsToWhatsApp(NewsArticle a, {String? title, String? summary}
 /// Icon-only action buttons: Like, Share (WhatsApp), Comment (+ small Save).
 class NewsActionBar extends StatelessWidget {
   final NewsArticle article;
-  final bool liked;
-  final int likeCount;
+  final String language;
   final int commentCount;
   final bool bookmarked;
-  final VoidCallback onLike;
   final VoidCallback onShare;
   final VoidCallback onComment;
   final VoidCallback? onBookmark;
-  final bool dark;
 
   const NewsActionBar({
     super.key,
     required this.article,
-    required this.liked,
-    required this.likeCount,
+    required this.language,
     required this.commentCount,
-    required this.onLike,
     required this.onShare,
     required this.onComment,
     this.bookmarked = false,
     this.onBookmark,
-    this.dark = false,
   });
+
+  Future<void> _like(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    if (!LikeStore.instance.signedIn) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(AppStrings.t('like_sign_in_title', language)),
+          content: Text(AppStrings.t('like_sign_in_body', language)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppStrings.t('not_now', language))),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(AppStrings.t('sign_in', language)),
+            ),
+          ],
+        ),
+      );
+      if (go == true && context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const WelcomeScreen()));
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (!await LikeStore.instance.toggle(article)) {
+      messenger?.showSnackBar(SnackBar(content: Text(AppStrings.t('like_failed', language))));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Client: icons only (no words), quiet buttons: a grey tile with a softly coloured icon.
     return Row(
       children: [
         Expanded(
-          child: _ActionPill(
-            icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 23, color: liked ? AppColors.error : (dark ? Colors.white : const Color(0xFF1F2937))),
-            label: '', // client: icons only, no words on the buttons
-            onTap: onLike,
-            dark: dark,
-            highlight: liked ? AppColors.errorTint : null,
+          child: ListenableBuilder(
+            listenable: LikeStore.instance,
+            builder: (context, _) {
+              final liked = LikeStore.instance.isLiked(article.id);
+              final count = LikeStore.instance.count(article);
+              return _ActionPill(
+                icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 24, color: _soft(Vivid.red)),
+                label: count > 0 ? 'Like, $count' : 'Like',
+                count: count,
+                onTap: () => _like(context),
+              );
+            },
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: _ActionPill(
-            icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 23, color: _whatsAppGreen),
-            label: '',
+            icon: FaIcon(FontAwesomeIcons.whatsapp, size: 24, color: _soft(_whatsAppGreen)),
+            label: 'Share',
             onTap: onShare,
-            dark: dark,
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: _ActionPill(
-            icon: Icon(Icons.mode_comment_outlined, size: 22, color: dark ? Colors.white : const Color(0xFF1F2937)),
-            label: '',
+            icon: Icon(Icons.mode_comment_rounded, size: 22, color: _soft(Vivid.blue)),
+            label: 'Comment',
             onTap: onComment,
-            dark: dark,
           ),
         ),
         if (onBookmark != null) ...[
-          const SizedBox(width: 6),
-          InkResponse(
-            onTap: onBookmark,
-            radius: 22,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(
-                bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                size: 22,
-                color: bookmarked ? AppColors.green : (dark ? Colors.white70 : Colors.black54),
-              ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _ActionPill(
+              icon: Icon(bookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, size: 24, color: _soft(Vivid.amber)),
+              label: 'Save',
+              onTap: onBookmark!,
             ),
           ),
         ],
@@ -115,38 +144,39 @@ class NewsActionBar extends StatelessWidget {
 
 class _ActionPill extends StatelessWidget {
   final Widget icon;
-  final String label;
+  final String label; // read out by screen readers only
+  final int count; // shown beside the icon when above 0
   final VoidCallback onTap;
-  final bool dark;
-  final Color? highlight;
 
-  const _ActionPill({required this.icon, required this.label, required this.onTap, this.dark = false, this.highlight});
+  const _ActionPill({required this.icon, required this.label, required this.onTap, this.count = 0});
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: highlight ?? (dark ? Colors.white.withValues(alpha: 0.14) : const Color(0xFFF3F4F6)),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: const Color(0xFFF2F2F2),
         borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: SizedBox(
-          height: 42,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              icon,
-              if (label.isNotEmpty) const SizedBox(width: 6),
-              if (label.isNotEmpty)
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w700, color: dark ? Colors.white : const Color(0xFF111827)),
-                ),
-              ),
-            ],
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: SizedBox(
+            height: 42,
+            child: Center(
+              child: count <= 0
+                  ? icon
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        icon,
+                        const SizedBox(width: 5),
+                        ExcludeSemantics(
+                          child: Text(shortCount(count), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF424242))),
+                        ),
+                      ]),
+                    ),
+            ),
           ),
         ),
       ),
@@ -355,13 +385,12 @@ class _CommentsSheetState extends State<CommentsSheet> {
                           Expanded(
                             child: TextField(
                               controller: _input,
-                              maxLength: 1000,
+                              inputFormatters: const [TextLimit(1000)],
                               minLines: 1,
                               maxLines: 4,
                               textInputAction: TextInputAction.send,
                               onSubmitted: (_) => _send(),
                               decoration: InputDecoration(
-                                counterText: '',
                                 hintText: 'Write a comment…',
                                 filled: true,
                                 fillColor: const Color(0xFFF3F4F6),

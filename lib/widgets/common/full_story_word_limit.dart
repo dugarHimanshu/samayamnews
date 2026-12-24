@@ -1,6 +1,7 @@
 import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import 'text_limit.dart';
 
 /// Maximum word count of a story's description (the server enforces the same limit).
 const int kFullStoryMaxWords = 80;
@@ -22,45 +23,7 @@ String mergeStoryText(String description, String body) {
   return '$d\n$b';
 }
 
-/// Prevents adding words beyond [maxWords] while still allowing edits/deletions
-/// when existing text already exceeds the limit.
-class WordLimitInputFormatter extends TextInputFormatter {
-  final int maxWords;
-
-  const WordLimitInputFormatter({this.maxWords = kFullStoryMaxWords});
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final newWords = countWords(newValue.text);
-    if (newWords <= maxWords) return newValue;
-
-    final oldWords = countWords(oldValue.text);
-    // Allow edits that reduce or keep the word count when editing legacy text.
-    if (newWords <= oldWords && newValue.text.length <= oldValue.text.length) {
-      return newValue;
-    }
-
-    // If the old text was within the limit and a paste pushed it over, trim to maxWords.
-    if (oldWords < maxWords) {
-      final matches = RegExp(r'\S+').allMatches(newValue.text).toList();
-      if (matches.length > maxWords) {
-        final cutoff = matches[maxWords - 1].end;
-        final trimmed = newValue.text.substring(0, cutoff);
-        return TextEditingValue(
-          text: trimmed,
-          selection: TextSelection.collapsed(offset: trimmed.length),
-        );
-      }
-    }
-
-    return oldValue;
-  }
-}
-
-/// Editor "Description" field with a live word counter and 80-word cap.
+/// Editor "Description" field, held to the client's character limit and the 80-word cap.
 class StoryDescriptionField extends StatelessWidget {
   final TextEditingController controller;
   final int maxWords;
@@ -81,14 +44,16 @@ class StoryDescriptionField extends StatelessWidget {
         valueListenable: controller,
         builder: (context, value, _) {
           final words = countWords(value.text);
-          final overLimit = words > maxWords;
+          final chars = value.text.length;
+          final overLimit = words > maxWords || chars > kDescriptionMaxLength;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: controller,
-                maxLines: maxLines,
-                inputFormatters: [WordLimitInputFormatter(maxWords: maxWords)],
+                minLines: maxLines,
+                maxLines: null, // grows, so the whole text can be read
+                inputFormatters: [TextLimit(kDescriptionMaxLength, maxWords: maxWords)],
                 style: const TextStyle(fontSize: 14, color: Colors.black87),
                 decoration: InputDecoration(
                   labelText: 'Description',
@@ -120,8 +85,8 @@ class StoryDescriptionField extends StatelessWidget {
                 children: [
                   Text(
                     overLimit
-                        ? 'Exceeds $maxWords-word limit — please shorten'
-                        : 'Keep the description concise (up to $maxWords words)',
+                        ? 'Too long — please shorten'
+                        : 'Up to $kDescriptionMaxLength characters',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: overLimit ? AppColors.error : Colors.black45,
@@ -129,13 +94,13 @@ class StoryDescriptionField extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$words / $maxWords words',
+                    '$chars / $kDescriptionMaxLength',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: overLimit
                           ? AppColors.error
-                          : (words >= maxWords ? AppColors.gold : Colors.black54),
+                          : (chars >= kDescriptionMaxLength ? AppColors.gold : Colors.black54),
                     ),
                   ),
                 ],

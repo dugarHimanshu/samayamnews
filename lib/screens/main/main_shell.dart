@@ -26,6 +26,8 @@ import '../about/about_us_screen.dart';
 import '../wishes/wishes_screen.dart';
 import '../../services/app_theme_state.dart';
 import '../../utils/display_formatters.dart';
+import '../../widgets/common/color_icon_tile.dart';
+import '../../widgets/common/text_limit.dart';
 
 class MainShell extends StatefulWidget {
   final String selectedLanguage;
@@ -568,6 +570,7 @@ class _MenuSheet extends StatelessWidget {
                     fontFamily: 'serif',
                     fontSize: 25,
                     fontWeight: FontWeight.w700,
+                    color: AppColors.green,
                   ),
                 ),
                 const Spacer(),
@@ -589,7 +592,8 @@ class _MenuSheet extends StatelessWidget {
 
             // 1) Theme option (Renamed from dark mode to Theme)
             _MenuItem(
-              icon: Icons.palette_outlined,
+              icon: Icons.palette_rounded,
+              color: Vivid.purple,
               title: AppStrings.t('theme', selectedLanguage),
               trailing: AppThemeState.instance.isDarkMode ? 'Dark' : 'Light',
               onTap: () => _showThemePicker(context),
@@ -597,15 +601,17 @@ class _MenuSheet extends StatelessWidget {
 
             // 2) Language (English, Hindi, Telugu)
             _MenuItem(
-              icon: Icons.language_outlined,
+              icon: Icons.language_rounded,
+              color: Vivid.blue,
               title: AppStrings.t('language', selectedLanguage),
-              trailingWidget: LanguagePill(language: selectedLanguage),
+              trailingWidget: LanguagePill(language: selectedLanguage, fontSize: 15),
               onTap: () => _showLanguagePicker(context),
             ),
 
             // 5) Magazine
             _MenuItem(
-              icon: Icons.auto_stories_outlined,
+              icon: Icons.auto_stories_rounded,
+              color: Vivid.orange,
               title: AppStrings.t('magazine', selectedLanguage),
               onTap: () {
                 Navigator.pop(context);
@@ -640,15 +646,17 @@ class _MenuSheet extends StatelessWidget {
             // 6) Fill Form (unchanged)
             _MenuItem(
               icon: Icons.edit_note_rounded,
+              color: Vivid.teal,
               title: 'Fill Form',
               showLock: isGuest,
               onTap: () => _onFillFormTap(context),
             ),
 
-            // 6b) Reporter / Freelancer registration (open to everyone)
+            // 6b) Correspondent registration (open to everyone)
             _MenuItem(
               icon: Icons.how_to_reg_rounded,
-              title: 'Reporter Registration',
+              color: Vivid.green,
+              title: 'Correspondent Registration',
               onTap: () {
                 final nav = Navigator.of(context);
                 Navigator.pop(context);
@@ -659,6 +667,7 @@ class _MenuSheet extends StatelessWidget {
             // Search and Saved moved here from the bottom bar
             _MenuItem(
               icon: Icons.search_rounded,
+              color: Vivid.indigo,
               title: AppStrings.t('search', selectedLanguage),
               onTap: () {
                 final nav = Navigator.of(context);
@@ -673,7 +682,8 @@ class _MenuSheet extends StatelessWidget {
               },
             ),
             _MenuItem(
-              icon: Icons.bookmark_outline_rounded,
+              icon: Icons.bookmark_rounded,
+              color: Vivid.amber,
               title: AppStrings.t('saved', selectedLanguage),
               onTap: () {
                 final nav = Navigator.of(context);
@@ -690,7 +700,8 @@ class _MenuSheet extends StatelessWidget {
 
             // 7) Settings (now contains Location & Account Deletion)
             _MenuItem(
-              icon: Icons.settings_outlined,
+              icon: Icons.settings_rounded,
+              color: Vivid.brown,
               title: AppStrings.t('settings', selectedLanguage),
               onTap: () {
                 Navigator.pop(context);
@@ -710,12 +721,13 @@ class _MenuSheet extends StatelessWidget {
             ),
 
             // Birthday & Marriage Day wishes (also tiles in Categories)
-            for (final (kind, key, icon) in const [
-              ('birthday', 'birthday_wishes', Icons.cake_outlined),
-              ('anniversary', 'anniversary_wishes', Icons.favorite_border_rounded),
+            for (final (kind, key, icon, color) in const [
+              ('birthday', 'birthday_wishes', Icons.cake_rounded, Vivid.pink),
+              ('anniversary', 'anniversary_wishes', Icons.favorite_rounded, Vivid.red),
             ])
               _MenuItem(
                 icon: icon,
+                color: color,
                 title: AppStrings.t(key, selectedLanguage),
                 onTap: () {
                   final nav = Navigator.of(context);
@@ -726,7 +738,8 @@ class _MenuSheet extends StatelessWidget {
 
             // 8) About Us (About Us, Terms, Privacy, Contact, Office Address, Copyright)
             _MenuItem(
-              icon: Icons.info_outline_rounded,
+              icon: Icons.info_rounded,
+              color: Vivid.blue,
               title: AppStrings.t('about_us', selectedLanguage),
               onTap: () {
                 final nav = Navigator.of(context);
@@ -751,7 +764,10 @@ class _MenuSheet extends StatelessWidget {
 // ============================================================================
 
 class _MenuItem extends StatelessWidget {
+  static final _telugu = RegExp(r'[\u0C00-\u0C7F]');
+
   final IconData icon;
+  final Color color;
   final String title;
   final String? trailing;
   final Widget? trailingWidget;
@@ -761,6 +777,7 @@ class _MenuItem extends StatelessWidget {
 
   const _MenuItem({
     required this.icon,
+    required this.color,
     required this.title,
     this.trailing,
     this.trailingWidget,
@@ -770,6 +787,7 @@ class _MenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -781,41 +799,25 @@ class _MenuItem extends StatelessWidget {
             height: 54,
             child: Row(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: AppColors.greenTint,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(icon, size: 20, color: AppColors.green),
-                ),
+                ColorIconTile(icon: icon, color: color),
                 const SizedBox(width: 13),
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 13,
+                    style: TextStyle(
+                      fontSize: _telugu.hasMatch(title) ? 19 : 14, // client: larger Telugu words
+                      height: 1.3,
                       fontWeight: FontWeight.w600,
-                      color: Colors.black87,
+                      color: isDark ? Colors.white : Colors.black87,
                     ),
                   ),
                 ),
                 if (trailingWidget != null)
                   trailingWidget!
                 else if (trailing != null)
-                  Flexible(
-                    child: Text(
-                      trailing!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black45,
-                      ),
-                    ),
+                  Text(
+                    trailing!,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
                   )
                 else if (showLock) // NEW: guest-locked state
                   const Icon(
@@ -824,10 +826,10 @@ class _MenuItem extends StatelessWidget {
                     color: Colors.black38,
                   )
                 else
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
-                    size: 20,
-                    color: Colors.black38,
+                    size: 22,
+                    color: color,
                   ),
               ],
             ),
@@ -871,6 +873,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
           ),
           content: TextField(
             controller: controller,
+            inputFormatters: const [TextLimit(120)],
             autofocus: true,
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(
@@ -948,6 +951,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
 
   Widget _profileOption({
     required IconData icon,
+    required Color color,
     required String title,
     String? subtitle,
     required VoidCallback onTap,
@@ -963,15 +967,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
             height: 54,
             child: Row(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: AppColors.greenTint,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(icon, size: 20, color: AppColors.green),
-                ),
+                ColorIconTile(icon: icon, color: color),
                 const SizedBox(width: 13),
                 Expanded(
                   child: Column(
@@ -1131,7 +1127,8 @@ class _ProfileSheetState extends State<_ProfileSheet> {
 
             // Edit profile
             _profileOption(
-              icon: Icons.edit_outlined,
+              icon: Icons.edit_rounded,
+              color: Vivid.teal,
               title: 'Edit profile',
               subtitle: 'Change your profile name',
               onTap: _editProfileName,
@@ -1139,7 +1136,8 @@ class _ProfileSheetState extends State<_ProfileSheet> {
 
             // Language
             _profileOption(
-              icon: Icons.language_outlined,
+              icon: Icons.language_rounded,
+              color: Vivid.blue,
               title: AppStrings.t('language', widget.language),
               subtitle: DisplayFormatters.languageDisplayName(widget.language),
               onTap: () {
@@ -1155,7 +1153,8 @@ class _ProfileSheetState extends State<_ProfileSheet> {
 
             // Settings
             _profileOption(
-              icon: Icons.settings_outlined,
+              icon: Icons.settings_rounded,
+              color: Vivid.brown,
               title: AppStrings.t('settings', widget.language),
               subtitle: 'App preferences',
               onTap: () {

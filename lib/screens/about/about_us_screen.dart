@@ -72,14 +72,14 @@ const List<_AboutTopic> _topics = [
   _AboutTopic(
     id: 'terms',
     title: 'Terms & Conditions',
-    subtitle: 'Rules for using the Samayam News app & services',
+    subtitle: 'Sreeja Sree Publication · rules for using the app',
     icon: Icons.gavel_rounded,
     accent: AppColors.gold,
     sections: [
       _AboutSection(
         heading: '1. Acceptance of Terms',
         body:
-            'By accessing or using the Samayam News mobile application, website, or related services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please discontinue use of the app.',
+            'These Terms & Conditions are issued by Sreeja Sree Publication (శ్రీజశ్రీ పబ్లికేషన్), the publisher of Samayam News and Minute2Minute Short News (M2M). By accessing or using the Samayam News mobile application, website, or related services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please discontinue use of the app.',
       ),
       _AboutSection(
         heading: '2. User Accounts & Submissions',
@@ -89,12 +89,12 @@ const List<_AboutTopic> _topics = [
       _AboutSection(
         heading: '3. Acceptable Use',
         body:
-            'You agree not to misuse the platform by posting defamatory, hateful, misleading, or infringing content, attempting unauthorized access to backend systems, or scraping content for commercial redistribution without written permission.',
+            'You agree not to misuse the platform by posting defamatory, hateful, misleading, or infringing content, attempting unauthorized access to backend systems, or scraping content for commercial redistribution without written permission from Sreeja Sree Publication.',
       ),
       _AboutSection(
         heading: '4. Content & Service Updates',
         body:
-            'Samayam News reserves the right to modify, suspend, or remove any feature or user-submitted content that violates editorial guidelines or applicable law, and to update these terms periodically.',
+            'Sreeja Sree Publication reserves the right to modify, suspend, or remove any feature or user-submitted content that violates editorial guidelines or applicable law, and to update these terms periodically.',
       ),
     ],
   ),

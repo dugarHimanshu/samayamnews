@@ -31,7 +31,7 @@ class ContributorApplication {
     required this.createdAt,
   });
 
-  String get roleLabel => role == 'freelancer' ? 'Freelancer' : 'Reporter';
+  String get roleLabel => role == 'freelancer' ? 'Correspondent' : 'Reporter';
   bool get isPending => status == 'pending';
 
   static String? _name(dynamic place) => place is Map ? place['nameEn']?.toString() : null;

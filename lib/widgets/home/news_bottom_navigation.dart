@@ -1,9 +1,9 @@
-import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/app_strings.dart';
+import '../common/color_icon_tile.dart';
 
 /// Vertical space the floating bottom bar takes (bar + its bottom margin), excluding the
 /// system inset. Screens add this as bottom padding so nothing is hidden behind the bar.
@@ -53,7 +53,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.home_outlined,
                         selectedIcon: Icons.home_rounded,
                         label: AppStrings.t('home', language),
-                        color: AppColors.green,
+                        color: Vivid.green,
                         selected: currentIndex == 0,
                         onTap: () => onItemSelected(0),
                       ),
@@ -63,7 +63,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.view_module_outlined,
                         selectedIcon: Icons.view_module_rounded,
                         label: AppStrings.t('categories', language),
-                        color: AppColors.green,
+                        color: Vivid.purple,
                         selected: currentIndex == 1,
                         onTap: () => onItemSelected(1),
                       ),
@@ -73,7 +73,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.play_circle_outline_rounded,
                         selectedIcon: Icons.play_circle_fill_rounded,
                         label: AppStrings.t('reels', language),
-                        color: AppColors.green,
+                        color: Vivid.red,
                         selected: currentIndex == 2,
                         onTap: () => onItemSelected(2),
                       ),
@@ -83,7 +83,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.mark_email_unread_outlined,
                         selectedIcon: Icons.mark_email_unread_rounded,
                         label: AppStrings.t('unread', language),
-                        color: AppColors.green,
+                        color: Vivid.orange,
                         selected: currentIndex == 3,
                         onTap: () => onItemSelected(3),
                       ),
@@ -93,7 +93,7 @@ class NewsBottomNavigation extends StatelessWidget {
                         icon: Icons.location_on_outlined,
                         selectedIcon: Icons.location_on_rounded,
                         label: AppStrings.t('location', language),
-                        color: AppColors.green,
+                        color: Vivid.blue,
                         selected: currentIndex == 4,
                         onTap: () => onItemSelected(4),
                       ),
@@ -201,7 +201,7 @@ class _NavigationItemState extends State<_NavigationItem> {
         curve: Curves.easeOutCubic,
         margin: const EdgeInsets.symmetric(horizontal: 3),
         decoration: BoxDecoration(
-          color: widget.selected ? widget.color.withValues(alpha: 0.12) : Colors.transparent,
+          color: widget.selected ? widget.color.withValues(alpha: 0.16) : Colors.transparent,
           borderRadius: BorderRadius.circular(19),
         ),
         child: Column(
@@ -216,7 +216,7 @@ class _NavigationItemState extends State<_NavigationItem> {
               child: Icon(
                 widget.selected ? widget.selectedIcon : widget.icon,
                 size: 22,
-                color: widget.selected ? widget.color : Colors.black54,
+                color: widget.color,
               ),
             ),
             const SizedBox(height: 4),
@@ -228,7 +228,7 @@ class _NavigationItemState extends State<_NavigationItem> {
               style: GoogleFonts.inter(
                 fontSize: widget.selected ? 10.5 : 10,
                 fontWeight: widget.selected ? FontWeight.w800 : FontWeight.w600,
-                color: widget.selected ? widget.color : Colors.black54,
+                color: widget.color,
               ),
               child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),

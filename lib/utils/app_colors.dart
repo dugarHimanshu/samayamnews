@@ -26,6 +26,6 @@ class AppColors {
   static const Color errorTint = Color(0xFFFDECEC);
 
   // News text (client's drawing)
-  static const Color headline = Color(0xFF555555);
-  static const Color article = Color(0xFF666666);
+  static const Color headline = Color(0xFF000000);
+  static const Color article = Color(0xFF000000);
 }

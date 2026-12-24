@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/api_client.dart';
 import '../../services/application_service.dart';
+import '../../widgets/common/text_limit.dart';
 
 const _ink = Color(0xFF111111);
 const _muted = Color(0xFF6B7280);
@@ -76,7 +77,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
               SegmentedButton<String>(
                 segments: const [
                   ButtonSegment(value: 'employee', label: Text('Reporter')),
-                  ButtonSegment(value: 'freelancer', label: Text('Freelancer')),
+                  ButtonSegment(value: 'freelancer', label: Text('Correspondent')),
                 ],
                 selected: {role},
                 onSelectionChanged: (s) => setLocal(() => role = s.first),
@@ -95,7 +96,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
       ),
     );
     if (ok != true) return;
-    await _run(a, () => _service.approve(a.id, role: role), '${a.fullName} approved as ${role == 'freelancer' ? 'Freelancer' : 'Reporter'}.');
+    await _run(a, () => _service.approve(a.id, role: role), '${a.fullName} approved as ${role == 'freelancer' ? 'Correspondent' : 'Reporter'}.');
   }
 
   Future<void> _reject(ContributorApplication a) async {
@@ -108,6 +109,7 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
         title: Text('Reject application', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 17)),
         content: TextField(
           controller: reason,
+          inputFormatters: const [TextLimit(500)],
           autofocus: true,
           maxLines: 3,
           decoration: InputDecoration(

@@ -2,6 +2,7 @@
 
 import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import '../../data/location_data.dart';
 import '../../services/location_repository.dart';
@@ -13,6 +14,7 @@ import '../../widgets/common/app_media_viewer.dart';
 import '../contributor/news_submission_form.dart'
     show kNewsCategories, kAllowedStates;
 import 'story_timeline_linker_screen.dart';
+import '../../widgets/common/text_limit.dart';
 
 class PublishedNewsEditScreen extends StatefulWidget {
   final NewsArticle article;
@@ -195,6 +197,11 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
       _showMessage('Headline is required.');
       return;
     }
+    // Also for older, longer stories: nothing over the limit is saved.
+    if (_titleController.text.trim().length > kHeadlineMaxLength) {
+      _showMessage('Headline can be at most $kHeadlineMaxLength characters. Please shorten it.');
+      return;
+    }
 
     if (_state.isEmpty) {
       _showMessage('State is required.');
@@ -216,6 +223,10 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
     final textChanged = text != _loadedText.trim();
     if (textChanged && text.length < 10) {
       _showMessage('Description must be at least 10 characters.');
+      return;
+    }
+    if (text.length > kDescriptionMaxLength) {
+      _showMessage('Description can be at most $kDescriptionMaxLength characters. Please shorten it.');
       return;
     }
     if (textChanged && countWords(text) > kFullStoryMaxWords) {
@@ -376,7 +387,7 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _field('Headline', _titleController),
+              _field('Headline', _titleController, max: kHeadlineMaxLength),
               StoryDescriptionField(controller: _descriptionController),
               _dropdown('Category', _category, kNewsCategories, (value) {
                 if (value == null) return;
@@ -448,9 +459,9 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _field('Source', _sourceController)),
+                  Expanded(child: _field('Source', _sourceController, max: 200)),
                   const SizedBox(width: 12),
-                  Expanded(child: _field('Author', _authorController)),
+                  Expanded(child: _field('Author', _authorController, max: 120)),
                 ],
               ),
 
@@ -530,15 +541,20 @@ class _PublishedNewsEditScreenState extends State<PublishedNewsEditScreen> {
     String label,
     TextEditingController controller, {
     int maxLines = 1,
+    required int max,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
         controller: controller,
-        maxLines: maxLines,
+        // The headline box grows, so the whole headline can be read.
+        minLines: max == kHeadlineMaxLength ? 1 : null,
+        maxLines: max == kHeadlineMaxLength ? null : maxLines,
+        inputFormatters: [FilteringTextInputFormatter.singleLineFormatter, TextLimit(max)],
         style: const TextStyle(fontSize: 14, color: Colors.black87),
         decoration: InputDecoration(
           labelText: label,
+          counter: max == kHeadlineMaxLength ? LimitCounter(controller, max) : null,
           labelStyle: const TextStyle(color: Colors.black54, fontSize: 13),
           filled: true,
           fillColor: Colors.white,

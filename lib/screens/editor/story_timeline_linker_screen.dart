@@ -7,6 +7,7 @@ import '../../models/story_timeline.dart';
 import '../../services/editor_service.dart';
 import '../../services/story_timeline_service.dart';
 import '../../utils/display_formatters.dart';
+import '../../widgets/common/text_limit.dart';
 
 /// Dedicated screen for Editors and Admins to link and organize
 /// related news articles into chronological story threads.
@@ -290,6 +291,7 @@ class _StoryTimelineLinkerScreenState extends State<StoryTimelineLinkerScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _titleController,
+            inputFormatters: const [TextLimit(200)],
             style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 14),
             decoration: InputDecoration(
               filled: true,

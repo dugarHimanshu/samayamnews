@@ -829,8 +829,6 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                     Expanded(
                       child: Text(
                         submission.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
@@ -1089,8 +1087,6 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
               Expanded(
                 child: Text(
                   article.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
