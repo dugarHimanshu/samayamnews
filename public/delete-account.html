@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your account – Minute 2 Minute (M2M)</title><meta name="description" content="How to delete your Minute 2 Minute (M2M) account and data, in the app or by request.">
+<meta property="og:title" content="Delete your account – Minute 2 Minute (M2M)"><meta property="og:description" content="How to delete your Minute 2 Minute (M2M) account and data, in the app or by request.">
+<link rel="canonical" href="https://minute2minute.in/delete-account.html"><meta property="og:image" content="https://minute2minute.in/img/logo.png">
+<meta name="theme-color" content="#1f6342"><link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=8"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" width="52" height="37" alt="Minute 2 Minute"><span>Minute 2 Minute</span></a>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="about.html">About us</a><a href="contact.html">Contact</a></nav></div></header>
+<main id="main">
+<div class="top"><div class="wrap"><h1>Delete your account</h1><p>How to delete your Minute 2 Minute (M2M) account and the data that goes with it. The app is published by Sreeja Sree Publication.</p></div></div>
+<div class="doc"><h2>In the app</h2><ol><li>Open the app and sign in.</li><li>Open the <strong>Menu</strong> and tap <strong>Settings</strong> (<span lang="te">సెట్టింగ్‌లు</span>).</li><li>Tap <strong>Delete User Account &amp; Data</strong>.</li><li>Tap <strong>Permanently Delete</strong>.</li></ol><p>You are signed out and cannot use the account again. This cannot be undone.</p>
+<h2>Without the app</h2><div class="box"><p>Email <a href="mailto:sreejasreepublication@gmail.com">sreejasreepublication@gmail.com</a> from the address you signed up with. Use the subject <strong>Delete my account</strong>.</p><p>You can also call 96421 13695 or 98489 97085. We will confirm that the account is yours, then delete it within 30 days.</p></div>
+<h2>What happens to your data</h2><div class="tbl"><table><thead><tr><th>Data</th><th>When you delete your account</th></tr></thead><tbody>
+<tr><td>Email, name and home district on your profile</td><td>Removed</td></tr><tr><td>Sign-in</td><td>Disabled permanently</td></tr><tr><td>Saved stories and likes</td><td>Deleted</td></tr>
+<tr><td>Comments</td><td>Stay, shown as “Deleted user”. Ask us and we will remove them too.</td></tr>
+<tr><td>Reporter or correspondent application (name, mobile, email, address)</td><td>Ask us by email or phone and we will delete it within 30 days</td></tr>
+<tr><td>Wishes and photos you sent</td><td>Ask us by email or phone and we will delete them within 30 days</td></tr>
+<tr><td>Published news reports, with the writer’s name</td><td>Kept as part of our news record</td></tr>
+</tbody></table></div>
+<h2>Delete some data, but keep the account</h2><p>You can remove saved stories and likes yourself in the app. To remove a comment, wish, photo or application, write to us with the details.</p></div></main>
+<footer><div class="wrap"><div><p><strong>Minute 2 Minute Short News (M2M)</strong></p><p>Published by Sreeja Sree Publication<br>H. No. 8-6-210/11/6/1, Padmavathi Colony<br>Ayyappa Temple Road<br>Mahabubnagar – 509001, Telangana, India</p></div>
+<div><a href="about.html">About us</a><a href="contact.html">Contact</a></div>
+<div><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms and community rules</a><a href="delete-account.html">Delete your account</a></div>
+<p class="copy">© 2026 Sreeja Sree Publication. All rights reserved.</p></div></footer>
+<script>
+// Tap a phone to bring it to the front; the pair turns slightly towards the pointer
+const phones = document.querySelectorAll('.iphone')
+phones.forEach((p) => p.addEventListener('click', () => phones.forEach((q) => q.classList.toggle('front', q === p))))
+const stage = document.querySelector('.stage')
+if (stage && matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  const pair = stage.firstElementChild
+  stage.addEventListener('pointermove', (e) => {
+    const b = stage.getBoundingClientRect()
+    pair.style.setProperty('--ry', ((e.clientX - b.left) / b.width - 0.5) * 14 + 'deg')
+    pair.style.setProperty('--rx', (0.5 - (e.clientY - b.top) / b.height) * 8 + 'deg')
+  })
+  stage.addEventListener('pointerleave', () => { pair.style.removeProperty('--ry'); pair.style.removeProperty('--rx') })
+}
+</script></body></html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact us – Minute 2 Minute (M2M)</title><meta name="description" content="Phone, email and office address of Minute 2 Minute Short News, Mahabubnagar.">
+<meta property="og:title" content="Contact us – Minute 2 Minute (M2M)"><meta property="og:description" content="Phone, email and office address of Minute 2 Minute Short News, Mahabubnagar.">
+<link rel="canonical" href="https://minute2minute.in/contact.html"><meta property="og:image" content="https://minute2minute.in/img/logo.png">
+<meta name="theme-color" content="#1f6342"><link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=8"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" width="52" height="37" alt="Minute 2 Minute"><span>Minute 2 Minute</span></a>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="about.html">About us</a><a href="contact.html" aria-current="page">Contact</a></nav></div></header>
+<main id="main">
+<div class="top"><div class="wrap"><h1>Contact us</h1><p>For news tips, corrections, adverts, or help with the app.</p></div></div>
+<section><div class="wrap cols"><div><h2>Phone</h2><p class="big"><a href="tel:+919642113695">96421 13695</a><br><a href="tel:+919848997085">98489 97085</a></p><p>Monday to Saturday, 9:30 AM to 6:30 PM</p></div>
+<div><h2>Email</h2><p><a href="mailto:sreejasreepublication@gmail.com">sreejasreepublication@gmail.com</a></p><p>Please include the story headline if you are writing about a story.</p></div>
+<div><h2>Office</h2><address>Minute 2 Minute Short News (M2M)<br>Sreeja Sree Publication<br>H. No. 8-6-210/11/6/1, Padmavathi Colony<br>Ayyappa Temple Road<br>Mahabubnagar – 509001, Telangana, India</address><p style="margin-top:12px">Visitors: Monday to Saturday, 10:00 AM to 6:00 PM. Closed on public holidays.</p></div>
+<div id="complaints"><h2>Complaints</h2><p>For a complaint about a story, a comment or your personal data, write to our Grievance Officer:</p><p>Grievance Officer, Sreeja Sree Publication<br><a href="mailto:sreejasreepublication@gmail.com">sreejasreepublication@gmail.com</a></p><p>Include the headline or a screenshot, what is wrong, and how we can reach you. We acknowledge complaints within 24 hours and aim to resolve them within 15 days.</p></div></div></section></main>
+<footer><div class="wrap"><div><p><strong>Minute 2 Minute Short News (M2M)</strong></p><p>Published by Sreeja Sree Publication<br>H. No. 8-6-210/11/6/1, Padmavathi Colony<br>Ayyappa Temple Road<br>Mahabubnagar – 509001, Telangana, India</p></div>
+<div><a href="about.html">About us</a><a href="contact.html">Contact</a></div>
+<div><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms and community rules</a><a href="delete-account.html">Delete your account</a></div>
+<p class="copy">© 2026 Sreeja Sree Publication. All rights reserved.</p></div></footer>
+<script>
+// Tap a phone to bring it to the front; the pair turns slightly towards the pointer
+const phones = document.querySelectorAll('.iphone')
+phones.forEach((p) => p.addEventListener('click', () => phones.forEach((q) => q.classList.toggle('front', q === p))))
+const stage = document.querySelector('.stage')
+if (stage && matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  const pair = stage.firstElementChild
+  stage.addEventListener('pointermove', (e) => {
+    const b = stage.getBoundingClientRect()
+    pair.style.setProperty('--ry', ((e.clientX - b.left) / b.width - 0.5) * 14 + 'deg')
+    pair.style.setProperty('--rx', (0.5 - (e.clientY - b.top) / b.height) * 8 + 'deg')
+  })
+  stage.addEventListener('pointerleave', () => { pair.style.removeProperty('--ry'); pair.style.removeProperty('--rx') })
+}
+</script></body></html>

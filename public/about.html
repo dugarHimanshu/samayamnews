@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About us – Minute 2 Minute (M2M)</title><meta name="description" content="Who publishes Minute 2 Minute Short News and how the newsroom works.">
+<meta property="og:title" content="About us – Minute 2 Minute (M2M)"><meta property="og:description" content="Who publishes Minute 2 Minute Short News and how the newsroom works.">
+<link rel="canonical" href="https://minute2minute.in/about.html"><meta property="og:image" content="https://minute2minute.in/img/logo.png">
+<meta name="theme-color" content="#1f6342"><link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=8"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" width="52" height="37" alt="Minute 2 Minute"><span>Minute 2 Minute</span></a>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="about.html" aria-current="page">About us</a><a href="contact.html">Contact</a></nav></div></header>
+<main id="main">
+<div class="top"><div class="wrap"><h1>Local news, kept short</h1><p>Minute 2 Minute Short News (M2M) is a Telugu news app for Telangana and Andhra Pradesh, published from Mahabubnagar.</p></div></div>
+<div class="doc"><h2>Who we are</h2><p>M2M is published by Sreeja Sree Publication (<span lang="te">శ్రీజశ్రీ పబ్లికేషన్</span>), which also publishes the Telugu daily Vekuva Samayam. We started the app for people who want to know what is happening in their own district without reading a full newspaper page.</p>
+<h2>What we cover</h2><p>District, mandal and village news comes first. You will also find politics, business, sports, films, devotional news, weather, and national and world news.</p>
+<h2>How a story is published</h2><p>Reports come from our reporters and from registered correspondents. An editor reviews each one before it appears in the app. The writer’s name is shown with the story.</p>
+<h2>Corrections</h2><p>If we got something wrong, please tell us. Send the headline and the correct information through our <a href="contact.html">contact page</a>.</p></div></main>
+<footer><div class="wrap"><div><p><strong>Minute 2 Minute Short News (M2M)</strong></p><p>Published by Sreeja Sree Publication<br>H. No. 8-6-210/11/6/1, Padmavathi Colony<br>Ayyappa Temple Road<br>Mahabubnagar – 509001, Telangana, India</p></div>
+<div><a href="about.html">About us</a><a href="contact.html">Contact</a></div>
+<div><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms and community rules</a><a href="delete-account.html">Delete your account</a></div>
+<p class="copy">© 2026 Sreeja Sree Publication. All rights reserved.</p></div></footer>
+<script>
+// Tap a phone to bring it to the front; the pair turns slightly towards the pointer
+const phones = document.querySelectorAll('.iphone')
+phones.forEach((p) => p.addEventListener('click', () => phones.forEach((q) => q.classList.toggle('front', q === p))))
+const stage = document.querySelector('.stage')
+if (stage && matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  const pair = stage.firstElementChild
+  stage.addEventListener('pointermove', (e) => {
+    const b = stage.getBoundingClientRect()
+    pair.style.setProperty('--ry', ((e.clientX - b.left) / b.width - 0.5) * 14 + 'deg')
+    pair.style.setProperty('--rx', (0.5 - (e.clientY - b.top) / b.height) * 8 + 'deg')
+  })
+  stage.addEventListener('pointerleave', () => { pair.style.removeProperty('--ry'); pair.style.removeProperty('--rx') })
+}
+</script></body></html>

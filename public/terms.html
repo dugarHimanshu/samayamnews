@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terms and community rules – Minute 2 Minute (M2M)</title><meta name="description" content="Rules for using the Minute 2 Minute app and for posting news, comments, wishes and adverts.">
+<meta property="og:title" content="Terms and community rules – Minute 2 Minute (M2M)"><meta property="og:description" content="Rules for using the Minute 2 Minute app and for posting news, comments, wishes and adverts.">
+<link rel="canonical" href="https://minute2minute.in/terms.html"><meta property="og:image" content="https://minute2minute.in/img/logo.png">
+<meta name="theme-color" content="#1f6342"><link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=8"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" width="52" height="37" alt="Minute 2 Minute"><span>Minute 2 Minute</span></a>
+<nav aria-label="Main"><a href="index.html">Home</a><a href="about.html">About us</a><a href="contact.html">Contact</a></nav></div></header>
+<main id="main">
+<div class="top"><div class="wrap"><h1>Terms and community rules</h1><p>Last updated 25 December 2026. By using the Minute 2 Minute (M2M) app or this website, you agree to these terms.</p></div></div>
+<div class="doc"><h2>Using the app</h2><p>The app is published by Sreeja Sree Publication. You may read it for free without an account. If you create one, give correct details and keep your password private.</p>
+<h2 id="rules">What you must not post</h2><p>These rules apply to news reports, photos, comments, wishes and adverts. Do not post:</p>
+<ul><li>false news, or anything you know to be misleading</li><li>hate or abuse against a person, caste, religion, gender, region or community</li><li>threats, bullying, or calls for violence</li><li>nudity or sexual content, or anything that harms or exploits children</li><li>someone’s phone number, address or private photo without their permission</li><li>photos, videos or writing that belong to someone else</li><li>scams, spam, or adverts for illegal goods or services</li><li>anything else that breaks Indian law</li></ul>
+<h2>Reporting a problem</h2><p>To report a comment, story, wish or advert, <a href="contact.html#complaints">contact us</a> with the headline or a screenshot. We may remove content or close accounts that break these rules.</p>
+<h2>What you send us</h2><p>You remain the owner of what you send. By sending it, you allow us to edit, publish and share it in the app, in our newspaper and on our other channels. You confirm that it is yours to send, that the facts are correct, and that the people in photos have agreed where needed.</p><p>Our editors decide what is published. We may refuse, shorten or remove anything.</p>
+<h2>Copyright</h2><p>Our stories, photos, logos and design are protected by copyright. You may share stories for personal use. Ask us in writing before copying or republishing them. If something in the app uses your work without permission, contact us with proof of ownership.</p>
+<h2>Adverts</h2><p>Adverts are the responsibility of the advertiser. Please check an offer yourself before you pay or share your details.</p>
+<h2>Limits</h2><p>We work to keep the news correct and the app running, but we cannot promise that it will always be free of errors or interruptions. Nothing in these terms limits rights you have under Indian law.</p>
+<h2>Law and changes</h2><p>Indian law applies to these terms. We may update them and will publish the new version here with a new date.</p></div></main>
+<footer><div class="wrap"><div><p><strong>Minute 2 Minute Short News (M2M)</strong></p><p>Published by Sreeja Sree Publication<br>H. No. 8-6-210/11/6/1, Padmavathi Colony<br>Ayyappa Temple Road<br>Mahabubnagar – 509001, Telangana, India</p></div>
+<div><a href="about.html">About us</a><a href="contact.html">Contact</a></div>
+<div><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms and community rules</a><a href="delete-account.html">Delete your account</a></div>
+<p class="copy">© 2026 Sreeja Sree Publication. All rights reserved.</p></div></footer>
+<script>
+// Tap a phone to bring it to the front; the pair turns slightly towards the pointer
+const phones = document.querySelectorAll('.iphone')
+phones.forEach((p) => p.addEventListener('click', () => phones.forEach((q) => q.classList.toggle('front', q === p))))
+const stage = document.querySelector('.stage')
+if (stage && matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) {
+  const pair = stage.firstElementChild
+  stage.addEventListener('pointermove', (e) => {
+    const b = stage.getBoundingClientRect()
+    pair.style.setProperty('--ry', ((e.clientX - b.left) / b.width - 0.5) * 14 + 'deg')
+    pair.style.setProperty('--rx', (0.5 - (e.clientY - b.top) / b.height) * 8 + 'deg')
+  })
+  stage.addEventListener('pointerleave', () => { pair.style.removeProperty('--ry'); pair.style.removeProperty('--rx') })
+}
+</script></body></html>
