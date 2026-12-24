@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/client.js'
-import { articleStats, articles, bookmarks, devices, likes, locations, profiles } from '../db/schema.js'
+import { articles, bookmarks, devices, likes, locations, profiles } from '../db/schema.js'
 import { forgetUser, requireAuth } from '../lib/auth.js'
 import { noStore } from '../lib/cache.js'
 import { decodeCursor, encodeCursor } from '../lib/cursor.js'
@@ -10,6 +10,7 @@ import { badRequest, notFound } from '../lib/errors.js'
 import { limitSchema, parseBody, parseParams, parseQuery } from '../lib/validate.js'
 import { getArticlesByIds } from '../services/articles.js'
 import { latestApplicationFor } from '../services/applications.js'
+import { likesChanged } from '../services/counters.js'
 import { enqueue, QUEUES } from '../services/jobs.js'
 
 export const meRouter = Router()
@@ -97,13 +98,9 @@ meRouter.delete('/me/bookmarks/:articleId', async (req, res) => {
 meRouter.put('/me/likes/:articleId', async (req, res) => {
   const { articleId } = parseParams(req, articleIdParam)
   await assertArticle(articleId)
+  // The like itself is saved now; the story's total is recounted in the next batch.
   const inserted = await db.insert(likes).values({ userId: req.user!.id, articleId }).onConflictDoNothing().returning()
-  if (inserted.length) {
-    await db
-      .insert(articleStats)
-      .values({ articleId, likes: 1 })
-      .onConflictDoUpdate({ target: articleStats.articleId, set: { likes: sql`${articleStats.likes} + 1` } })
-  }
+  if (inserted.length) likesChanged(articleId)
   res.status(204).end()
 })
 
@@ -113,12 +110,7 @@ meRouter.delete('/me/likes/:articleId', async (req, res) => {
     .delete(likes)
     .where(and(eq(likes.userId, req.user!.id), eq(likes.articleId, articleId)))
     .returning()
-  if (deleted.length) {
-    await db
-      .update(articleStats)
-      .set({ likes: sql`greatest(${articleStats.likes} - 1, 0)` })
-      .where(eq(articleStats.articleId, articleId))
-  }
+  if (deleted.length) likesChanged(articleId)
   res.status(204).end()
 })
 

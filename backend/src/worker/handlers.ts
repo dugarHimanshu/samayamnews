@@ -1,9 +1,11 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import sharp, { type Metadata } from 'sharp'
 import { db } from '../db/client.js'
-import { bookmarks, devices, likes, media, profiles } from '../db/schema.js'
+import { bookmarks, comments, contributorApplications, devices, likes, media, profiles, wishes } from '../db/schema.js'
+import { invalidate } from '../lib/cache.js'
 import { logger } from '../lib/logger.js'
 import { stripMp4Metadata } from '../lib/mp4.js'
+import { recountLikes } from '../services/counters.js'
 import type { DeleteAccountJob, ProcessMediaJob, SendPushJob } from '../services/jobs.js'
 import { MEDIA_BUCKET, posterRawKey, RAW_BUCKET, supabaseAdmin } from '../services/storage.js'
 
@@ -87,11 +89,29 @@ async function fail(mediaId: string, reason: string) {
   await db.update(media).set({ status: 'failed', error: reason }).where(eq(media.id, mediaId))
 }
 
-/** Anonymise the profile, drop personal reader data, remove the auth user. Submissions are kept (editorial record). */
+/**
+ * Remove everything personal: reader data, comments, wishes, reporter applications and the photos that
+ * belonged to them; anonymise the profile and remove the auth user. News submissions and their photos
+ * are kept (editorial record). Every step can safely run again if the job is retried.
+ */
 export async function deleteAccount({ userId }: DeleteAccountJob) {
   await db.delete(bookmarks).where(eq(bookmarks.userId, userId))
-  await db.delete(likes).where(eq(likes.userId, userId))
+  await db.transaction(async (tx) => {
+    const unliked = await tx.delete(likes).where(eq(likes.userId, userId)).returning({ id: likes.articleId })
+    await recountLikes(unliked.map((l) => l.id), tx)
+  })
   await db.delete(devices).where(eq(devices.userId, userId))
+  await db.delete(contributorApplications).where(eq(contributorApplications.userId, userId))
+  await db.delete(wishes).where(eq(wishes.submittedBy, userId))
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`
+      UPDATE app.article_stats s SET comments = greatest(s.comments - c.n, 0)
+      FROM (SELECT article_id, count(*) AS n FROM app.comments WHERE user_id = ${userId} AND deleted_at IS NULL GROUP BY article_id) c
+      WHERE s.article_id = c.article_id`)
+    await tx.delete(comments).where(eq(comments.userId, userId))
+  })
+  invalidate('feed:')
+  await deleteUnusedMedia(userId)
   await db
     .update(profiles)
     .set({ email: null, fullName: 'Deleted user', homeDistrictId: null, deletedAt: new Date() })
@@ -99,6 +119,34 @@ export async function deleteAccount({ userId }: DeleteAccountJob) {
   // shouldSoftDelete keeps auth.users row (so FK from profiles survives) but makes the login unusable.
   const { error } = await supabaseAdmin().auth.admin.deleteUser(userId, true)
   if (error && !/not found/i.test(error.message)) throw new Error(error.message)
+}
+
+/** Delete the user's uploads that no story, ad, magazine or other wish uses. Files go first, so a retry still finds the rows. */
+async function deleteUnusedMedia(userId: string) {
+  const unused = await db
+    .select()
+    .from(media)
+    .where(
+      and(
+        eq(media.ownerId, userId),
+        sql`NOT EXISTS (SELECT 1 FROM app.submissions x WHERE x.cover_media_id = ${media.id})`,
+        sql`NOT EXISTS (SELECT 1 FROM app.articles x WHERE x.cover_media_id = ${media.id})`,
+        sql`NOT EXISTS (SELECT 1 FROM app.ads x WHERE x.image_media_id = ${media.id})`,
+        sql`NOT EXISTS (SELECT 1 FROM app.magazines x WHERE ${media.id} IN (x.cover_media_id, x.pdf_media_id))`,
+        sql`NOT EXISTS (SELECT 1 FROM app.wishes x WHERE ${media.id} IN (x.photo_media_id, x.spouse_photo_media_id, x.from_photo_media_id))`,
+      ),
+    )
+  const storage = supabaseAdmin().storage
+  for (let i = 0; i < unused.length; i += 100) {
+    const batch = unused.slice(i, i + 100)
+    const files = { [RAW_BUCKET]: batch.map((m) => m.rawKey), [MEDIA_BUCKET]: batch.flatMap((m) => Object.values(m.variants ?? {})) }
+    for (const [bucket, keys] of Object.entries(files)) {
+      if (!keys.length) continue
+      const { error } = await storage.from(bucket).remove(keys)
+      if (error) throw new Error(error.message)
+    }
+    await db.delete(media).where(inArray(media.id, batch.map((m) => m.id)))
+  }
 }
 
 /** Push via Firebase topics. Firebase isn't configured yet, so this logs until credentials are provided. */

@@ -316,7 +316,7 @@ export const likes = app.table(
       .references(() => articles.id, { onDelete: 'cascade' }),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.articleId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.articleId] }), index('likes_article_idx').on(t.articleId)],
 )
 
 export const devices = app.table('devices', {
