@@ -15,6 +15,7 @@ import '../../data/location_data.dart';
 import '../../services/location_repository.dart';
 import '../../services/category_repository.dart';
 import '../../models/news_submission.dart';
+import '../../services/api_client.dart' show ApiException;
 import '../../services/submission_service.dart';
 import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/common/full_story_word_limit.dart';
@@ -58,7 +59,7 @@ const List<String> kAllowedStates = ['Telangana', 'Andhra Pradesh'];
 const List<String> kAllowedImageExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 const List<String> kAllowedVideoExtensions = ['mp4', 'mov', 'm4v', 'webm', '3gp'];
 
-const int kMaxImageSizeMb = 15;
+const int kMaxImageSizeMb = 10; // the server's limit
 const int kMaxVideoSizeMb = 50;
 
 const int kDescriptionMinLength = 20; // the server's minimum for a story
@@ -68,7 +69,12 @@ const int kDescriptionMinLength = 20; // the server's minimum for a story
 // ============================================================
 
 class NewsSubmissionForm extends StatefulWidget {
-  const NewsSubmissionForm({super.key});
+  /// Direct upload (editors and admins): the story goes live at once, without review.
+  /// The server checks the role again.
+  final bool directPublish;
+  final SubmissionService? service; // tests
+
+  const NewsSubmissionForm({super.key, this.directPublish = false, this.service});
 
   @override
   State<NewsSubmissionForm> createState() => _NewsSubmissionFormState();
@@ -77,7 +83,15 @@ class NewsSubmissionForm extends StatefulWidget {
 class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
   final _formKey = GlobalKey<FormState>();
 
-  final _submissionService = SubmissionService();
+  late final _submissionService = widget.service ?? SubmissionService();
+  bool get _direct => widget.directPublish;
+
+  // Direct upload: kept while the same story is tried again, so it is published only once.
+  String? _requestId;
+  String? _requestStory;
+  // A photo or video that is already uploaded is not sent again on a second try.
+  Uint8List? _uploadedBytes;
+  String? _uploadedId;
   final _imagePicker = ImagePicker();
 
   // ----------------------------------------------------------
@@ -126,7 +140,13 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     super.initState();
     LocationRepository.instance.addListener(_onLocationsChanged);
 
-    _loadRoleAndUsage();
+    CategoryRepository.instance.init().then((_) => _refresh(), onError: (_) {});
+    LocationRepository.instance.init().ignore();
+    if (_direct) {
+      _loadingUsage = false;
+    } else {
+      _loadRoleAndUsage();
+    }
 
     _titleController.addListener(_refresh);
     _descriptionController.addListener(_refresh);
@@ -358,7 +378,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                   child: const Icon(Icons.photo_library_outlined, color: AppColors.green),
                 ),
                 title: const Text('Choose Photo from Gallery', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: const Text('JPEG, PNG, WEBP up to 15MB', style: TextStyle(fontSize: 11)),
+                subtitle: const Text('JPEG, PNG, WEBP up to ${kMaxImageSizeMb}MB', style: TextStyle(fontSize: 11)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickPhoto(source: ImageSource.gallery);
@@ -504,12 +524,23 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
   // ============================================================
 
   void _showFriendlyError(Object error) {
+    // The server's own words say best what to change (too long, wrong photo, daily limit…).
+    if (error is ApiException) {
+      _showError(switch (error.status) {
+        401 => 'Your sign-in has expired. Please sign in again.',
+        403 => _direct ? 'Only editors and admins can publish directly.' : 'You do not have permission to complete this action.',
+        >= 500 => 'The server has a problem right now. Your story is still here. Please try again in a minute.',
+        _ => error.message,
+      });
+      return;
+    }
+
     final message = error.toString().toLowerCase();
 
     if (message.contains('storage') ||
         message.contains('upload') ||
         message.contains('bucket')) {
-      _showError('We could not upload your image. Please try again.');
+      _showError('We could not upload your photo or video. Please try again.');
       return;
     }
 
@@ -591,11 +622,23 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
       String? coverMediaId;
 
       if (_pickedFile != null) {
-        coverMediaId = await _submissionService.uploadMedia(
-          _pickedBytes!,
-          fileName: _pickedFile!.name,
-          isVideo: _isVideo,
-        );
+        if (!identical(_uploadedBytes, _pickedBytes)) {
+          _uploadedId = await _submissionService.uploadMedia(
+            _pickedBytes!,
+            fileName: _pickedFile!.name,
+            isVideo: _isVideo,
+          );
+          _uploadedBytes = _pickedBytes;
+        }
+        coverMediaId = _uploadedId;
+        if (_direct) {
+          try {
+            await _submissionService.waitUntilReady(coverMediaId!);
+          } on ApiException catch (e) {
+            if (e.code == 'media_failed') _uploadedBytes = null; // send it afresh next time
+            rethrow;
+          }
+        }
       }
 
       // LGD has no city level: region = mandal.
@@ -617,7 +660,19 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         village: _selectedVillage,
       );
 
-      await _submissionService.submitNews(submission);
+      if (_direct) {
+        final story = [
+          submission.title, submission.description, submission.category, submission.author, submission.designation,
+          submission.source, submission.state, submission.district, submission.region, submission.village, coverMediaId,
+        ].join('\u0000');
+        if (_requestId == null || _requestStory != story) {
+          _requestId = SubmissionService.newRequestId();
+          _requestStory = story;
+        }
+        await _submissionService.publishDirect(submission, requestId: _requestId!);
+      } else {
+        await _submissionService.submitNews(submission);
+      }
 
       if (!mounted) return;
 
@@ -676,7 +731,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                       children: [
 
                 Text(
-                  'Ready to submit?',
+                  _direct ? 'Publish now?' : 'Ready to submit?',
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 25,
                     fontWeight: FontWeight.w700,
@@ -687,8 +742,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 const SizedBox(height: 7),
 
                 Text(
-                  'Your story will be sent to our editorial '
-                  'team for review before it can be published.',
+                  _direct
+                      ? 'The story goes live for all readers at once. No approval is needed.'
+                      : 'Your story will be sent to our editorial '
+                          'team for review before it can be published.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
                     fontSize: 11.5,
@@ -706,6 +763,15 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 _confirmationText('Description', _descriptionController, kDescriptionMaxLength, NewsFonts.body(NewsPageSpec.articleSize)),
 
                 const SizedBox(height: 8),
+
+                if (_direct) ...[
+                  _confirmationRow(
+                    _isVideo ? Icons.videocam_outlined : Icons.photo_outlined,
+                    'Photo or video',
+                    _pickedFile == null ? 'None added' : (_isVideo ? 'Video added' : 'Photo added'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
 
                 _confirmationRow(
                   Icons.category_outlined,
@@ -800,9 +866,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: const Text(
-                          'Submit story',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                        child: Text(
+                          _direct ? 'Publish now' : 'Submit story',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -917,7 +983,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 const SizedBox(height: 18),
 
                 Text(
-                  'Story submitted',
+                  _direct ? 'News published' : 'Story submitted',
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 25,
                     fontWeight: FontWeight.w700,
@@ -927,9 +993,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 const SizedBox(height: 8),
 
                 Text(
-                  'Your story has been sent to the editorial '
-                  'team. You will be notified when there is '
-                  'an update.',
+                  _direct
+                      ? 'Your news is live now. Readers can see it on Home and in its category.'
+                      : 'Your story has been sent to the editorial '
+                          'team. You will be notified when there is '
+                          'an update.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
                     fontSize: 11.5,
@@ -947,7 +1015,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                     onPressed: () {
                       Navigator.pop(dialogContext);
 
-                      Navigator.pop(context);
+                      Navigator.pop(context, true);
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.green,
@@ -1036,7 +1104,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         titleSpacing: 0,
 
         title: Text(
-          'Create a story',
+          _direct ? 'Direct Upload' : 'Create a story',
           style: GoogleFonts.playfairDisplay(
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -1075,9 +1143,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
                 const SizedBox(height: 18),
 
-                _buildUsageBanner(),
+                if (!_direct) _buildUsageBanner(),
 
-                const SizedBox(height: 26),
+                SizedBox(height: _direct ? 8 : 26),
 
                 _sectionHeader(
                   number: '01',
@@ -1106,7 +1174,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 _sectionHeader(
                   number: '03',
                   title: 'Source & reporter',
-                  subtitle: 'Help our editorial team verify the information.',
+                  subtitle: _direct ? 'The name is shown under the news.' : 'Help our editorial team verify the information.',
                 ),
 
                 const SizedBox(height: 14),
@@ -1127,9 +1195,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
                 const SizedBox(height: 28),
 
-                _buildSubmissionNote(),
-
-                const SizedBox(height: 16),
+                if (!_direct) ...[
+                  _buildSubmissionNote(),
+                  const SizedBox(height: 16),
+                ],
 
                 _buildSubmitButton(),
               ],
@@ -1188,7 +1257,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'NEWSROOM SUBMISSION',
+                      _direct ? 'EDITOR & ADMIN ONLY' : 'NEWSROOM SUBMISSION',
                       style: GoogleFonts.inter(
                         fontSize: 8,
                         fontWeight: FontWeight.w800,
@@ -1203,7 +1272,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               const SizedBox(height: 15),
 
               Text(
-                'Have a story?',
+                _direct ? 'Publish news now' : 'Have a story?',
                 style: GoogleFonts.playfairDisplay(
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
@@ -1215,8 +1284,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               const SizedBox(height: 7),
 
               Text(
-                'Share what is happening around you. '
-                'Our editorial team will review it before publishing.',
+                _direct
+                    ? 'Fill in the news and tap Publish. It goes live at once, without anyone\'s approval.'
+                    : 'Share what is happening around you. '
+                        'Our editorial team will review it before publishing.',
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   height: 1.5,
@@ -1228,7 +1299,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
 
               Row(
                 children: [
-                  _heroInfo(Icons.verified_outlined, 'Editorial review'),
+                  _heroInfo(_direct ? Icons.bolt_rounded : Icons.verified_outlined, _direct ? 'Live at once' : 'Editorial review'),
                   const SizedBox(width: 14),
                   _heroInfo(Icons.location_on_outlined, 'AP + Telangana'),
                 ],
@@ -1734,8 +1805,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Your submission will be reviewed by the '
-                  'editorial team before publication.',
+                  _direct
+                      ? 'The source is saved with the news.'
+                      : 'Your submission will be reviewed by the '
+                          'editorial team before publication.',
                   style: GoogleFonts.inter(
                     fontSize: 9.5,
                     height: 1.35,
@@ -2083,9 +2156,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                       Text(
                         _limitReached
                             ? 'DAILY LIMIT REACHED'
-                            : 'SUBMIT FOR EDITORIAL REVIEW',
+                            : _direct
+                                ? 'PUBLISH NOW'
+                                : 'SUBMIT FOR EDITORIAL REVIEW',
                         style: GoogleFonts.inter(
-                          fontSize: 10,
+                          fontSize: _direct ? 14 : 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.6,
                         ),
@@ -2100,7 +2175,9 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         Text(
           _limitReached
               ? 'You can submit again tomorrow.'
-              : 'Your story will be reviewed before publication.',
+              : _direct
+                  ? 'You will see everything once more before it goes live.'
+                  : 'Your story will be reviewed before publication.',
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(fontSize: 9, color: Colors.black38),
         ),

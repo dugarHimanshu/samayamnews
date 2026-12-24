@@ -154,17 +154,17 @@ const List<_AboutTopic> _topics = [
       _CopyableInfo(
         icon: Icons.email_outlined,
         label: 'Editorial Desk',
-        value: 'editorial@samayamnews.in',
+        value: 'sreejasreepublication@gmail.com',
       ),
       _CopyableInfo(
         icon: Icons.support_outlined,
         label: 'Reader Support',
-        value: 'support@samayamnews.in',
+        value: 'sreejasreepublication@gmail.com',
       ),
       _CopyableInfo(
         icon: Icons.campaign_outlined,
         label: 'Advertising',
-        value: 'ads@samayamnews.in',
+        value: 'sreejasreepublication@gmail.com',
       ),
       _CopyableInfo(
         icon: Icons.phone_outlined,
@@ -222,7 +222,7 @@ const List<_AboutTopic> _topics = [
       _AboutSection(
         heading: 'Copyright Concerns & Takedowns',
         body:
-            'If you believe any material published on our platform infringes your copyright, please write to editorial@samayamnews.in with the exact article title, proof of ownership, and your contact details for prompt review.',
+            'If you believe any material published on our platform infringes your copyright, please write to sreejasreepublication@gmail.com with the exact article title, proof of ownership, and your contact details for prompt review.',
       ),
     ],
   ),

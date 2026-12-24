@@ -257,7 +257,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
               ),
 
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 110),
+                padding: EdgeInsets.fromLTRB(24, 28, 24, 110 + MediaQuery.of(context).padding.bottom), // clear of the buttons
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

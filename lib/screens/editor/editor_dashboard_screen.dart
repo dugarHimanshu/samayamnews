@@ -16,6 +16,7 @@ import 'published_news_edit_screen.dart';
 import 'story_timeline_linker_screen.dart';
 import 'story_timelines_overview_screen.dart';
 import '../admin/ad_campaign_planner_screen.dart';
+import '../../widgets/common/direct_upload_button.dart';
 
 // ============================================================
 // FILTERS
@@ -566,6 +567,8 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
                   children: [
                     _buildGreeting(),
+                    const SizedBox(height: 16),
+                    DirectUploadButton(onPublished: _loadEverything),
                     const SizedBox(height: 20),
                     _buildStatsRow(),
                     const SizedBox(height: 24),

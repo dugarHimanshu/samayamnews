@@ -1,7 +1,8 @@
 // screens/contributor/contributor_gate.dart
 //
 // Decides where "Submit news" goes for a signed-in user:
-//   reporter / freelancer / editor / admin → the submission form
+//   reporter / freelancer → the submission form (an editor reviews the story)
+//   editor / admin → direct upload (the story is published at once)
 //   reader with an application under review → a "please wait" note
 //   any other reader → the Reporter / Freelancer registration form
 
@@ -31,7 +32,7 @@ Future<void> openNewsroom(NavigatorState nav) async {
   if (!nav.mounted) return;
 
   if (_newsroomRoles.contains(role)) {
-    nav.push(MaterialPageRoute(builder: (_) => const NewsSubmissionForm()));
+    nav.push(MaterialPageRoute(builder: (_) => NewsSubmissionForm(directPublish: role == 'editor' || role == 'admin')));
     return;
   }
 

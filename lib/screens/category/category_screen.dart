@@ -397,11 +397,22 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
   String? _cursor;
   bool _loading = true;
   bool _loadingMore = false;
+  final Map<int, ScrollController> _scrolls = {}; // one per page: long stories scroll
+
+  ScrollController _scrollFor(int page) => _scrolls.putIfAbsent(page, ScrollController.new);
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _scrolls.values) {
+      c.dispose();
+    }
+    super.dispose();
   }
 
   // The story on screen counts as read (for Unread); load more near the end.
@@ -463,6 +474,7 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
               : BookPageFlip(
                   itemCount: _items.length,
                   onPageChanged: _onPage,
+                  pageScroll: (i) => _scrolls[i],
                   itemBuilder: (_, index) {
                     final article = _items[index];
                     final articleKey = article.id.isNotEmpty ? article.id : '${article.title}-$index';
@@ -471,7 +483,7 @@ class _HeadlinePagesScreenState extends State<HeadlinePagesScreen> {
                       article: article,
                       allArticles: _items,
                       bookmarked: _savedStore.isSaved(article.id),
-                      enableFullStoryTap: false,
+                      scroll: _scrollFor(index),
                       bottomSpace: widget.embedded ? kNewsBottomBarSpace : 0,
                       onBookmark: () async {
                         await _savedStore.toggle(article);

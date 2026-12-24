@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -7,6 +8,7 @@ import 'api_client.dart';
 import 'auth_service.dart';
 import 'category_repository.dart';
 import 'location_repository.dart';
+import 'news_service.dart';
 
 /// Reporter-side API calls: role/quota, image upload, submitting, and "my submissions".
 class SubmissionService {
@@ -65,42 +67,78 @@ class SubmissionService {
   Future<String> uploadImage(Uint8List bytes, {required String fileName}) =>
       uploadMedia(bytes, fileName: fileName);
 
-  /// Submits a story. Location/category names are converted to the API's ids.
+  /// Waits until an uploaded photo or video is ready to be shown to readers.
+  Future<void> waitUntilReady(String mediaId, {Duration every = const Duration(seconds: 2)}) async {
+    for (var i = 0; i < 45; i++) {
+      final m = await _api.get('/uploads/$mediaId') as Map;
+      if (m['status'] == 'ready') return;
+      if (m['status'] == 'failed') {
+        throw ApiException(400, 'media_failed', 'The photo or video could not be used. Please choose another one.');
+      }
+      await Future<void>.delayed(every);
+    }
+    throw ApiException(409, 'media_not_ready', 'The photo or video is still being prepared. Please try again in a moment.');
+  }
+
+  /// Submits a story for review.
   Future<void> submitNews(NewsSubmission s) async {
+    try {
+      await _api.post('/submissions', await _storyFields(s));
+    } on ApiException catch (e) {
+      if (e.code == 'daily_limit_reached') {
+        throw ApiException(e.status, e.code, 'Daily submission limit reached. You can submit again tomorrow.');
+      }
+      rethrow;
+    }
+  }
+
+  /// Direct upload: the story goes live at once. The server allows this for editors and admins only.
+  /// Sending the same [requestId] again never publishes the story twice.
+  Future<void> publishDirect(NewsSubmission s, {required String requestId}) async {
+    await _api.post('/editor/articles', {...await _storyFields(s), 'requestId': requestId});
+    NewsRepository.instance.refreshLatest();
+  }
+
+  /// A random (version 4) UUID.
+  static String newRequestId() {
+    final r = Random.secure();
+    final b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+  }
+
+  /// A story in the API's shape: location and category names become ids.
+  Future<Map<String, dynamic>> _storyFields(NewsSubmission s) async {
     await CategoryRepository.instance.init();
     final loc = LocationRepository.instance;
     final state = loc.state(s.state);
     final district = loc.district(s.state, s.district);
-    if (state == null || district == null) throw Exception('Please choose a valid state and district.');
+    if (state == null || district == null) throw ApiException(400, 'location', 'Please choose a valid state and district.');
     await loc.loadChildren(district.id);
     final mandal = loc.mandal(s.state, s.district, s.region);
     if (mandal != null && s.village != null) await loc.loadChildren(mandal.id);
     final village = loc.village(s.state, s.district, s.region, s.village);
     final cats = CategoryRepository.instance;
-    final category = cats.byName(s.category) ?? (cats.items.isNotEmpty ? cats.items.first : null);
+    final category = cats.byName(s.category);
+    if (category == null) throw ApiException(400, 'category', 'Please choose the category again.');
 
-    try {
-      await _api.post('/submissions', {
-        'title': s.title,
-        'summary': s.description,
-        'body': s.content,
-        'language': detectLanguage('${s.title} ${s.description} ${s.content}'),
-        'categoryId': category?.id,
-        'stateId': state.id,
-        'districtId': district.id,
-        'mandalId': mandal?.id,
-        'villageId': village?.id,
-        'coverMediaId': s.coverMediaId,
-        'authorName': s.author,
-        'authorDesignation': s.designation,
-        'source': s.source.isEmpty ? null : s.source,
-      });
-    } on ApiException catch (e) {
-      if (e.code == 'daily_limit_reached') {
-        throw Exception('Daily submission limit reached. You can submit again tomorrow.');
-      }
-      throw Exception(e.message);
-    }
+    return {
+      'title': s.title,
+      'summary': s.description,
+      'body': s.content,
+      'language': detectLanguage('${s.title} ${s.description} ${s.content}'),
+      'categoryId': category.id,
+      'stateId': state.id,
+      'districtId': district.id,
+      'mandalId': mandal?.id,
+      'villageId': village?.id,
+      'coverMediaId': s.coverMediaId,
+      'authorName': s.author,
+      'authorDesignation': s.designation,
+      'source': s.source.isEmpty ? null : s.source,
+    };
   }
 
   Future<List<NewsSubmission>> fetchMySubmissions() async {

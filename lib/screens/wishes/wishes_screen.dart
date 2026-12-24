@@ -180,12 +180,38 @@ class WishPoster extends StatelessWidget {
     // Drawn at one size and scaled to fit, so both photos keep the same
     // proportions on every phone and in the small form preview.
     const drawWidth = 380.0;
-    return AspectRatio(
-      aspectRatio: ratio,
+    // Long names and greetings make the poster taller, so no words are cut off.
+    final dir = Directionality.of(context);
+    double extra(String text, TextStyle style, double width, int lines) {
+      double height(int? maxLines) {
+        final p = TextPainter(text: TextSpan(text: text.trim(), style: style), textDirection: dir, maxLines: maxLines)..layout(maxWidth: width);
+        final h = p.height;
+        p.dispose();
+        return h;
+      }
+
+      return height(null) - height(lines);
+    }
+
+    final nameStyle = GoogleFonts.notoSansTelugu(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2);
+    final detailStyle = GoogleFonts.notoSansTelugu(color: Colors.white.withValues(alpha: 0.92), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.3);
+    final messageStyle = GoogleFonts.notoSansTelugu(color: Colors.white, fontSize: 14, height: 1.4);
+    final fromStyle = GoogleFonts.notoSansTelugu(fontSize: 13.5, fontWeight: FontWeight.w800, height: 1.25, color: const Color(0xFF212121));
+    final fromDetailStyle = GoogleFonts.notoSansTelugu(fontSize: 11, fontWeight: FontWeight.w600, height: 1.25, color: Colors.black54);
+    final fromWidth = fromPhoto != null || showEmptyPhotos ? 184.0 : 304.0;
+    final drawHeight = drawWidth / ratio +
+        extra(recipientName, nameStyle, drawWidth - 32, 2) +
+        extra(details, detailStyle, drawWidth - 40, 2) +
+        extra(message, messageStyle, drawWidth - 44, 3) +
+        extra(fromNames, fromStyle, fromWidth, 2) +
+        extra(fromDetails, fromDetailStyle, fromWidth, 2);
+    return MediaQuery.withNoTextScaling(
+      child: AspectRatio(
+      aspectRatio: drawWidth / drawHeight,
       child: FittedBox(
         child: Container(
         width: drawWidth,
-        height: drawWidth / ratio,
+        height: drawHeight,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
@@ -225,9 +251,7 @@ class WishPoster extends StatelessWidget {
               child: Text(
                 recipientName.isEmpty ? 'Name' : recipientName,
                 textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.notoSansTelugu(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, height: 1.2),
+                style: nameStyle,
               ),
             ),
             // Two lines under the name: designation and a little about the person
@@ -237,9 +261,7 @@ class WishPoster extends StatelessWidget {
                 child: Text(
                   details.trim(),
                   textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.notoSansTelugu(color: Colors.white.withValues(alpha: 0.92), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.3),
+                  style: detailStyle,
                 ),
               ),
             const SizedBox(height: 6),
@@ -248,9 +270,7 @@ class WishPoster extends StatelessWidget {
               child: Text(
                 message.isEmpty ? 'Your greeting message' : message,
                 textAlign: TextAlign.center,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.notoSansTelugu(color: Colors.white, fontSize: 14, height: 1.4),
+                style: messageStyle,
               ),
             ),
             const SizedBox(height: 12),
@@ -286,17 +306,13 @@ class WishPoster extends StatelessWidget {
                         Text(
                           fromNames.isEmpty ? 'Name of the sender' : fromNames,
                           textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.notoSansTelugu(fontSize: 13.5, fontWeight: FontWeight.w800, height: 1.25, color: const Color(0xFF212121)),
+                          style: fromStyle,
                         ),
                         if (fromDetails.trim().isNotEmpty)
                           Text(
                             fromDetails.trim(),
                             textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.notoSansTelugu(fontSize: 11, fontWeight: FontWeight.w600, height: 1.25, color: Colors.black54),
+                            style: fromDetailStyle,
                           ),
                       ],
                     ),
@@ -310,6 +326,7 @@ class WishPoster extends StatelessWidget {
           ],
         ),
         ),
+      ),
       ),
     );
   }

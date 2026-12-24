@@ -9,6 +9,7 @@ import 'reporter_applications_screen.dart';
 import 'admin_news_list_screen.dart';
 import 'contributors_screen.dart';
 import 'wishes_review_screen.dart';
+import '../../widgets/common/direct_upload_button.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -451,6 +452,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
                   children: [
                     _buildHeader(),
+                    const SizedBox(height: 18),
+                    DirectUploadButton(onPublished: _loadEverything),
                     const SizedBox(height: 22),
                     _buildStats(),
                     const SizedBox(height: 24),

@@ -48,7 +48,7 @@ Supabase Studio (database browser) runs at http://127.0.0.1:54323.
 | Public (CDN-cached) | `GET /feed?district=`, `/feed/head`, `/articles?district=&mandal=&category=`, `/articles/:id`, `/search?q=`, `/categories`, `/locations?parent=&level=`, `/magazines`, `/magazines/:id`, `/config` |
 | Reader | `GET/PATCH/DELETE /me`, `GET /me/bookmarks`, `PUT/DELETE /me/bookmarks/:articleId`, `PUT/DELETE /me/likes/:articleId`, `GET /me/state?ids=`, `POST /devices`, `POST /events` |
 | Contributor | `POST /uploads` → upload to signed URL → `POST /uploads/:id/complete`, `POST /submissions`, `GET /me/submissions`, `GET /me/submission-quota` |
-| Editor | `GET /editor/queue`, `/editor/stats`, `POST /editor/submissions/:id/{claim,heartbeat,release,publish,reject}`, `PATCH /editor/submissions/:id`, `PATCH /editor/articles/:id`, `POST /editor/articles/:id/{unpublish,republish}` |
+| Editor | `GET /editor/queue`, `/editor/stats`, `POST /editor/articles` (direct upload: publishes at once), `POST /editor/submissions/:id/{claim,heartbeat,release,publish,reject}`, `PATCH /editor/submissions/:id`, `PATCH /editor/articles/:id`, `POST /editor/articles/:id/{unpublish,republish}` |
 | Admin | `GET /admin/stats`, `GET/PATCH /admin/users`, CRUD `/admin/ads`, `/admin/magazines`, `GET /admin/ads/:id/report`, `GET/PUT /admin/config/:key` |
 
 All errors look like `{ "error": { "code", "message", "requestId" } }`. Every response carries an

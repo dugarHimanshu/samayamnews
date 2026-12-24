@@ -13,12 +13,14 @@ import {
   articleEdit,
   claimSubmission,
   createSubmission,
+  directStory,
   editorQueue,
   editorStats,
   editorSubmission,
   heartbeat,
   mySubmission,
   mySubmissions,
+  publishDirect,
   publishSubmission,
   rejectSubmission,
   releaseClaim,
@@ -144,6 +146,12 @@ editor.post('/submissions/:id/reject', async (req, res) => {
   const { reason } = parseBody(req, z.object({ reason: z.string().trim().min(5).max(1000) }))
   const s = await rejectSubmission(req.user!, id, reason)
   res.json({ id: s.id, status: s.status })
+})
+
+// Direct upload: goes live at once (editors and admins only, see requireRole above).
+editor.post('/articles', async (req, res) => {
+  const article = await publishDirect(req.user!, parseBody(req, directStory))
+  res.status(201).json({ articleId: article.id, publishedAt: article.publishedAt.toISOString() })
 })
 
 editor.get('/articles/:id', async (req, res) => {

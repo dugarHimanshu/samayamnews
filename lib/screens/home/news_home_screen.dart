@@ -1,6 +1,7 @@
 import 'package:news_app/utils/app_colors.dart';
 import 'dart:math' as math; // pi, sin for the curl maths
 import 'dart:ui' as ui; // ui.Image (page snapshot), ui.Gradient, ui.Vertices
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart'; // SpringSimulation (settle animation after you let go)
 import 'package:flutter/rendering.dart'; // RenderRepaintBoundary (used to snapshot a page)
@@ -100,12 +101,17 @@ class BookPageFlip extends StatefulWidget {
   // Called every frame with the live page position (e.g. 1.37 = 37% into flipping page 1)
   final ValueChanged<double>? onPageScroll;
 
+  // For pages that can be longer than the screen: the page's own scroll. A swipe
+  // first moves the page to its end; the next swipe turns it. Null = pages never scroll.
+  final ScrollController? Function(int index)? pageScroll;
+
   const BookPageFlip({
     super.key,
     required this.itemCount,
     required this.itemBuilder,
     this.onPageChanged,
     this.onPageScroll,
+    this.pageScroll,
   });
 
   @override
@@ -310,8 +316,27 @@ class BookPageFlipState extends State<BookPageFlip>
   // GESTURES
   // ----------------------------------------------------------
 
+  Drag? _scrollDrag; // set while this swipe scrolls a long page instead of turning it
+  DragStartDetails? _scrollStart; // set until the first movement shows which way the swipe goes
+
+  /// The current page's scroll position, when it has more to show in the swipe's direction.
+  ScrollPosition? _scrollable(double dy) {
+    final controller = widget.pageScroll?.call(_ctrl.value.round());
+    if (controller == null || !controller.hasClients) return null;
+    final p = controller.position;
+    final more = dy < 0 ? p.extentAfter : p.extentBefore;
+    return more > 1 ? p : null;
+  }
+
+  /// The page looks different after scrolling, so its old photo cannot be used for the curl.
+  void _forgetSnapshot() {
+    _snaps.remove(_ctrl.value.round())?.dispose();
+  }
+
   // Finger touched and started dragging: stop any running animation
   void _onDragStart(DragStartDetails d) {
+    final resting = (_ctrl.value - _ctrl.value.round()).abs() < 0.002;
+    _scrollStart = widget.pageScroll != null && resting ? d : null;
     _dragging = true;
     _ctrl.stop();
     _captureNeeded(); // make sure snapshots are ready
@@ -319,6 +344,20 @@ class BookPageFlipState extends State<BookPageFlip>
 
   // Finger is moving: update the page position directly
   void _onDragUpdate(DragUpdateDetails d) {
+    final start = _scrollStart;
+    if (start != null && d.delta.dy != 0) {
+      _scrollStart = null;
+      final position = _scrollable(d.delta.dy);
+      if (position != null) {
+        _forgetSnapshot();
+        _scrollDrag = position.drag(start, () => _scrollDrag = null);
+      }
+    }
+    if (_scrollDrag != null) {
+      _scrollDrag!.update(d);
+      return;
+    }
+
     final maxPage = (widget.itemCount - 1).toDouble();
 
     // Dragging UP (negative dy) goes to the next page, so we subtract
@@ -338,11 +377,23 @@ class BookPageFlipState extends State<BookPageFlip>
   }
 
   // Finger lifted
-  void _onDragEnd(DragEndDetails d) => _release(d.primaryVelocity ?? 0);
+  void _onDragEnd(DragEndDetails d) {
+    if (_scrollDrag != null) {
+      _dragging = false;
+      _scrollDrag!.end(d); // keeps gliding, like any list
+      return;
+    }
+    _release(d.primaryVelocity ?? 0);
+  }
 
   // Drag was cancelled (e.g. a system gesture took over). A plain tap also ends up
   // here without any drag having started: nothing to settle then.
   void _onDragCancel() {
+    if (_scrollDrag != null) {
+      _dragging = false;
+      _scrollDrag!.cancel();
+      return;
+    }
     if (_dragging) _release(0);
   }
 
@@ -412,12 +463,22 @@ class BookPageFlipState extends State<BookPageFlip>
           onVerticalDragUpdate: _onDragUpdate,
           onVerticalDragEnd: _onDragEnd,
           onVerticalDragCancel: _onDragCancel,
-          // ClipRect hides anything that goes outside the screen
-          child: ClipRect(
-            // Rebuild every time the page position changes
-            child: AnimatedBuilder(
-              animation: _ctrl,
-              builder: (context, _) => _buildStack(),
+          // A long page stopped scrolling: photograph it again as it looks now.
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: (_) {
+              if (widget.pageScroll != null && _isIdle) {
+                _forgetSnapshot();
+                _captureNeeded();
+              }
+              return false;
+            },
+            // ClipRect hides anything that goes outside the screen
+            child: ClipRect(
+              // Rebuild every time the page position changes
+              child: AnimatedBuilder(
+                animation: _ctrl,
+                builder: (context, _) => _buildStack(),
+              ),
             ),
           ),
         );
@@ -1102,6 +1163,10 @@ class HomeNewsStoryCard extends StatefulWidget {
   final bool enableFullStoryTap;
   final double bottomSpace; // room kept for the bottom tabs, when they are showing
 
+  /// Category pages: the whole story is always shown. When it does not fit, the page
+  /// scrolls with this controller instead of ending in "…" (see [BookPageFlip.pageScroll]).
+  final ScrollController? scroll;
+
   const HomeNewsStoryCard({
     super.key,
     required this.article,
@@ -1112,6 +1177,7 @@ class HomeNewsStoryCard extends StatefulWidget {
     this.allArticles,
     this.enableFullStoryTap = false, // client: no Full Story / Read More — the page ends within 10 lines
     this.bottomSpace = 0,
+    this.scroll,
   });
 
   @override
@@ -1128,6 +1194,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     super.initState();
     _lang = widget.selectedLanguage;
     _commentCount = widget.article.commentCount;
+    _loadWholeStory();
     // The first time, the news fonts arrive a moment later: fit the text again then.
     NewsFonts.title(NewsPageSpec.headlineSize);
     NewsFonts.body(NewsPageSpec.articleSize);
@@ -1168,10 +1235,34 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
 
   late int _commentCount;
 
-  String get _bodySource => widget.article.content.isNotEmpty ? widget.article.content : widget.article.bodyPreview;
+  String? _wholeBody; // the full text of a long story, once loaded
+  bool _wholeFailed = false;
 
-  /// Summary then story text in one style, filling the article box of the drawing.
-  Widget _pageText(BoxConstraints box, TextStyle style, TextScaler scaler) {
+  String get _bodySource =>
+      _wholeBody ?? (widget.article.content.isNotEmpty ? widget.article.content : widget.article.bodyPreview);
+
+  /// Lists carry only the first words of an older, long story.
+  bool get _bodyIsCut {
+    final a = widget.article;
+    return _wholeBody == null && a.content.isEmpty && a.bodyWords > RegExp(r'\S+').allMatches(a.bodyPreview).length;
+  }
+
+  /// Pages that show the whole story fetch the rest of a long one.
+  Future<void> _loadWholeStory() async {
+    if (widget.scroll == null || !_bodyIsCut) return;
+    final id = widget.article.id;
+    final full = await NewsRepository.instance.getArticle(id);
+    if (!mounted || id != widget.article.id) return;
+    setState(() {
+      _wholeFailed = full == null || full.content.isEmpty;
+      if (_wholeFailed) return;
+      _wholeBody = full!.content;
+    });
+    if (!_wholeFailed) _applyReadingLanguage(); // shows the full text, translated when the reader chose that
+  }
+
+  /// The two texts of a story, without showing the same words twice.
+  (String, String) get _storyTexts {
     var desc = _desc.trim();
     var body = _body.trim();
     // Many stories repeat the same words in both boxes: show them once.
@@ -1181,6 +1272,18 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     } else if (widget.article.relatedArticleId == null && flat(desc).contains(flat(body))) {
       body = '';
     }
+    return (desc, body);
+  }
+
+  TextSpan _storySpan(String desc, String body, TextStyle style) => TextSpan(children: [
+        if (desc.isNotEmpty) TextSpan(text: desc, style: style),
+        if (desc.isNotEmpty && body.isNotEmpty) TextSpan(text: '\n', style: style),
+        if (body.isNotEmpty) ..._bodySpans(body, style),
+      ]);
+
+  /// Summary then story text in one style, filling the article box of the drawing.
+  Widget _pageText(BoxConstraints box, TextStyle style, TextScaler scaler) {
+    final (desc, body) = _storyTexts;
     int linesAt(TextStyle st) => (box.maxHeight / (scaler.scale(st.fontSize!) * st.height!)).floor().clamp(1, 60);
     // A very long story on a short phone gets slightly smaller text instead of being cut off.
     final full = style.fontSize!;
@@ -1199,11 +1302,7 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     }
     final lines = linesAt(style);
     return Text.rich(
-      TextSpan(children: [
-        if (desc.isNotEmpty) TextSpan(text: desc, style: style),
-        if (desc.isNotEmpty && body.isNotEmpty) TextSpan(text: '\n', style: style),
-        if (body.isNotEmpty) ..._bodySpans(body, style),
-      ]),
+      _storySpan(desc, body, style),
       maxLines: lines,
       overflow: TextOverflow.ellipsis,
       textScaler: scaler,
@@ -1256,6 +1355,86 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
     );
   }
 
+  /// Photo, headline and story in one scrolling column: nothing is ever cut off.
+  Widget _wholePage(Widget photo, TextStyle headline, double headlineH, double s, TextScaler scaler) {
+    final margin = EdgeInsets.symmetric(horizontal: NewsPageSpec.margin * s);
+    final (desc, body) = _storyTexts;
+    return LayoutBuilder(builder: (context, box) {
+      final width = box.maxWidth - margin.horizontal;
+      double heightOf(String text, TextStyle style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+        )..layout(maxWidth: width);
+        final h = painter.height;
+        painter.dispose();
+        return h;
+      }
+
+      // As on Home, slightly smaller text keeps a story on one page. Longer ones
+      // stay at the normal size and scroll.
+      final full = NewsFonts.body(NewsPageSpec.articleSize);
+      final room = box.maxHeight - NewsPageSpec.photo * s - math.max(headlineH, heightOf(_title, headline)) - 18 * s - 1;
+      final plain = [desc, body].where((t) => t.isNotEmpty).join('\n');
+      var style = full;
+      for (final shrink in const [1.0, 0.95, 0.9, 0.85]) {
+        final smaller = full.copyWith(fontSize: full.fontSize! * shrink);
+        if (heightOf(plain, smaller) <= room) {
+          style = smaller;
+          break;
+        }
+      }
+
+      return _MoreBelow(
+        child: SingleChildScrollView(
+          controller: widget.scroll,
+          physics: const NeverScrollableScrollPhysics(), // BookPageFlip passes the swipes on
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              photo,
+              Container(
+                constraints: BoxConstraints(minHeight: headlineH),
+                padding: margin,
+                alignment: Alignment.centerLeft,
+                child: Text(_title, textScaler: scaler, style: headline),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(NewsPageSpec.margin * s, 0, NewsPageSpec.margin * s, 18 * s),
+                child: const NewsHeadlineLine(),
+              ),
+              Padding(
+                padding: margin,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildTimelineBadge(),
+                    Text.rich(_storySpan(desc, body, style), textScaler: scaler),
+                    if (_bodyIsCut && _wholeFailed)
+                      TextButton.icon(
+                        onPressed: () {
+                          setState(() => _wholeFailed = false);
+                          _loadWholeStory();
+                        },
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Could not load the rest. Tap to try again.'),
+                      )
+                    else if (_bodyIsCut)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
   // Sets the original (untranslated) text
   void _initContent() {
     _title = widget.article.title;
@@ -1271,6 +1450,11 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
         oldWidget.selectedLanguage != widget.selectedLanguage) {
       _lang = widget.selectedLanguage;
       _commentCount = widget.article.commentCount;
+      if (oldWidget.article.id != widget.article.id) {
+        _wholeBody = null;
+        _wholeFailed = false;
+        _loadWholeStory();
+      }
       _initContent();
       if (ArticleTranslator.readingLanguage.value != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _applyReadingLanguage());
@@ -1402,6 +1586,26 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
       final headlineH = math.max(NewsPageSpec.headline * s, headlineLineH * 2 + 4);
       final headlineLines = (headlineH / headlineLineH).floor().clamp(2, 3);
 
+      // PHOTO / VIDEO with the client's logos along its bottom edge
+      final photo = SizedBox(
+        height: NewsPageSpec.photo * s,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            widget.article.imageUrl.isEmpty
+                ? Container(color: Colors.grey.shade200)
+                : AppMediaViewer(
+                    url: widget.article.imageUrl,
+                    fit: BoxFit.cover,
+                    autoPlay: true,
+                    looping: true,
+                    showControls: true,
+                  ),
+            Positioned(left: 0, right: 0, bottom: 0, child: IgnorePointer(child: NewsPhotoLogos(scale: s))),
+          ],
+        ),
+      );
+
       return Center(
         child: Container(
           constraints: BoxConstraints(maxWidth: maxW),
@@ -1410,61 +1614,47 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // PHOTO / VIDEO with the client's logos along its bottom edge
-              SizedBox(
-                height: NewsPageSpec.photo * s,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    widget.article.imageUrl.isEmpty
-                        ? Container(color: Colors.grey.shade200)
-                        : AppMediaViewer(
-                            url: widget.article.imageUrl,
-                            fit: BoxFit.cover,
-                            autoPlay: true,
-                            looping: true,
-                            showControls: true,
-                          ),
-                    Positioned(left: 0, right: 0, bottom: 0, child: IgnorePointer(child: NewsPhotoLogos(scale: s))),
-                  ],
+              if (widget.scroll != null)
+                Expanded(child: _wholePage(photo, headline, headlineH, s, scaler))
+              else ...[
+                photo,
+
+                // HEADLINE
+                Container(
+                  height: headlineH,
+                  padding: margin,
+                  alignment: Alignment.centerLeft,
+                  child: Text(_title, maxLines: headlineLines, overflow: TextOverflow.ellipsis, textScaler: scaler, style: headline),
                 ),
-              ),
 
-              // HEADLINE
-              Container(
-                height: headlineH,
-                padding: margin,
-                alignment: Alignment.centerLeft,
-                child: Text(_title, maxLines: headlineLines, overflow: TextOverflow.ellipsis, textScaler: scaler, style: headline),
-              ),
+                // Thin line under the headline, as in the earlier design
+                Padding(
+                  padding: EdgeInsets.fromLTRB(NewsPageSpec.margin * s, 0, NewsPageSpec.margin * s, 18 * s),
+                  child: const NewsHeadlineLine(),
+                ),
 
-              // Thin line under the headline, as in the earlier design
-              Padding(
-                padding: EdgeInsets.fromLTRB(NewsPageSpec.margin * s, 0, NewsPageSpec.margin * s, 18 * s),
-                child: const NewsHeadlineLine(),
-              ),
-
-              // ARTICLE (takes any extra height on taller phones)
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.enableFullStoryTap ? _openFullStory : null,
-                  child: Padding(
-                    padding: margin,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTimelineBadge(),
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, box) => _pageText(box, NewsFonts.body(NewsPageSpec.articleSize), scaler),
+                // ARTICLE (takes any extra height on taller phones)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.enableFullStoryTap ? _openFullStory : null,
+                    child: Padding(
+                      padding: margin,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildTimelineBadge(),
+                          Expanded(
+                            child: LayoutBuilder(
+                              builder: (context, box) => _pageText(box, NewsFonts.body(NewsPageSpec.articleSize), scaler),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
 
               // REPORTER NAME · DESIGNATION · DATE, TIME (with a line under it), and the translate button
               Container(
@@ -1515,6 +1705,61 @@ class _HomeNewsStoryCardState extends State<HomeNewsStoryCard> {
         ),
       );
     });
+  }
+}
+
+/// Shows a small arrow at the bottom of a page while there is more of the story below.
+class _MoreBelow extends StatefulWidget {
+  final Widget child;
+  const _MoreBelow({required this.child});
+
+  @override
+  State<_MoreBelow> createState() => _MoreBelowState();
+}
+
+class _MoreBelowState extends State<_MoreBelow> {
+  bool _more = false;
+
+  bool _update(ScrollMetrics m) {
+    final more = m.extentAfter > 4;
+    if (more != _more) setState(() => _more = more);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _update(n.metrics),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (n) => _update(n.metrics),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            widget.child,
+            if (_more)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 44,
+                    alignment: Alignment.bottomCenter,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.white.withValues(alpha: 0), Colors.white],
+                      ),
+                    ),
+                    child: const Icon(Icons.keyboard_double_arrow_down_rounded, size: 22, color: AppColors.green),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
