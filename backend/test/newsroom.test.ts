@@ -55,8 +55,8 @@ describe('submissions', () => {
 
   it('takes a headline and description only from freelancers, but not from employees', async () => {
     const writer = await makeUser('freelancer')
-    // The longest a freelancer can type: 72 and 400 visible Telugu letters.
-    const short = storyFields.parse({ ...story, title: 'క్ష్మి'.repeat(36), summary: 'స్త్రీ'.repeat(200), body: '' })
+    // The longest anyone can send: 70 and 400 characters.
+    const short = storyFields.parse({ ...story, title: 'అ'.repeat(70), summary: 'అ'.repeat(400), body: '' })
     try {
       const s = await createSubmission(writer, short)
       const claimed = await claimSubmission(editorA, s.id)

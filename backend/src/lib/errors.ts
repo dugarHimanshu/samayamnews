@@ -26,7 +26,9 @@ export const notFoundHandler: RequestHandler = (_req, _res, next) => next(notFou
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const requestId = req.id
   if (err instanceof ZodError) {
-    res.status(400).json({ error: { code: 'validation_failed', message: 'Invalid request', requestId, details: err.flatten() } })
+    // Say why when a text is too long, so the person knows to shorten it.
+    const tooLong = err.issues.find((i) => i.code === 'too_big' && i.message.endsWith('Please shorten it.'))
+    res.status(400).json({ error: { code: 'validation_failed', message: tooLong?.message ?? 'Invalid request', requestId, details: err.flatten() } })
     return
   }
   if (err instanceof HttpError) {

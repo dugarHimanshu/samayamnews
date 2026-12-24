@@ -18,12 +18,15 @@ export const CLAIM_MINUTES = 15
 /** Designation shown with the poster's name on a story (client's list). */
 export const AUTHOR_DESIGNATIONS = ['reporter', 'senior_reporter', 'correspondent'] as const
 
+/** Client's limits for every story, whoever sends or edits it. Every character counts, as in the app. */
+export const HEADLINE_MAX = 70
+export const DESCRIPTION_MAX = 400
+const tooLong = (what: string, max: number) => `${what} can be at most ${max} characters. Please shorten it.`
+
 export const storyFields = z.object({
-  // Roomy limits: one visible Telugu letter can take several units here. The app
-  // holds freelancers to 72 letters (headline) and 400 letters (description).
-  title: z.string().trim().min(5).max(400),
-  summary: z.string().trim().min(10).max(2_000),
-  body: z.string().trim().max(10_000), // empty for freelancers, see createSubmission
+  title: z.string().trim().min(5).max(HEADLINE_MAX, tooLong('The headline', HEADLINE_MAX)),
+  summary: z.string().trim().min(10).max(DESCRIPTION_MAX, tooLong('The description', DESCRIPTION_MAX)),
+  body: z.string().trim().max(DESCRIPTION_MAX, tooLong('The description', DESCRIPTION_MAX)), // empty for freelancers, see createSubmission
   language: z.string().trim().toLowerCase().regex(/^[a-z]{2,3}$/, 'ISO language code, e.g. te, en, hi'),
   categoryId: z.number().int().positive(),
   stateId: z.number().int().positive(),
@@ -340,7 +343,11 @@ export async function saveDraft(user: AuthUser, id: string, version: number, edi
 export async function publishSubmission(user: AuthUser, id: string, opts: { version: number; isBreaking: boolean; edits?: Partial<StoryFields> }) {
   const current = (await db.select().from(submissions).where(eq(submissions.id, id)).limit(1))[0]
   if (!current) throw notFound('Submission not found')
-  assertPublishLength(opts.edits?.body ?? current.body)
+  // Stories sent before these limits existed must be shortened before they go live.
+  const final = { ...current, ...opts.edits }
+  if (final.title.length > HEADLINE_MAX) throw badRequest(tooLong('The headline', HEADLINE_MAX))
+  if (Math.max(final.summary.length, final.body.length) > DESCRIPTION_MAX) throw badRequest(tooLong('The description', DESCRIPTION_MAX))
+  assertPublishLength(final.body)
   if (opts.edits) {
     await assertStoryRefs(opts.edits, current as Partial<StoryFields>)
     await assertOwnImage(opts.edits.coverMediaId, user)
