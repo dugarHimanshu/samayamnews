@@ -16,6 +16,7 @@ export interface ImageDto {
   medium: string | null
   large: string | null
   video?: string | null
+  poster?: string | null // still picture of a video, shown while it loads
 }
 
 function imageDto(m: Pick<MediaRow, 'variants' | 'status'> | null | undefined): ImageDto | null {
@@ -24,7 +25,7 @@ function imageDto(m: Pick<MediaRow, 'variants' | 'status'> | null | undefined): 
   if (v.video) {
     // Video covers: every size points at the video file; the app plays it when the URL is a video.
     const url = mediaUrl(v.video)
-    return { thumb: url, medium: url, large: url, video: url }
+    return { thumb: url, medium: url, large: url, video: url, poster: mediaUrl(v.poster) }
   }
   return { thumb: mediaUrl(v['320']), medium: mediaUrl(v['640']), large: mediaUrl(v['1080'] ?? v['640']) }
 }

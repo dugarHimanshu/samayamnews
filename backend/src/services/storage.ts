@@ -4,6 +4,9 @@ import { config } from '../config.js'
 export const RAW_BUCKET = 'raw' // private: original uploads, never served directly
 export const MEDIA_BUCKET = 'media' // public: processed WebP images and PDFs
 
+/** Where the cover photo of an uploaded video waits until it is processed: `<user>/<media>.mp4` → `<user>/<media>-cover.jpg`. */
+export const posterRawKey = (videoRawKey: string) => videoRawKey.replace(/\.[^./]+$/, '') + '-cover.jpg'
+
 let admin: SupabaseClient | null = null
 
 /** Service-role Supabase client (server-side only). */

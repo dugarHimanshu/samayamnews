@@ -8,6 +8,7 @@ class NewsArticle {
   final String source;
   final String publishedAt; // dd/MM/yyyy for display
   final String imageUrl;
+  final String posterUrl; // still picture of a video story; empty for photos and older videos
   final String location; // "village • mandal • district • state"
   final String content; // full body (empty in feed lists — load with NewsRepository.getArticle)
 
@@ -52,6 +53,7 @@ class NewsArticle {
     required this.source,
     required this.publishedAt,
     required this.imageUrl,
+    this.posterUrl = '',
     required this.location,
     required this.content,
     this.categorySlug = '',
@@ -92,6 +94,7 @@ class NewsArticle {
       source: (j['source'] ?? '').toString(),
       publishedAt: published == null ? '' : _fmt(published),
       imageUrl: (image['medium'] ?? image['large'] ?? '').toString(),
+      posterUrl: (image['poster'] ?? '').toString(),
       thumbUrl: (image['thumb'] ?? '').toString(),
       location: parts.join(' • '),
       content: (j['body'] ?? '').toString(),
@@ -168,6 +171,7 @@ class NewsArticle {
         language: language,
         isBreaking: isBreaking,
         publishedAtTime: publishedAtTime,
+        posterUrl: posterUrl,
         thumbUrl: thumbUrl,
         categoryTe: categoryTe,
         categoryHi: categoryHi,

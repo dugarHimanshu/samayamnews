@@ -30,7 +30,7 @@ import {
   submissionQuota,
   updateArticle,
 } from '../services/newsroom.js'
-import { RAW_BUCKET, supabaseAdmin } from '../services/storage.js'
+import { posterRawKey, RAW_BUCKET, supabaseAdmin } from '../services/storage.js'
 
 export const newsroomRouter = Router()
 newsroomRouter.use(noStore)
@@ -44,12 +44,19 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_PDF_BYTES = 50 * 1024 * 1024
 const VIDEO_TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp' }
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024 // matches the storage bucket's per-file limit
+export const MAX_VIDEO_SECONDS = 30
 
 // Photos: any signed-in user (readers attach one to birthday/anniversary wishes). Videos: newsroom only.
 newsroomRouter.post('/uploads', requireAuth, async (req, res) => {
   const body = parseBody(
     req,
-    z.object({ kind: z.enum(['image', 'pdf', 'video']), contentType: z.string(), sizeBytes: z.number().int().positive() }),
+    z.object({
+      kind: z.enum(['image', 'pdf', 'video']),
+      contentType: z.string(),
+      sizeBytes: z.number().int().positive(),
+      durationMs: z.number().int().positive().optional(), // videos; app versions before the 30-second limit do not send it
+      withPoster: z.boolean().optional(), // videos: also return an upload URL for a JPEG cover photo
+    }),
   )
   let ext: string
   if (body.kind === 'image') {
@@ -61,6 +68,8 @@ newsroomRouter.post('/uploads', requireAuth, async (req, res) => {
     ext = VIDEO_TYPES[body.contentType] ?? ''
     if (!ext) throw badRequest('Videos must be MP4, MOV, WebM or 3GP')
     if (body.sizeBytes > MAX_VIDEO_BYTES) throw badRequest('Videos must be 50 MB or smaller')
+    // One second of grace: encoders finish on a whole frame, not exactly at 30.0 s.
+    if ((body.durationMs ?? 0) > (MAX_VIDEO_SECONDS + 1) * 1000) throw badRequest(`Videos must be ${MAX_VIDEO_SECONDS} seconds or shorter`)
   } else {
     if (req.user!.role !== 'admin') throw forbidden('Only admins can upload PDFs')
     if (body.contentType !== 'application/pdf') throw badRequest('Expected application/pdf')
@@ -75,7 +84,13 @@ newsroomRouter.post('/uploads', requireAuth, async (req, res) => {
   await db.update(media).set({ rawKey }).where(eq(media.id, m!.id))
   const { data, error } = await supabaseAdmin().storage.from(RAW_BUCKET).createSignedUploadUrl(rawKey)
   if (error || !data) throw new Error(`Could not create upload URL: ${error?.message}`)
-  res.status(201).json({ mediaId: m!.id, bucket: RAW_BUCKET, path: data.path, token: data.token, uploadUrl: data.signedUrl })
+  let posterUploadUrl: string | undefined
+  if (body.kind === 'video' && body.withPoster) {
+    const poster = await supabaseAdmin().storage.from(RAW_BUCKET).createSignedUploadUrl(posterRawKey(rawKey))
+    if (poster.error || !poster.data) throw new Error(`Could not create cover upload URL: ${poster.error?.message}`)
+    posterUploadUrl = poster.data.signedUrl
+  }
+  res.status(201).json({ mediaId: m!.id, bucket: RAW_BUCKET, path: data.path, token: data.token, uploadUrl: data.signedUrl, posterUploadUrl })
 })
 
 /** Called after the file has been uploaded to the signed URL: queues resizing / EXIF stripping. */

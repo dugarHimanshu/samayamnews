@@ -3,6 +3,7 @@
 // "Reels" tab: full-screen, swipe-up feed of news stories that have a video.
 // Only the video on screen plays, and nothing plays while another tab is open.
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -132,6 +133,9 @@ class _ReelsScreenState extends State<ReelsScreen> {
   }
 }
 
+/// Phone-shaped videos fill the screen; wider ones are shown whole, with black bars.
+BoxFit reelFit(Size video) => video.height > 0 && video.width / video.height <= 0.65 ? BoxFit.cover : BoxFit.contain;
+
 class _Reel extends StatefulWidget {
   final NewsArticle article;
   final bool playing;
@@ -208,8 +212,21 @@ class _ReelState extends State<_Reel> {
             child: _failed
                 ? const Icon(Icons.videocam_off_rounded, color: Colors.white38, size: 56)
                 : !_ready
-                    ? const CircularProgressIndicator(color: Colors.white54)
-                    : AspectRatio(aspectRatio: _c!.value.aspectRatio, child: VideoPlayer(_c!)),
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (widget.article.posterUrl.isNotEmpty)
+                            CachedNetworkImage(imageUrl: widget.article.posterUrl, fit: BoxFit.contain, errorWidget: (_, _, _) => const SizedBox()),
+                          const Center(child: CircularProgressIndicator(color: Colors.white54)),
+                        ],
+                      )
+                    : SizedBox.expand(
+                        child: FittedBox(
+                          fit: reelFit(_c!.value.size),
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox(width: _c!.value.size.width, height: _c!.value.size.height, child: VideoPlayer(_c!)),
+                        ),
+                      ),
           ),
         ),
         // readability gradient

@@ -17,11 +17,13 @@ import '../../services/category_repository.dart';
 import '../../models/news_submission.dart';
 import '../../services/api_client.dart' show ApiException;
 import '../../services/submission_service.dart';
+import '../../services/video_prep.dart';
 import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/common/full_story_word_limit.dart';
 import '../../models/news_article.dart' show kAuthorDesignations;
 import '../../widgets/news/news_brand.dart';
 import 'my_submissions_screen.dart';
+import 'video_edit_screen.dart';
 import '../../widgets/common/text_limit.dart';
 
 // ============================================================
@@ -123,6 +125,10 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
   XFile? _pickedFile; // picked photo or video (works on web and mobile)
   Uint8List? _pickedBytes;
   bool _isVideo = false;
+  PreparedVideo? _video; // the trimmed, smaller copy that is uploaded (phones only)
+  String? _uploadedVideoId; // kept so that Retry does not upload the same video again
+  double? _uploadProgress; // 0–1 while a video is uploading
+  bool _uploadFailed = false;
 
   String? _userRole;
 
@@ -167,6 +173,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     _descriptionController.dispose();
     _sourceController.dispose();
     _authorController.dispose();
+    _video?.discard();
 
     super.dispose();
   }
@@ -412,7 +419,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                   child: const Icon(Icons.video_library_outlined, color: AppColors.green),
                 ),
                 title: const Text('Choose Video from Gallery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                subtitle: const Text('MP4, MOV, WEBM up to 50MB', style: TextStyle(fontSize: 11)),
+                subtitle: Text('Up to ${kMaxVideoLength.inSeconds} seconds; longer videos can be trimmed', style: const TextStyle(fontSize: 11)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickVideo(source: ImageSource.gallery);
@@ -471,6 +478,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
         _pickedFile = picked;
         _pickedBytes = data;
         _isVideo = false;
+        _setVideo(null);
       });
     } catch (_) {
       _showError('Could not select that image. Please try again.');
@@ -481,7 +489,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     try {
       final picked = await _imagePicker.pickVideo(
         source: source,
-        maxDuration: const Duration(minutes: 3),
+        maxDuration: kMaxVideoLength, // stops the camera; longer gallery videos are trimmed next
       );
 
       if (picked == null) return;
@@ -489,6 +497,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
       final extension = picked.name.split('.').last.toLowerCase();
       if (!kAllowedVideoExtensions.contains(extension)) {
         _showError('Please choose an MP4, MOV, WEBM or 3GP video.');
+        return;
+      }
+
+      if (!kIsWeb) {
+        await _prepareVideo(picked);
         return;
       }
 
@@ -511,11 +524,51 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
     }
   }
 
+  /// Opens the trim and cover screen, which returns a smaller copy of the video.
+  Future<void> _prepareVideo(XFile picked) async {
+    if (await picked.length() > kMaxSourceVideoMb * 1024 * 1024) {
+      _showError('This video file is too large. Please choose a shorter video.');
+      return;
+    }
+    final info = await const VideoPrep().probe(picked.path);
+    if (info.duration <= Duration.zero || info.resolution.isEmpty) {
+      _showError('This video could not be read. Please choose another one.');
+      return;
+    }
+    if (!mounted) return;
+    final video = await Navigator.push<PreparedVideo>(
+      context,
+      MaterialPageRoute(builder: (_) => VideoEditScreen(path: picked.path, info: info)),
+    );
+    if (video == null) return;
+    if (!mounted || video.sizeBytes > kMaxVideoSizeMb * 1024 * 1024) {
+      await video.discard();
+      _showError('This video is still too large. Please choose a shorter part.');
+      return;
+    }
+    setState(() {
+      _pickedFile = picked;
+      _pickedBytes = null;
+      _isVideo = true;
+      _setVideo(video);
+    });
+  }
+
+  /// Replaces the prepared video and forgets the upload of the old one. Call inside setState.
+  void _setVideo(PreparedVideo? video) {
+    _video?.discard();
+    _video = video;
+    _uploadedVideoId = null;
+    _uploadProgress = null;
+    _uploadFailed = false;
+  }
+
   void _removeMedia() {
     setState(() {
       _pickedFile = null;
       _pickedBytes = null;
       _isVideo = false;
+      _setVideo(null);
     });
   }
 
@@ -621,7 +674,25 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
       // Upload goes straight to storage via a signed URL; we get back a media id.
       String? coverMediaId;
 
-      if (_pickedFile != null) {
+      if (_video != null) {
+        try {
+          coverMediaId = _uploadedVideoId ??= await _submissionService.uploadVideo(
+            _video!,
+            onProgress: (p) {
+              if (mounted) setState(() => _uploadProgress = p);
+            },
+          );
+          _uploadFailed = false;
+        } catch (e) {
+          if (mounted) setState(() => _uploadFailed = true);
+          if (e is ApiException) {
+            _showFriendlyError(e); // too long, signed out…
+          } else {
+            _showError('The video was not uploaded. Your news is still here. Check the internet and tap Retry.');
+          }
+          return;
+        }
+      } else if (_pickedFile != null) {
         if (!identical(_uploadedBytes, _pickedBytes)) {
           _uploadedId = await _submissionService.uploadMedia(
             _pickedBytes!,
@@ -631,13 +702,16 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           _uploadedBytes = _pickedBytes;
         }
         coverMediaId = _uploadedId;
-        if (_direct) {
-          try {
-            await _submissionService.waitUntilReady(coverMediaId!);
-          } on ApiException catch (e) {
-            if (e.code == 'media_failed') _uploadedBytes = null; // send it afresh next time
-            rethrow;
+      }
+      if (_direct && coverMediaId != null) {
+        try {
+          await _submissionService.waitUntilReady(coverMediaId);
+        } on ApiException catch (e) {
+          if (e.code == 'media_failed') {
+            _uploadedBytes = null; // send it afresh next time
+            _uploadedVideoId = null;
           }
+          rethrow;
         }
       }
 
@@ -685,6 +759,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
       if (mounted) {
         setState(() {
           _submitting = false;
+          _uploadProgress = null;
         });
       }
     }
@@ -1932,8 +2007,8 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
             const Center(child: Icon(Icons.videocam_rounded, color: Colors.white70, size: 56))
           else
             AppMediaViewer(
-              file: File(_pickedFile!.path),
-              fit: BoxFit.cover,
+              file: File(_video?.path ?? _pickedFile!.path),
+              fit: BoxFit.contain, // show the whole video
               autoPlay: true,
               looping: true,
               showControls: true,
@@ -1948,13 +2023,13 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 _imageAction(
                   icon: Icons.refresh_rounded,
                   tooltip: 'Change media',
-                  onTap: _showMediaPickerModal,
+                  onTap: _submitting ? () {} : _showMediaPickerModal,
                 ),
                 const SizedBox(width: 7),
                 _imageAction(
                   icon: Icons.delete_outline_rounded,
                   tooltip: 'Remove media',
-                  onTap: _removeMedia,
+                  onTap: _submitting ? () {} : _removeMedia,
                 ),
               ],
             ),
@@ -2019,7 +2094,7 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
           const SizedBox(height: 5),
           Text(
             '• Photos: JPG, PNG, WEBP (up to $kMaxImageSizeMb MB)\n'
-            '• Videos: MP4, MOV, WEBM (up to $kMaxVideoSizeMb MB, max 3 min)\n'
+            '• Videos: up to ${kMaxVideoLength.inSeconds} seconds. Longer ones can be trimmed after you choose them.\n'
             '• Ensure you hold rights or have permission to publish the media.',
             style: GoogleFonts.inter(fontSize: 10, height: 1.4, color: Colors.black54),
           ),
@@ -2134,7 +2209,12 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                 borderRadius: BorderRadius.circular(18),
               ),
             ),
-            child: _submitting
+            child: _uploadProgress != null
+                ? Text(
+                    'UPLOADING VIDEO ${(_uploadProgress! * 100).round()}%',
+                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.black87),
+                  )
+                : _submitting
                 ? const SizedBox(
                     width: 21,
                     height: 21,
@@ -2156,9 +2236,11 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
                       Text(
                         _limitReached
                             ? 'DAILY LIMIT REACHED'
-                            : _direct
-                                ? 'PUBLISH NOW'
-                                : 'SUBMIT FOR EDITORIAL REVIEW',
+                            : _uploadFailed
+                                ? 'RETRY'
+                                : _direct
+                                    ? 'PUBLISH NOW'
+                                    : 'SUBMIT FOR EDITORIAL REVIEW',
                         style: GoogleFonts.inter(
                           fontSize: _direct ? 14 : 10,
                           fontWeight: FontWeight.w800,

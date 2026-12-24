@@ -118,7 +118,7 @@ async function enrich<T extends SubmissionRow>(rows: T[]) {
       coverImage:
         m && m.status === 'ready' && m.variants
           ? m.variants.video
-            ? { thumb: mediaUrl(m.variants.video), medium: mediaUrl(m.variants.video), large: mediaUrl(m.variants.video), video: mediaUrl(m.variants.video) }
+            ? { thumb: mediaUrl(m.variants.video), medium: mediaUrl(m.variants.video), large: mediaUrl(m.variants.video), video: mediaUrl(m.variants.video), poster: mediaUrl(m.variants.poster) }
             : { thumb: mediaUrl(m.variants['320']), medium: mediaUrl(m.variants['640']), large: mediaUrl(m.variants['1080']) }
           : null,
       coverImageStatus: m?.status ?? null,

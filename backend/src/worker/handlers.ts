@@ -4,9 +4,10 @@ import { db } from '../db/client.js'
 import { bookmarks, comments, contributorApplications, devices, likes, media, profiles, wishes } from '../db/schema.js'
 import { invalidate } from '../lib/cache.js'
 import { logger } from '../lib/logger.js'
+import { stripMp4Metadata } from '../lib/mp4.js'
 import { recountLikes } from '../services/counters.js'
 import type { DeleteAccountJob, ProcessMediaJob, SendPushJob } from '../services/jobs.js'
-import { MEDIA_BUCKET, RAW_BUCKET, supabaseAdmin } from '../services/storage.js'
+import { MEDIA_BUCKET, posterRawKey, RAW_BUCKET, supabaseAdmin } from '../services/storage.js'
 
 const WIDTHS = [320, 640, 1080] as const
 
@@ -29,16 +30,17 @@ export async function processMedia({ mediaId }: ProcessMediaJob) {
   }
 
   if (m.kind === 'video') {
-    // Stored as uploaded (no transcoding). Check the container signature so only real videos are served.
+    // The app shrinks videos before upload, so there is no transcoding here. Check the container signature so only real videos are served.
     const isMp4Family = input.subarray(4, 8).toString() === 'ftyp' // mp4 / mov / 3gp
     const isWebm = input.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
     if (!isMp4Family && !isWebm) return fail(mediaId, 'File is not a supported video')
+    if (isMp4Family) stripMp4Metadata(input) // phones write the GPS position into the file
     const ext = m.rawKey.split('.').pop() ?? 'mp4'
     const key = `${mediaId}/video.${ext}`
     const up = await storage.from(MEDIA_BUCKET).upload(key, input, { contentType: m.contentType, upsert: true, cacheControl: '31536000' })
     if (up.error) throw new Error(up.error.message)
-    await db.update(media).set({ status: 'ready', variants: { video: key }, error: null }).where(eq(media.id, mediaId))
-    await storage.from(RAW_BUCKET).remove([m.rawKey])
+    await db.update(media).set({ status: 'ready', variants: { video: key, ...(await processPoster(mediaId, m.rawKey)) }, error: null }).where(eq(media.id, mediaId))
+    await storage.from(RAW_BUCKET).remove([m.rawKey, posterRawKey(m.rawKey)])
     return
   }
 
@@ -65,6 +67,22 @@ export async function processMedia({ mediaId }: ProcessMediaJob) {
     .where(eq(media.id, mediaId))
   // The raw original (which may contain GPS EXIF) is no longer needed.
   await storage.from(RAW_BUCKET).remove([m.rawKey])
+}
+
+/** Cover photo of a video. Optional: a missing or broken one never holds back the video itself. */
+async function processPoster(mediaId: string, rawKey: string): Promise<{ poster?: string }> {
+  try {
+    const { data } = await supabaseAdmin().storage.from(RAW_BUCKET).download(posterRawKey(rawKey))
+    if (!data) return {}
+    const out = await sharp(Buffer.from(await data.arrayBuffer())).rotate().resize({ width: 720, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
+    const key = `${mediaId}/poster.webp`
+    const up = await supabaseAdmin().storage.from(MEDIA_BUCKET).upload(key, out, { contentType: 'image/webp', upsert: true, cacheControl: '31536000' })
+    if (up.error) throw new Error(up.error.message)
+    return { poster: key }
+  } catch (err) {
+    logger.warn({ err, mediaId }, 'Video cover photo skipped')
+    return {}
+  }
 }
 
 async function fail(mediaId: string, reason: string) {

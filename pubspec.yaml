@@ -30,6 +30,7 @@ dependencies:
   flutter_pdfview: ^1.4.5
   path_provider: ^2.1.6
   video_player: ^2.14.1
+  pro_video_editor: 2.61.0 # exact: it does the trimming and shrinking, so test before upgrading
   font_awesome_flutter: ^11.0.0
   url_launcher: ^6.3.3
 

@@ -165,7 +165,14 @@ class _NewsTile extends StatelessWidget {
                 child: img.isEmpty
                     ? Container(color: AppColors.greenTint, child: const Icon(Icons.article_outlined, color: Colors.black26))
                     : video
-                        ? Container(color: Colors.black87, child: const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 40))
+                        ? Container(
+                            color: Colors.black87,
+                            child: Stack(fit: StackFit.expand, children: [
+                              if (article.posterUrl.isNotEmpty)
+                                CachedNetworkImage(imageUrl: article.posterUrl, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox()),
+                              const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 40),
+                            ]),
+                          )
                         : CachedNetworkImage(imageUrl: img, fit: BoxFit.cover, errorWidget: (_, _, _) => Container(color: AppColors.greenTint)),
               ),
               Expanded(

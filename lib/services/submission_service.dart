@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io' show File;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -9,6 +11,7 @@ import 'auth_service.dart';
 import 'category_repository.dart';
 import 'location_repository.dart';
 import 'news_service.dart';
+import 'video_prep.dart';
 
 /// Reporter-side API calls: role/quota, image upload, submitting, and "my submissions".
 class SubmissionService {
@@ -62,6 +65,83 @@ class SubmissionService {
     final mediaId = ticket['mediaId'].toString();
     await _api.post('/uploads/$mediaId/complete');
     return mediaId;
+  }
+
+  /// Uploads a video prepared by [VideoPrep], with its cover photo. Tries again by itself when the
+  /// connection drops. Returns the media id to send as `coverMediaId`.
+  Future<String> uploadVideo(PreparedVideo video, {void Function(double progress)? onProgress}) async {
+    final ticket = await _api.post('/uploads', {
+      'kind': 'video',
+      'contentType': 'video/mp4',
+      'sizeBytes': video.sizeBytes,
+      'durationMs': video.duration.inMilliseconds,
+      'withPoster': video.poster != null,
+    }) as Map;
+    final posterUrl = ticket['posterUploadUrl']?.toString();
+    if (posterUrl != null && video.poster != null) {
+      try {
+        await http
+            .put(Uri.parse(posterUrl), headers: {'content-type': 'image/jpeg'}, body: video.poster)
+            .timeout(const Duration(seconds: 30));
+      } catch (_) {} // the cover is optional
+    }
+    final url = Uri.parse(ticket['uploadUrl'].toString());
+    for (var attempt = 1; ; attempt++) {
+      try {
+        await putFile(url, File(video.path), 'video/mp4', onProgress: onProgress);
+        break;
+      } catch (_) {
+        if (attempt == 3) throw Exception('Video upload failed. Check your internet connection and try again.');
+        await Future<void>.delayed(Duration(seconds: 2 * attempt));
+      }
+    }
+    final mediaId = ticket['mediaId'].toString();
+    await _api.post('/uploads/$mediaId/complete');
+    return mediaId;
+  }
+
+  /// Sends a file in small pieces, so the whole video is never in memory and progress can be shown.
+  /// Fails when nothing has moved for [stall], instead of waiting for ever.
+  static Future<void> putFile(
+    Uri url,
+    File file,
+    String contentType, {
+    void Function(double progress)? onProgress,
+    http.Client? client,
+    Duration stall = const Duration(seconds: 60),
+  }) async {
+    final total = await file.length();
+    final c = client ?? http.Client();
+    final stalled = Completer<Never>();
+    Timer? timer;
+    void moved() {
+      timer?.cancel();
+      timer = Timer(stall, () {
+        if (!stalled.isCompleted) stalled.completeError(TimeoutException('Upload stalled'));
+      });
+    }
+
+    var sent = 0;
+    final request = http.StreamedRequest('PUT', url)
+      ..contentLength = total
+      ..headers['content-type'] = contentType;
+    moved();
+    try {
+      final response = c.send(request);
+      final body = request.sink.addStream(file.openRead().map((chunk) {
+        sent += chunk.length;
+        moved();
+        onProgress?.call(total == 0 ? 1 : sent / total);
+        return chunk;
+      })).whenComplete(request.sink.close);
+      body.ignore(); // a broken connection is reported by the response
+      final res = await Future.any<http.StreamedResponse>([response, stalled.future]);
+      if (res.statusCode < 200 || res.statusCode >= 300) throw Exception('Upload failed (${res.statusCode})');
+    } finally {
+      timer?.cancel();
+      stalled.future.ignore();
+      c.close();
+    }
   }
 
   Future<String> uploadImage(Uint8List bytes, {required String fileName}) =>
