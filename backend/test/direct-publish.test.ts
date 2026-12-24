@@ -27,7 +27,7 @@ const publish = async (role: Role, over: object = {}) =>
 
 const addMedia = async (status: string) => {
   const [m] = await sql`INSERT INTO app.media (owner_id, kind, raw_key, content_type, size_bytes, status, variants)
-    VALUES (${users.editor.id}, 'image', 'test', 'image/jpeg', 1, ${status}, ${sql.json({ '320': 'a', '640': 'b', '1080': 'c' })}) RETURNING id`
+    VALUES (${users.editor.id}, 'image', 'test', 'image/jpeg', 1, ${status}, ${JSON.stringify({ '320': 'a', '640': 'b', '1080': 'c' })}::text::jsonb) RETURNING id`
   return m!.id as string
 }
 
