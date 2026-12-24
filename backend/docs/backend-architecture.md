@@ -169,7 +169,7 @@ The app registers its FCM token with `POST /v1/devices`. Devices subscribe to to
 | **Public (cached)** | `GET /feed`, `/feed/head`, `/articles/:id`, `/categories`, `/locations?parent=&level=`, `/search?q=`, `/magazines`, `/magazines/:id`, `/config` |
 | **Reader** | `GET/PATCH /me`, `DELETE /me`, `GET /me/bookmarks`, `PUT/DELETE /me/bookmarks/:articleId`, `PUT/DELETE /me/likes/:articleId`, `GET /me/state?ids=` (liked/saved flags), `POST /devices`, `POST /events` |
 | **Contributor** | `POST /uploads`, `POST /submissions`, `GET /me/submissions`, `GET /me/submissions/:id`, `GET /me/submission-quota` |
-| **Editor** | `GET /editor/queue`, `GET /editor/stats`, `POST /editor/submissions/:id/{claim,heartbeat,release,publish,reject}`, `PATCH /editor/submissions/:id`, `GET/PATCH/DELETE /editor/articles/:id`, `POST /editor/notifications` |
+| **Editor** | `GET /editor/queue`, `GET /editor/stats`, `POST /editor/articles` (direct upload: publishes at once), `POST /editor/submissions/:id/{claim,heartbeat,release,publish,reject}`, `PATCH /editor/submissions/:id`, `GET/PATCH/DELETE /editor/articles/:id`, `POST /editor/notifications` |
 | **Admin** | `GET /admin/stats` (one SQL query using `FILTER`), `GET /admin/users?q=&role=&cursor=`, `PATCH /admin/users/:id`, CRUD `/admin/ads`, `/admin/magazines`, `/admin/categories`, `GET /admin/ads/:id/report`, `PATCH /admin/config` |
 
 Every list endpoint uses cursor pagination with a maximum `limit` of 50. Errors share one shape: `{error: {code, message}}`.

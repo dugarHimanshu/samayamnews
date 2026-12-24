@@ -70,7 +70,7 @@ describe('wishes', () => {
     const photo = async (owner: string) => {
       const [m] = await sql`
         INSERT INTO app.media (owner_id, kind, status, raw_key, content_type, size_bytes, variants)
-        VALUES (${owner}, 'image', 'ready', ${'vitest/' + owner}, 'image/webp', 1, ${sql.json({ '1080': 'vitest/from.webp' })}) RETURNING id`
+        VALUES (${owner}, 'image', 'ready', ${'vitest/' + owner}, 'image/webp', 1, ${JSON.stringify({ '1080': 'vitest/from.webp' })}::text::jsonb) RETURNING id`
       return m!.id as string
     }
     const base = { kind: 'birthday' as const, recipientName: 'Ravi', message: 'Happy birthday!', fromNames: 'Suresh' }

@@ -118,7 +118,7 @@ async function enrich<T extends SubmissionRow>(rows: T[]) {
       coverImage:
         m && m.status === 'ready' && m.variants
           ? m.variants.video
-            ? { thumb: mediaUrl(m.variants.video), medium: mediaUrl(m.variants.video), large: mediaUrl(m.variants.video), video: mediaUrl(m.variants.video) }
+            ? { thumb: mediaUrl(m.variants.video), medium: mediaUrl(m.variants.video), large: mediaUrl(m.variants.video), video: mediaUrl(m.variants.video), poster: mediaUrl(m.variants.poster) }
             : { thumb: mediaUrl(m.variants['320']), medium: mediaUrl(m.variants['640']), large: mediaUrl(m.variants['1080']) }
           : null,
       coverImageStatus: m?.status ?? null,
@@ -339,6 +339,34 @@ export async function saveDraft(user: AuthUser, id: string, version: number, edi
   })
 }
 
+/** The live article made from a submission row. */
+async function insertArticle(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], s: SubmissionRow, user: AuthUser, isBreaking: boolean) {
+  const [a] = await tx
+    .insert(articles)
+    .values({
+      submissionId: s.id,
+      title: s.title,
+      summary: s.summary,
+      body: s.body,
+      language: s.language,
+      categoryId: s.categoryId,
+      stateId: s.stateId,
+      districtId: s.districtId,
+      mandalId: s.mandalId,
+      villageId: s.villageId,
+      coverMediaId: s.coverMediaId,
+      authorName: s.authorName,
+      authorDesignation: s.authorDesignation,
+      source: s.source,
+      relatedArticleId: s.relatedArticleId,
+      relatedAnchor: s.relatedArticleId ? s.relatedAnchor : null,
+      isBreaking,
+      publishedBy: user.id,
+    })
+    .returning()
+  return a!
+}
+
 /** Publish = one transaction: verify claim → create article → mark submission published → audit event. */
 export async function publishSubmission(user: AuthUser, id: string, opts: { version: number; isBreaking: boolean; edits?: Partial<StoryFields> }) {
   const current = (await db.select().from(submissions).where(eq(submissions.id, id)).limit(1))[0]
@@ -359,37 +387,69 @@ export async function publishSubmission(user: AuthUser, id: string, opts: { vers
       .where(and(eq(submissions.id, id), eq(submissions.version, opts.version), holdsClaim(user)))
       .returning()
     if (!s) throw conflict('stale_or_unclaimed', 'This story changed elsewhere or your review lock expired. Reload and try again.')
-    const [a] = await tx
-      .insert(articles)
-      .values({
-        submissionId: s.id,
-        title: s.title,
-        summary: s.summary,
-        body: s.body,
-        language: s.language,
-        categoryId: s.categoryId,
-        stateId: s.stateId,
-        districtId: s.districtId,
-        mandalId: s.mandalId,
-        villageId: s.villageId,
-        coverMediaId: s.coverMediaId,
-        authorName: s.authorName,
-        authorDesignation: s.authorDesignation,
-        source: s.source,
-        relatedArticleId: s.relatedArticleId,
-        relatedAnchor: s.relatedArticleId ? s.relatedAnchor : null,
-        isBreaking: opts.isBreaking,
-        publishedBy: user.id,
-      })
-      .returning()
-    await tx.insert(submissionEvents).values({ submissionId: id, actorId: user.id, type: 'published', payload: { articleId: a!.id } })
-    return a!
+    const a = await insertArticle(tx, s, user, opts.isBreaking)
+    await tx.insert(submissionEvents).values({ submissionId: id, actorId: user.id, type: 'published', payload: { articleId: a.id } })
+    return a
   })
   afterArticleChange()
   if (article.isBreaking) {
     await enqueue(QUEUES.sendPush, { articleId: article.id, topic: 'all', title: article.title, body: article.summary })
   }
   return article
+}
+
+/** `requestId` is made by the app: sending the same request again (slow network) never publishes the story twice. */
+export const directStory = storyFields.extend({ requestId: z.string().uuid() })
+
+/**
+ * Direct upload: an editor or admin publishes their own story at once, with no second person's approval.
+ * A submission row is still kept, so statistics and the audit trail work as for every other story.
+ */
+export async function publishDirect(user: AuthUser, input: z.infer<typeof directStory>) {
+  if (user.role !== 'editor' && user.role !== 'admin') throw forbidden('Only editors and admins can publish directly')
+  const { requestId, ...story } = input
+  const already = await directArticle(user, requestId)
+  if (already) return already
+  if (story.body.length < 20) throw badRequest('Please write the full story (at least 20 characters).')
+  assertPublishLength(story.body)
+  await assertStoryRefs(story)
+  await assertOwnImage(story.coverMediaId, user)
+  if (story.coverMediaId) {
+    const [m] = await db.select({ status: media.status }).from(media).where(eq(media.id, story.coverMediaId)).limit(1)
+    if (m?.status === 'failed') throw badRequest('The photo or video could not be used. Please choose another one.')
+    if (m?.status !== 'ready') throw conflict('media_not_ready', 'The photo or video is still being prepared. Please try again in a moment.')
+  }
+  const article = await db.transaction(async (tx) => {
+    const [s] = await tx
+      .insert(submissions)
+      .values({ ...story, id: requestId, submitterId: user.id, status: 'published' })
+      .onConflictDoNothing()
+      .returning()
+    if (!s) return null
+    const a = await insertArticle(tx, s, user, false)
+    await tx.insert(submissionEvents).values([
+      { submissionId: s.id, actorId: user.id, type: 'submitted' },
+      { submissionId: s.id, actorId: user.id, type: 'published', payload: { articleId: a.id, direct: true } },
+    ])
+    return a
+  })
+  if (!article) {
+    // The same request arrived twice at once: the other one has just published it.
+    const other = await directArticle(user, requestId)
+    if (!other) throw conflict('duplicate_request', 'This story was already sent. Please refresh.')
+    return other
+  }
+  afterArticleChange()
+  return article
+}
+
+async function directArticle(user: AuthUser, requestId: string) {
+  const [a] = await db
+    .select()
+    .from(articles)
+    .where(and(eq(articles.submissionId, requestId), eq(articles.publishedBy, user.id)))
+    .limit(1)
+  return a
 }
 
 export async function rejectSubmission(user: AuthUser, id: string, reason: string) {
