@@ -48,7 +48,7 @@ const page = (id, title, desc, body) => `<!doctype html>
 <meta name="theme-color" content="#1f6342"><link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=9"></head><body>
+<link rel="stylesheet" href="style.css?v=10"></head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" width="52" height="37" alt="Minute 2 Minute"><span>Minute 2 Minute</span></a>
 <nav aria-label="Main">${nav.map(([h, t]) => `<a href="${h}.html"${h === id ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></div></header>
@@ -78,10 +78,14 @@ const closing = `<section class="deep end"><div class="wrap"><img src="img/logo.
 
 const pages = {
 index: ['Minute 2 Minute (M2M) – Telugu short news app', 'Short local news from Telangana and Andhra Pradesh in Telugu. An app from Sreeja Sree Publication, Mahabubnagar.', `
-<div class="hero"><div class="wrap"><div class="say"><h1>Your district’s news, in a minute</h1>
+<div class="hero"><div class="wrap"><div class="say"><p class="by"><img src="img/samayam.jpg" width="420" height="126" alt=""><span>From the publishers of Vekuva Samayam</span></p><h1>Your district’s news, in a minute</h1>
 <p class="te" lang="te">మీ జిల్లా వార్తలు.. నిమిషాల్లో</p>
-<p>Minute 2 Minute brings you short local stories in Telugu, from towns, mandals and villages across Telangana and Andhra Pradesh.</p><div class="btns">${play}<a class="btn ghost" href="#how">See how it works</a></div></div>
-<div class="stage"><div class="phones">${iphone('app-news.jpg', 498, 1049, 'A news story in the app: a photo, a Telugu headline and a short description', 'Show the news screen', 'front')}${iphone('app-menu.jpg', 427, 899, 'The app menu in Telugu', 'Show the menu screen', 'grey')}</div></div></div></div>
+<p>Minute 2 Minute brings you short local stories in Telugu, from towns, mandals and villages across Telangana and Andhra Pradesh.</p><div class="btns">${play}<a class="btn ghost" href="#how">See how it works</a></div>
+<ul class="nums"><li><strong>${telangana.length + andhra.length}</strong>districts in two states</li><li><strong>30 sec</strong>video reels</li><li><strong>3</strong>languages</li></ul></div>
+<div class="stage"><div class="phones">${iphone('app-news.jpg', 498, 1049, 'A news story in the app: a photo, a Telugu headline and a short description', 'Show the news screen', 'front')}${iphone('app-menu.jpg', 427, 899, 'The app menu in Telugu', 'Show the menu screen', 'grey')}</div>
+<div class="tags" aria-hidden="true"><p class="tag t1">${icon('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>')}<span>${te('మహబూబ్‌నగర్')}<small>Your district first</small></span></p>
+<p class="tag t2">${icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>')}<span>Video reels<small>Up to 30 seconds</small></span></p>
+<p class="tag t3">${icon('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>')}<span>WhatsApp share<small>One tap</small></span></p></div></div></div></div>
 ${strip('News categories in the app', categories.map(([t, e]) => `${te(t)} <small>${e}</small>`))}
 <section><div class="wrap split about"><div><h2>A newspaper’s newsroom, in a short news app</h2>
 <p class="lead">M2M stands for Minute 2 Minute. Each story gives you the photo, the headline and the main facts on one screen, in Telugu. You know what happened in your area without reading a full page.</p>
