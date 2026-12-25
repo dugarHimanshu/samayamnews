@@ -7,6 +7,7 @@ export const QUEUES = {
   processMedia: 'process-media',
   deleteAccount: 'delete-account',
   sendPush: 'send-push',
+  cleanup: 'cleanup',
 } as const
 
 export interface ProcessMediaJob {
@@ -44,6 +45,7 @@ export async function enqueue<T extends object>(queue: (typeof QUEUES)[keyof typ
     await b.send(queue, data, { retryLimit: opts.retryLimit ?? 3, retryDelay: 10, retryBackoff: true })
   } catch (err) {
     // Jobs are best-effort side effects; the request that triggered them already succeeded.
+    // A lost account deletion is found again by the hourly clean-up.
     logger.error({ err, queue }, 'Failed to enqueue job')
   }
 }

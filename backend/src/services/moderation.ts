@@ -55,7 +55,7 @@ export async function deleteArticle(admin: AuthUser, id: string) {
 
 // ------------------------------------------------------------------ remove reporter / freelancer
 
-export const REMOVABLE_ROLES = ['employee', 'freelancer'] as const
+const REMOVABLE_ROLES = ['employee', 'freelancer'] as const
 
 /** Reporters and freelancers (active ones first), for the admin list with a Remove button. */
 export async function contributors() {
@@ -67,17 +67,15 @@ export async function contributors() {
 }
 
 /**
- * Removes a reporter/freelancer: blocks sign-in (Supabase ban + disabled flag checked on every
+ * Removes a reader, reporter or freelancer: blocks sign-in (Supabase ban + disabled flag checked on every
  * request), drops their newsroom role and withdraws stories still waiting for review.
- * Articles they already published stay in the app.
+ * Articles they already published stay in the app. Editors and admins must be given another role first.
  */
 export async function removeContributor(admin: AuthUser, userId: string) {
   if (userId === admin.id) throw badRequest('You cannot remove yourself')
   const [p] = await db.select().from(profiles).where(eq(profiles.id, userId)).limit(1)
   if (!p || p.deletedAt) throw notFound('User not found')
-  if (!REMOVABLE_ROLES.includes(p.role as (typeof REMOVABLE_ROLES)[number]) && !p.disabledAt) {
-    throw badRequest('Only reporters and freelancers can be removed here')
-  }
+  if (p.role === 'editor' || p.role === 'admin') throw badRequest('Change this person’s role to Reader first')
   await db.transaction(async (tx) => {
     await tx.update(profiles).set({ disabledAt: new Date(), role: 'reader' }).where(eq(profiles.id, userId))
     const open = await tx
@@ -93,4 +91,13 @@ export async function removeContributor(admin: AuthUser, userId: string) {
   // Also stop new sign-ins and token refreshes at the auth server (~100 years).
   const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, { ban_duration: '876000h' })
   if (error) throw new Error(`Account disabled, but sign-in block failed: ${error.message}`)
+}
+
+/** Lets a removed person sign in again, as a reader. */
+export async function restoreUser(userId: string) {
+  const [p] = await db.update(profiles).set({ disabledAt: null }).where(and(eq(profiles.id, userId), isNull(profiles.deletedAt))).returning({ id: profiles.id })
+  if (!p) throw notFound('User not found')
+  forgetUser(userId)
+  const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, { ban_duration: 'none' })
+  if (error) throw new Error(`Account enabled, but sign-in is still blocked: ${error.message}`)
 }

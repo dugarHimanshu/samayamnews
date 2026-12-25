@@ -29,6 +29,7 @@ export async function listComments(articleId: string, params: { cursor?: string;
       and(
         eq(comments.articleId, articleId),
         isNull(comments.deletedAt),
+        sql`EXISTS (SELECT 1 FROM app.articles a WHERE a.id = ${comments.articleId} AND a.status = 'live')`,
         params.viewerId
           ? sql`NOT EXISTS (SELECT 1 FROM app.user_blocks b WHERE b.user_id = ${params.viewerId} AND b.blocked_id = ${comments.userId})`
           : undefined,
@@ -48,12 +49,13 @@ export async function listComments(articleId: string, params: { cursor?: string;
 export async function addComment(user: AuthUser, articleId: string, body: string) {
   const [a] = await db.select({ id: articles.id }).from(articles).where(and(eq(articles.id, articleId), eq(articles.status, 'live'))).limit(1)
   if (!a) throw notFound('Article not found')
-  // Light spam guard: at most 5 comments per user per minute.
-  const [{ n }] = (await db.execute<{ n: number }>(
-    sql`SELECT count(*)::int AS n FROM app.comments WHERE user_id = ${user.id} AND created_at > now() - interval '1 minute'`,
-  )) as unknown as [{ n: number }]
-  if (n >= 5) throw tooMany('comment_rate', 'You are commenting too fast. Please wait a minute.')
   const row = await db.transaction(async (tx) => {
+    // Light spam guard: at most 5 comments per user per minute. The lock makes comments sent together wait for each other.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${'comment:' + user.id}))`)
+    const [{ n }] = (await tx.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM app.comments WHERE user_id = ${user.id} AND created_at > now() - interval '1 minute'`,
+    )) as unknown as [{ n: number }]
+    if (n >= 5) throw tooMany('comment_rate', 'You are commenting too fast. Please wait a minute.')
     const [c] = await tx.insert(comments).values({ articleId, userId: user.id, body }).returning()
     await tx
       .insert(articleStats)
@@ -72,7 +74,12 @@ export async function deleteComment(user: AuthUser, id: string) {
   if (!c || c.deletedAt) throw notFound('Comment not found')
   if (c.userId !== user.id && !MODERATORS.includes(user.role)) throw forbidden('You can only delete your own comments')
   await db.transaction(async (tx) => {
-    await tx.update(comments).set({ deletedAt: new Date(), deletedBy: user.id }).where(eq(comments.id, id))
+    const gone = await tx
+      .update(comments)
+      .set({ deletedAt: new Date(), deletedBy: user.id })
+      .where(and(eq(comments.id, id), isNull(comments.deletedAt)))
+      .returning({ id: comments.id })
+    if (!gone.length) return // deleted by someone else a moment ago; count it once
     await tx.update(commentReports).set({ resolvedAt: new Date() }).where(and(eq(commentReports.commentId, id), isNull(commentReports.resolvedAt)))
     await tx.update(articleStats).set({ comments: sql`greatest(${articleStats.comments} - 1, 0)` }).where(eq(articleStats.articleId, c.articleId))
   })

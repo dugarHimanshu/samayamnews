@@ -9,7 +9,7 @@ import { decodeCursor, encodeCursor } from '../lib/cursor.js'
 import { badRequest, notFound } from '../lib/errors.js'
 import { limitSchema, parseBody, parseParams, parseQuery, uuidParam } from '../lib/validate.js'
 import { listApplications, reviewApplication } from '../services/applications.js'
-import { adminArticles, contributors, deleteArticle, removeContributor } from '../services/moderation.js'
+import { adminArticles, contributors, deleteArticle, removeContributor, restoreUser } from '../services/moderation.js'
 import { reviewInput } from './applications.js'
 
 export const adminRouter = Router()
@@ -82,9 +82,14 @@ adminRouter.get('/contributors', async (_req, res) => {
   res.json({ items: await contributors() })
 })
 
-/** Remove a reporter/freelancer: they can no longer sign in or upload; their published news stays. */
+/** Remove a reader, reporter or freelancer: they can no longer sign in or upload; their published news stays. */
 adminRouter.post('/users/:id/remove', async (req, res) => {
   await removeContributor(req.user!, parseParams(req, uuidParam).id)
+  res.status(204).end()
+})
+
+adminRouter.post('/users/:id/restore', async (req, res) => {
+  await restoreUser(parseParams(req, uuidParam).id)
   res.status(204).end()
 })
 

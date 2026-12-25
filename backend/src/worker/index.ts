@@ -1,6 +1,6 @@
 import { logger } from '../lib/logger.js'
 import { getBoss, QUEUES, stopBoss, type DeleteAccountJob, type ProcessMediaJob, type SendPushJob } from '../services/jobs.js'
-import { deleteAccount, processMedia, sendPush } from './handlers.js'
+import { cleanup, deleteAccount, processMedia, sendPush } from './handlers.js'
 
 export async function startWorkers() {
   const boss = await getBoss()
@@ -13,6 +13,8 @@ export async function startWorkers() {
   await boss.work<SendPushJob>(QUEUES.sendPush, async (jobs) => {
     for (const j of jobs) await sendPush(j.data)
   })
+  await boss.work(QUEUES.cleanup, async () => cleanup())
+  await boss.schedule(QUEUES.cleanup, '30 * * * *')
   logger.info('Background workers started')
 }
 

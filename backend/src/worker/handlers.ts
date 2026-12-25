@@ -1,4 +1,4 @@
-import { and, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm'
 import sharp, { type Metadata } from 'sharp'
 import { db } from '../db/client.js'
 import { bookmarks, commentReports, comments, contributorApplications, devices, likes, media, profiles, userBlocks, wishes } from '../db/schema.js'
@@ -8,14 +8,28 @@ import { stripMp4Metadata } from '../lib/mp4.js'
 import { recountLikes } from '../services/counters.js'
 import type { DeleteAccountJob, ProcessMediaJob, SendPushJob } from '../services/jobs.js'
 import { MEDIA_BUCKET, posterRawKey, RAW_BUCKET, supabaseAdmin } from '../services/storage.js'
+import { MAX_BYTES } from '../services/uploads.js'
 
 const WIDTHS = [320, 640, 1080] as const
+
+// A small file can hold a huge picture and use up the server's memory, so the size in pixels is limited too.
+const MAX_PIXELS = 50_000_000
+const IMAGE_FORMATS = ['jpeg', 'png', 'webp']
+sharp.cache(false)
+sharp.concurrency(1)
+const openImage = (input: Buffer) => sharp(input, { limitInputPixels: MAX_PIXELS })
 
 /** Resize to WebP variants and strip all metadata (EXIF/GPS) so reporters' locations never leak. */
 export async function processMedia({ mediaId }: ProcessMediaJob) {
   const m = (await db.select().from(media).where(eq(media.id, mediaId)).limit(1))[0]
   if (!m || m.status === 'ready') return
   const storage = supabaseAdmin().storage
+  // The app says how large the file is, but the upload link accepts more. Look before loading it into memory.
+  const { data: info } = await storage.from(RAW_BUCKET).info(m.rawKey)
+  if (info?.size && info.size > MAX_BYTES[m.kind]) {
+    await storage.from(RAW_BUCKET).remove([m.rawKey])
+    return fail(mediaId, 'The file is too large')
+  }
   const { data: blob, error } = await storage.from(RAW_BUCKET).download(m.rawKey)
   if (error || !blob) throw new Error(`Download failed for ${m.rawKey}: ${error?.message}`)
   const input = Buffer.from(await blob.arrayBuffer())
@@ -46,14 +60,21 @@ export async function processMedia({ mediaId }: ProcessMediaJob) {
 
   let meta: Metadata
   try {
-    meta = await sharp(input).metadata()
+    meta = await sharp(input).metadata() // reads the header only
   } catch {
     return fail(mediaId, 'File is not a readable image')
   }
+  if (!IMAGE_FORMATS.includes(meta.format ?? '')) return fail(mediaId, 'Images must be JPEG, PNG or WebP')
+  if ((meta.width ?? 0) * (meta.height ?? 0) > MAX_PIXELS) return fail(mediaId, 'The photo is too large. Please send a smaller one.')
   const variants: Record<string, string> = {}
   for (const width of WIDTHS) {
     // .rotate() applies EXIF orientation; sharp drops all metadata by default on output.
-    const out = await sharp(input).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
+    let out: Buffer
+    try {
+      out = await openImage(input).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
+    } catch {
+      return fail(mediaId, 'The photo is damaged. Please choose it again.')
+    }
     const key = `${mediaId}/${width}.webp`
     const up = await storage
       .from(MEDIA_BUCKET)
@@ -72,9 +93,12 @@ export async function processMedia({ mediaId }: ProcessMediaJob) {
 /** Cover photo of a video. Optional: a missing or broken one never holds back the video itself. */
 async function processPoster(mediaId: string, rawKey: string): Promise<{ poster?: string }> {
   try {
-    const { data } = await supabaseAdmin().storage.from(RAW_BUCKET).download(posterRawKey(rawKey))
+    const raw = supabaseAdmin().storage.from(RAW_BUCKET)
+    const { data: info } = await raw.info(posterRawKey(rawKey))
+    if (!info || (info.size ?? 0) > MAX_BYTES.image) return {}
+    const { data } = await raw.download(posterRawKey(rawKey))
     if (!data) return {}
-    const out = await sharp(Buffer.from(await data.arrayBuffer())).rotate().resize({ width: 720, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
+    const out = await openImage(Buffer.from(await data.arrayBuffer())).rotate().resize({ width: 720, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
     const key = `${mediaId}/poster.webp`
     const up = await supabaseAdmin().storage.from(MEDIA_BUCKET).upload(key, out, { contentType: 'image/webp', upsert: true, cacheControl: '31536000' })
     if (up.error) throw new Error(up.error.message)
@@ -113,7 +137,7 @@ export async function deleteAccount({ userId }: DeleteAccountJob) {
     await tx.delete(comments).where(eq(comments.userId, userId))
   })
   invalidate('feed:')
-  await deleteUnusedMedia(userId)
+  await deleteUnusedMedia(eq(media.ownerId, userId))
   await db
     .update(profiles)
     .set({ email: null, fullName: 'Deleted user', homeDistrictId: null, deletedAt: new Date() })
@@ -123,14 +147,28 @@ export async function deleteAccount({ userId }: DeleteAccountJob) {
   if (error && !/not found/i.test(error.message)) throw new Error(error.message)
 }
 
-/** Delete the user's uploads that no story, ad, magazine or other wish uses. Files go first, so a retry still finds the rows. */
-async function deleteUnusedMedia(userId: string) {
+/**
+ * Hourly: remove uploads that were never finished or were refused (after a day), and finish account
+ * deletions whose job was lost.
+ */
+export async function cleanup() {
+  await deleteUnusedMedia(and(inArray(media.status, ['pending', 'failed']), sql`${media.createdAt} < now() - interval '1 day'`)!, 500)
+  const left = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(and(sql`${profiles.deletedAt} < now() - interval '1 hour'`, isNotNull(profiles.email)))
+    .limit(50)
+  for (const { id } of left) await deleteAccount({ userId: id })
+}
+
+/** Delete these uploads where no story, ad, magazine or other wish uses. Files go first, so a retry still finds the rows. */
+async function deleteUnusedMedia(which: SQL, limit = 10_000) {
   const unused = await db
     .select()
     .from(media)
     .where(
       and(
-        eq(media.ownerId, userId),
+        which,
         sql`NOT EXISTS (SELECT 1 FROM app.submissions x WHERE x.cover_media_id = ${media.id})`,
         sql`NOT EXISTS (SELECT 1 FROM app.articles x WHERE x.cover_media_id = ${media.id})`,
         sql`NOT EXISTS (SELECT 1 FROM app.ads x WHERE x.image_media_id = ${media.id})`,
@@ -138,10 +176,11 @@ async function deleteUnusedMedia(userId: string) {
         sql`NOT EXISTS (SELECT 1 FROM app.wishes x WHERE ${media.id} IN (x.photo_media_id, x.spouse_photo_media_id, x.from_photo_media_id))`,
       ),
     )
+    .limit(limit)
   const storage = supabaseAdmin().storage
   for (let i = 0; i < unused.length; i += 100) {
     const batch = unused.slice(i, i + 100)
-    const files = { [RAW_BUCKET]: batch.map((m) => m.rawKey), [MEDIA_BUCKET]: batch.flatMap((m) => Object.values(m.variants ?? {})) }
+    const files = { [RAW_BUCKET]: batch.flatMap((m) => (m.kind === 'video' ? [m.rawKey, posterRawKey(m.rawKey)] : [m.rawKey])), [MEDIA_BUCKET]: batch.flatMap((m) => Object.values(m.variants ?? {})) }
     for (const [bucket, keys] of Object.entries(files)) {
       if (!keys.length) continue
       const { error } = await storage.from(bucket).remove(keys)
