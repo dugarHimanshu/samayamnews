@@ -155,7 +155,7 @@ ${top('Privacy policy', `Last updated ${d.updated}. This policy covers the Minut
 <h2>Who else handles data</h2><p>We do not sell personal data. These companies process it so the app can work:</p>
 <ul><li><strong>Supabase:</strong> accounts, database and uploaded files</li><li><strong>Render:</strong> runs our app server</li><li><strong>Google Translate:</strong> receives the text of a story when it is translated</li><li><strong>OpenStreetMap:</strong> supplies map images, and so receives your IP address and the area of the map you view</li><li><strong>Google Fonts:</strong> supplies lettering for the app and this website, and so receives your IP address</li></ul>
 <p>Some of these companies may keep data on servers outside India. We may also share data when the law requires it.</p>
-<h2>How long we keep it</h2><p>We keep account data while your account is open. When you delete your account, your profile is anonymised and your saved stories and likes are removed. The <a href="delete-account.html">delete account page</a> explains exactly what is removed and what stays.</p>
+<h2>How long we keep it</h2><p>We keep account data while your account is open. When you delete your account, your profile is anonymised and your saved stories, likes, comments, wishes and correspondent application are deleted. The <a href="delete-account.html">delete account page</a> explains exactly what is removed and what stays.</p>
 <h2>Security</h2><p>Data travels between the app and our servers over encrypted connections, and only authorised staff can use the newsroom tools. No system is completely secure, so please use a strong password.</p>
 <h2>Your rights</h2><p>You can ask to see, correct or delete your personal data, or withdraw a permission you gave. Write to ${email} or call us. If you are not satisfied, write to our <a href="contact.html#complaints">Grievance Officer</a>.</p>
 <h2>Children</h2><p>The app is meant for a general audience and is not directed at children. Anyone under 18 should create an account or send photos only with a parent’s consent. If a child has given us data without it, contact us and we will remove it.</p>
@@ -166,7 +166,7 @@ ${top('Terms and community rules', `Last updated ${d.updated}. By using the Minu
 <div class="doc"><h2>Using the app</h2><p>The app is published by ${d.company}. You may read it for free without an account. If you create one, give correct details and keep your password private.</p>
 <h2 id="rules">What you must not post</h2><p>These rules apply to news reports, photos, comments, wishes and adverts. Do not post:</p>
 <ul><li>false news, or anything you know to be misleading</li><li>hate or abuse against a person, caste, religion, gender, region or community</li><li>threats, bullying, or calls for violence</li><li>nudity or sexual content, or anything that harms or exploits children</li><li>someone’s phone number, address or private photo without their permission</li><li>photos, videos or writing that belong to someone else</li><li>scams, spam, or adverts for illegal goods or services</li><li>anything else that breaks Indian law</li></ul>
-<h2>Reporting a problem</h2><p>To report a comment, story, wish or advert, <a href="contact.html#complaints">contact us</a> with the headline or a screenshot. We may remove content or close accounts that break these rules.</p>
+<h2>Reporting a problem</h2><p>To report a comment, open the menu next to it in the app. To report a story, wish or advert, <a href="contact.html#complaints">contact us</a> with the headline or a screenshot. We may remove content or close accounts that break these rules.</p>
 <h2>What you send us</h2><p>You remain the owner of what you send. By sending it, you allow us to edit, publish and share it in the app, in our newspaper and on our other channels. You confirm that it is yours to send, that the facts are correct, and that the people in photos have agreed where needed.</p><p>Our editors decide what is published. We may refuse, shorten or remove anything.</p>
 <h2>Copyright</h2><p>Our stories, photos, logos and design are protected by copyright. You may share stories for personal use. Ask us in writing before copying or republishing them. If something in the app uses your work without permission, contact us with proof of ownership.</p>
 <h2>Adverts</h2><p>Adverts are the responsibility of the advertiser. Please check an offer yourself before you pay or share your details.</p>
@@ -179,9 +179,9 @@ ${top('Delete your account', `How to delete your Minute 2 Minute (M2M) account a
 <h2>Without the app</h2><div class="box"><p>Email ${email} from the address you signed up with. Use the subject <strong>Delete my account</strong>.</p><p>You can also call ${d.phones.join(' or ')}. We will confirm that the account is yours, then delete it within 30 days.</p></div>
 <h2>What happens to your data</h2><div class="tbl"><table><thead><tr><th>Data</th><th>When you delete your account</th></tr></thead><tbody>
 <tr><td>Email, name and home district on your profile</td><td>Removed</td></tr><tr><td>Sign-in</td><td>Disabled permanently</td></tr><tr><td>Saved stories and likes</td><td>Deleted</td></tr>
-<tr><td>Comments</td><td>Stay, shown as “Deleted user”. Ask us and we will remove them too.</td></tr>
-<tr><td>Reporter or correspondent application (name, mobile, email, address)</td><td>Ask us by email or phone and we will delete it within 30 days</td></tr>
-<tr><td>Wishes and photos you sent</td><td>Ask us by email or phone and we will delete them within 30 days</td></tr>
+<tr><td>Comments</td><td>Deleted</td></tr>
+<tr><td>Reporter or correspondent application (name, mobile, email, address)</td><td>Deleted</td></tr>
+<tr><td>Wishes and the photos in them</td><td>Deleted</td></tr>
 <tr><td>Published news reports, with the writer’s name</td><td>Kept as part of our news record</td></tr>
 </tbody></table></div>
 <h2>Delete some data, but keep the account</h2><p>You can remove saved stories and likes yourself in the app. To remove a comment, wish, photo or application, write to us with the details.</p></div>`],
