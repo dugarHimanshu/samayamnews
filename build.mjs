@@ -16,6 +16,29 @@ const play = d.playStoreUrl ? `<a class="btn" href="${d.playStoreUrl}">Get it on
 // An app screen inside an iPhone: metal rim, side buttons, black bezel, Dynamic Island, glass shine
 const iphone = (img, w, h, alt, label, cls) => `<button class="iphone ${cls}" aria-label="${label}"><i class="keys"></i><span class="bezel"><span class="screen"><img src="img/${img}" width="${w}" height="${h}" alt="${alt}"><i class="island"></i><i class="bar"></i><i class="shine"></i></span></span></button>`
 
+// A moving strip. The second copy only fills the loop, so screen readers skip it. Hover, tap or focus pauses it.
+const strip = (label, items, cls = '') => {
+  const row = (extra) => `<ul${extra}>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`
+  return `<div class="strip ${cls}" role="group" tabindex="0" aria-label="${label}"><div class="belt">${row('')}${row(' aria-hidden="true"')}</div></div>`
+}
+const te = (t) => `<span lang="te">${t}</span>`
+// The categories readers see in the app, named as in the app
+const categories = [['రాజకీయాలు', 'Politics'], ['సినిమాలు', 'Movies'], ['క్రీడలు', 'Sports'], ['వ్యాపారం', 'Business'], ['తెలంగాణ', 'Telangana'], ['ఆంధ్రప్రదేశ్', 'Andhra Pradesh'], ['వాతావరణం', 'Weather'], ['తెలంగాణ ఎక్సైజ్ శాఖ', 'Excise Department'], ['తెలంగాణ రెవెన్యూ శాఖ', 'Revenue Department'], ['తెలంగాణ పోలీస్ శాఖ', 'Police Department'], ['రియల్ ఎస్టేట్', 'Real Estate'], ['ఉద్యోగ అవకాశాలు', 'Job Opportunities']]
+// District names as spelled in the app's own list
+const telangana = 'ఆదిలాబాద్,భద్రాద్రి కొత్తగూడెం,హనుమకొండ,హైదరాబాద్,జగిత్యాల,జనగామ,జయశంకర్ భూపాలపల్లి,జోగులాంబ గద్వాల,కామారెడ్డి,కరీంనగర్,ఖమ్మం,కుమురం భీం ఆసిఫాబాద్,మహబూబాబాద్,మహబూబ్‌నగర్,మంచిర్యాల,మెదక్,మేడ్చల్–మల్కాజిగిరి,ములుగు,నాగర్‌కర్నూల్,నల్గొండ,నారాయణపేట,నిర్మల్,నిజామాబాద్,పెద్దపల్లి,రాజన్న సిరిసిల్ల,రంగారెడ్డి,సంగారెడ్డి,సిద్ధిపేట,సూర్యాపేట,వికారాబాద్,వనపర్తి,వరంగల్,యాదాద్రి భువనగిరి'.split(',')
+const andhra = 'అల్లూరి సీతారామరాజు,అనకాపల్లి,అనంతపురం,అన్నమయ్య,బాపట్ల,చిత్తూరు,డాక్టర్ బి.ఆర్. అంబేద్కర్ కోనసీమ,తూర్పు గోదావరి,ఏలూరు,గుంటూరు,కాకినాడ,కృష్ణా,కర్నూలు,మార్కాపురం,నంద్యాల,ఎన్టీఆర్,పల్నాడు,పార్వతీపురం మన్యం,పోలవరం,ప్రకాశం,శ్రీ పొట్టి శ్రీరాములు నెల్లూరు,శ్రీ సత్యసాయి,శ్రీకాకుళం,తిరుపతి,విశాఖపట్నం,విజయనగరం,పశ్చిమ గోదావరి,వైఎస్సార్ కడప'.split(',')
+const icon = (paths) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`
+const features = [
+  ['<path d="M5 4h14v16H5z"/><path d="M8.5 8h7v4h-7zM8.5 15.5h7"/>', 'Short news', 'A photo, a headline and a few lines. One story fills one screen, and you swipe for the next.'],
+  ['<path d="M4 6h16v12H4z"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>', 'Video reels', 'News videos of up to 30 seconds, in their own Reels tab.'],
+  ['<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/>', 'District news', 'Pick your state and district once. Change them whenever you like.'],
+  ['<path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"/>', 'Categories', 'Go straight to politics, movies, sports, business, jobs and more.'],
+  ['<path d="M4 5h16v11h-9l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', 'Likes and comments', 'Sign in to like a story and join the conversation.'],
+  ['<path d="M20 4 10.5 13.5M20 4l-6 16-3.5-6.5L4 10z"/>', 'WhatsApp share', 'Send a story to family and friends in one tap.'],
+  ['<path d="M7 4h10v16l-5-4-5 4z"/>', 'Saved and unread', 'Keep a story for later, and see the ones you have not read yet.'],
+  ['<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/>', 'Your language', 'Use the app in Telugu, English or Hindi, in a light or dark theme.'],
+]
+
 const nav = [['index', 'Home'], ['about', 'About us'], ['contact', 'Contact']]
 const page = (id, title, desc, body) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -25,7 +48,7 @@ const page = (id, title, desc, body) => `<!doctype html>
 <meta name="theme-color" content="#1f6342"><link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=8"></head><body>
+<link rel="stylesheet" href="style.css?v=9"></head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap"><a class="brand" href="index.html"><img src="img/logo.png" width="52" height="37" alt="Minute 2 Minute"><span>Minute 2 Minute</span></a>
 <nav aria-label="Main">${nav.map(([h, t]) => `<a href="${h}.html"${h === id ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></div></header>
@@ -51,33 +74,57 @@ if (stage && matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference
 </script></body></html>`
 const top = (h, p) => `<div class="top"><div class="wrap"><h1>${h}</h1><p>${p}</p></div></div>`
 
+const closing = `<section class="deep end"><div class="wrap"><img src="img/logo.png" width="104" height="74" alt=""><h2>${d.playStoreUrl ? 'Now on Google Play' : 'Coming soon on Google Play'}</h2><p class="te" lang="te">మీ జిల్లా వార్తలు.. నిమిషాల్లో</p><p>${d.playStoreUrl ? 'Free for Android phones.' : 'M2M is on its way to Android phones. Until then, contact us with news tips, adverts or questions.'}</p>${d.playStoreUrl ? play : '<a class="btn" href="contact.html">Contact us</a>'}</div></section>`
+
 const pages = {
 index: ['Minute 2 Minute (M2M) – Telugu short news app', 'Short local news from Telangana and Andhra Pradesh in Telugu. An app from Sreeja Sree Publication, Mahabubnagar.', `
 <div class="hero"><div class="wrap"><div class="say"><h1>Your district’s news, in a minute</h1>
 <p class="te" lang="te">మీ జిల్లా వార్తలు.. నిమిషాల్లో</p>
 <p>Minute 2 Minute brings you short local stories in Telugu, from towns, mandals and villages across Telangana and Andhra Pradesh.</p><div class="btns">${play}<a class="btn ghost" href="#how">See how it works</a></div></div>
 <div class="stage"><div class="phones">${iphone('app-news.jpg', 498, 1049, 'A news story in the app: a photo, a Telugu headline and a short description', 'Show the news screen', 'front')}${iphone('app-menu.jpg', 427, 899, 'The app menu in Telugu', 'Show the menu screen', 'grey')}</div></div></div></div>
-<div class="pub"><div class="wrap"><img src="img/samayam.jpg" width="420" height="126" alt="Vekuva Samayam Telugu daily"><p>From the publishers of the Telugu daily Vekuva Samayam, ${d.company}, Mahabubnagar.</p></div></div>
-<section class="tint" id="how"><div class="wrap"><h2>Every story is read by an editor first</h2>
+${strip('News categories in the app', categories.map(([t, e]) => `${te(t)} <small>${e}</small>`))}
+<section><div class="wrap split about"><div><h2>A newspaper’s newsroom, in a short news app</h2>
+<p class="lead">M2M stands for Minute 2 Minute. Each story gives you the photo, the headline and the main facts on one screen, in Telugu. You know what happened in your area without reading a full page.</p>
+<div class="from"><img src="img/samayam.jpg" width="420" height="126" alt="Vekuva Samayam Telugu daily"><p>From ${d.company}, Mahabubnagar, publishers of the Telugu daily Vekuva Samayam.</p></div></div>
+<dl class="facts"><div><dt>News from</dt><dd>Telangana and Andhra Pradesh</dd></div><div><dt>Languages</dt><dd>${te('తెలుగు')}, English, <span lang="hi">हिंदी</span></dd></div><div><dt>Story length</dt><dd>Up to 400 characters</dd></div><div><dt>Price</dt><dd>Free to read, no account needed</dd></div></dl></div></section>
+<section class="tint" id="app"><div class="wrap"><h2>What is in the app</h2>
+<ul class="feats">${features.map(([p, h, t]) => `<li>${icon(p)}<h3>${h}</h3><p>${t}</p></li>`).join('')}</ul></div></section>
+<section id="how"><div class="wrap"><h2>Every story is read by an editor first</h2>
 <ol class="path"><li><h3>A correspondent reports</h3><p>Registered reporters and correspondents send the photo and the facts from where it happened.</p></li>
 <li><h3>An editor checks</h3><p>The newsroom reviews each report, corrects it, or sends it back.</p></li>
 <li><h3>You read it</h3><p>The headline is up to 70 characters and the story up to 400, so it fits on one screen.</p></li></ol></div></section>
-<section><div class="wrap"><h2>Made for reading in Telugu</h2>
-<ul class="list two"><li><h3>News from your own district</h3><p>Choose your state and district once. Change them whenever you like.</p></li>
-<li><h3>Read without an account</h3><p>Open the app and swipe. Sign in only if you want to comment or send something in.</p></li>
-<li><h3>Save, share and translate</h3><p>Keep a story for later, send it on WhatsApp, or read it in another language.</p></li>
-<li><h3>Magazines</h3><p>Open digital magazines inside the app.</p></li></ul></div></section>
-<section class="tint"><div class="wrap split flip"><img class="poster" src="img/poster.jpg" width="658" height="846" loading="lazy" alt="A sample birthday wishes poster made in the app">
-<div><h2>Send birthday and anniversary wishes</h2><p class="lead">Add a photo, a name and your message. The app makes the poster, and it appears after an editor approves it.</p>
-<ul class="list"><li><h3>Report for us</h3><p>Apply inside the app under Correspondent Registration.</p></li>
-<li><h3>Advertise with us</h3><p>Show your advert across a state or only in the districts you choose. <a href="contact.html">Contact us</a></p></li></ul></div></div></section>`],
+<section class="deep" id="districts"><div class="wrap"><h2>News from your own district</h2><p class="lead">Choose any district in Telangana or Andhra Pradesh, and the app brings you the news from there.</p></div>
+<h3 class="wrap">Telangana ${te('తెలంగాణ')}</h3>${strip('Districts of Telangana', telangana.map(te), 'slow')}
+<h3 class="wrap">Andhra Pradesh ${te('ఆంధ్రప్రదేశ్')}</h3>${strip('Districts of Andhra Pradesh', andhra.map(te), 'slow back')}</section>
+<section class="tint" id="wishes"><div class="wrap split flip"><img class="poster" src="img/poster.jpg" width="658" height="846" loading="lazy" alt="A sample birthday wishes poster made in the app">
+<div><h2>Wishes posters and magazines</h2><p class="lead">Celebrate someone in the app, or sit down with a longer read.</p>
+<ul class="list"><li><h3>Birthday and anniversary wishes</h3><p>Add a photo, a name and your message. The app makes the poster, and it appears after an editor approves it.</p></li>
+<li><h3>Magazines</h3><p>Open digital magazines inside the app, download them or share them.</p></li></ul></div></div></section>
+<section id="reporters"><div class="wrap split"><div><h2>Report the news from your area</h2><p class="lead">Do you know what is happening in your town or village? Apply to be an M2M correspondent from inside the app.</p>
+<ol class="steps"><li><h3>Apply in the app</h3><p>Open the menu, tap Correspondent Registration and fill in your details.</p></li><li><h3>Wait for approval</h3><p>Our team reviews your application.</p></li><li><h3>Send your news</h3><p>Sign in and send stories with photos or a short video. An editor checks each one before it is published.</p></li></ol></div>
+<div class="peek"><img src="img/app-menu.jpg" width="427" height="899" loading="lazy" alt="The app menu, with Correspondent Registration in the list"></div></div></section>
+<section class="tint" id="safety"><div class="wrap"><h2>Safe to read, easy to reach</h2>
+<ul class="list two"><li><h3>Comments you can control</h3><p>Report a comment to our editors, or block a person so you no longer see their comments.</p></li>
+<li><h3>Your data stays yours</h3><p>We do not sell your personal data. You can <a href="delete-account.html">delete your account</a> at any time. Read our <a href="privacy.html">privacy policy</a>.</p></li>
+<li><h3>Clear rules</h3><p>The same <a href="terms.html#rules">community rules</a> apply to news, comments, wishes and adverts.</p></li>
+<li><h3>Talk to us</h3><p>For a news tip, a correction, a complaint or an advert in the app, call ${d.phones.map((p) => `<a class="tel" href="tel:+91${p.replace(/\D/g, '')}">${p}</a>`).join(' or ')}, or see our <a href="contact.html">contact page</a>.</p></li></ul></div></section>
+${closing}`],
 
 about: ['About us – Minute 2 Minute (M2M)', 'Who publishes Minute 2 Minute Short News and how the newsroom works.', `
 ${top('Local news, kept short', 'Minute 2 Minute Short News (M2M) is a Telugu news app for Telangana and Andhra Pradesh, published from Mahabubnagar.')}
-<div class="doc"><h2>Who we are</h2><p>M2M is published by ${d.company} (<span lang="te">${d.companyTelugu}</span>), which also publishes the Telugu daily Vekuva Samayam. We started the app for people who want to know what is happening in their own district without reading a full newspaper page.</p>
-<h2>What we cover</h2><p>District, mandal and village news comes first. You will also find politics, business, sports, films, devotional news, weather, and national and world news.</p>
-<h2>How a story is published</h2><p>Reports come from our reporters and from registered correspondents. An editor reviews each one before it appears in the app. The writer’s name is shown with the story.</p>
-<h2>Corrections</h2><p>If we got something wrong, please tell us. Send the headline and the correct information through our <a href="contact.html">contact page</a>.</p></div>`],
+<section><div class="wrap split about"><div class="prose"><h2>Who we are</h2><p>M2M is published by ${d.company} (<span lang="te">${d.companyTelugu}</span>), which also publishes the Telugu daily Vekuva Samayam. We started the app for people who want to know what is happening in their own district without reading a full newspaper page.</p>
+<img src="img/samayam.jpg" width="420" height="126" alt="Vekuva Samayam Telugu daily"></div>
+<dl class="facts"><div><dt>Publisher</dt><dd>${d.company}</dd></div><div><dt>Newsroom</dt><dd>Mahabubnagar, Telangana</dd></div><div><dt>News from</dt><dd>Telangana and Andhra Pradesh</dd></div><div><dt>Languages</dt><dd>${te('తెలుగు')}, English, <span lang="hi">हिंदी</span></dd></div></dl></div></section>
+<section class="tint covers"><div class="wrap"><h2>What we cover</h2><p class="lead">District, mandal and village news comes first. You will also find politics, business, sports, movies, weather, real estate, job openings and news from Telangana government departments.</p></div>
+${strip('News categories in the app', categories.map(([t, e]) => `${te(t)} <small>${e}</small>`))}</section>
+<section><div class="wrap"><h2>How a story is published</h2>
+<ol class="path"><li><h3>Reported</h3><p>Reports come from our reporters and from registered correspondents.</p></li><li><h3>Reviewed</h3><p>An editor reviews each one before it appears in the app.</p></li><li><h3>Published with a name</h3><p>The writer’s name is shown with the story.</p></li></ol></div></section>
+<section class="tint"><div class="wrap"><h2>Work with us</h2>
+<ul class="list two"><li><h3>Become a correspondent</h3><p>Apply inside the app under Correspondent Registration. Our team reviews every application.</p></li>
+<li><h3>Advertise</h3><p>Show your advert across a state or only in the districts you choose. <a href="contact.html">Contact us</a></p></li>
+<li><h3>Corrections</h3><p>If we got something wrong, please tell us. Send the headline and the correct information through our <a href="contact.html">contact page</a>.</p></li>
+<li><h3>Visit or call</h3><p>Our office is in Padmavathi Colony, Mahabubnagar. Phone numbers and visiting hours are on the <a href="contact.html">contact page</a>.</p></li></ul></div></section>
+${closing}`],
 
 contact: ['Contact us – Minute 2 Minute (M2M)', 'Phone, email and office address of Minute 2 Minute Short News, Mahabubnagar.', `
 ${top('Contact us', 'For news tips, corrections, adverts, or help with the app.')}
