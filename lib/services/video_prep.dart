@@ -13,7 +13,7 @@ const Duration kMaxVideoLength = Duration(seconds: 30);
 const int kMaxSourceVideoMb = 1024;
 
 const int _shortSide = 720; // 720p
-const int _bitrate = 2000000; // 2 Mbps: 30 seconds is about 8 MB
+const int _bitrate = 1400000; // 1.4 Mbps: 30 seconds is about 5.5 MB
 const int _maxFps = 30;
 
 /// How much to scale a video so its short side is at most 720. Never enlarges.

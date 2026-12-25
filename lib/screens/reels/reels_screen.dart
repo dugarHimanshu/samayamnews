@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/api_client.dart';
 import '../../services/app_strings.dart';
+import '../../services/media_files.dart';
 import '../../services/news_service.dart';
 import '../../widgets/home/news_bottom_navigation.dart' show kNewsBottomBarSpace;
 import '../../widgets/news/news_actions.dart';
@@ -157,15 +158,23 @@ class _ReelState extends State<_Reel> {
   @override
   void initState() {
     super.initState();
-    _c = VideoPlayerController.networkUrl(Uri.parse(widget.article.imageUrl))
-      ..setLooping(true)
-      ..initialize().then((_) {
-        if (!mounted) return;
-        setState(() => _ready = true);
-        _sync();
-      }).catchError((_) {
-        if (mounted) setState(() => _failed = true);
-      });
+    _open();
+  }
+
+  Future<void> _open() async {
+    try {
+      final c = await VideoFiles.controller(widget.article.imageUrl);
+      if (!mounted) return await c.dispose(); // swiped away while it was downloading
+      _c = c;
+      await c.initialize();
+      if (!mounted) return;
+      await c.setLooping(true);
+      if (!mounted) return;
+      setState(() => _ready = true);
+      _sync();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   @override

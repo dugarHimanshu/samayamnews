@@ -3,6 +3,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../services/media_files.dart';
+
 /// Helper function to check if a URL represents a video.
 bool isVideoUrl(String? url) {
   if (url == null || url.trim().isEmpty) return false;
@@ -78,6 +80,8 @@ class _AppMediaViewerState extends State<AppMediaViewer> {
     super.didUpdateWidget(oldWidget);
     if (widget.url != oldWidget.url || widget.file?.path != oldWidget.file?.path) {
       _disposeVideo();
+      _isInitialized = false;
+      _hasError = false;
       if (_isVideo) {
         _initVideo();
       } else {
@@ -90,31 +94,38 @@ class _AppMediaViewerState extends State<AppMediaViewer> {
   }
 
   Future<void> _initVideo() async {
+    final url = widget.url, file = widget.file;
+    // The page can be closed, or show another story, while the video is still downloading.
+    bool current() => mounted && widget.url == url && widget.file?.path == file?.path;
     try {
-      if (widget.file != null) {
-        _videoController = VideoPlayerController.file(widget.file!);
-      } else if (widget.url != null && widget.url!.isNotEmpty) {
-        _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.url!));
+      final VideoPlayerController c;
+      if (file != null) {
+        c = VideoPlayerController.file(file);
+      } else if (url != null && url.isNotEmpty) {
+        c = await VideoFiles.controller(url);
       } else {
         return;
       }
+      if (!current()) return await c.dispose();
+      _videoController = c;
 
-      await _videoController!.initialize();
-      await _videoController!.setLooping(widget.looping);
-      await _videoController!.setVolume(_isMuted ? 0 : 1);
+      await c.initialize();
+      if (!current()) return;
+      await c.setLooping(widget.looping);
+      await c.setVolume(_isMuted ? 0 : 1);
 
       if (widget.autoPlay) {
-        await _videoController!.play();
+        await c.play();
       }
 
-      if (mounted) {
+      if (current()) {
         setState(() {
           _isInitialized = true;
           _hasError = false;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (current()) {
         setState(() {
           _hasError = true;
           _isInitialized = false;

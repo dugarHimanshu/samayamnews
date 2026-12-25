@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/magazine.dart';
 import '../../services/magazine_store.dart';
+import '../../services/media_files.dart';
 
 class MagazineReaderPage extends StatefulWidget {
   final Magazine magazine;
@@ -39,6 +39,9 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
     _downloadAndPreparePdf();
   }
 
+  // Older versions could save a sample page as "mag_…"; the new name makes the phone fetch the real one.
+  Future<File> _file() async => File('${(await getApplicationDocumentsDirectory()).path}/magazine_${widget.magazine.id}.pdf');
+
   Future<void> _downloadAndPreparePdf() async {
     setState(() {
       _isLoading = true;
@@ -46,9 +49,7 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
     });
 
     try {
-      final filename = 'mag_${widget.magazine.id}.pdf';
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/$filename');
+      final file = await _file();
 
       // If already cached locally, open directly
       if (await file.exists() && (await file.length()) > 500) {
@@ -60,27 +61,7 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
         return;
       }
 
-      // Try network download with timeout
-      bool networkSuccess = false;
-      try {
-        final response = await http
-            .get(Uri.parse(widget.magazine.pdfUrl))
-            .timeout(const Duration(seconds: 10));
-
-        if (response.statusCode == 200 && response.bodyBytes.length > 500) {
-          await file.writeAsBytes(response.bodyBytes);
-          networkSuccess = true;
-        }
-      } catch (_) {
-        networkSuccess = false;
-      }
-
-      // If network fails, copy offline bundled asset PDF as instant fallback
-      if (!networkSuccess) {
-        final byteData = await rootBundle.load('assets/magazines/dummy.pdf');
-        final bytes = byteData.buffer.asUint8List();
-        await file.writeAsBytes(bytes);
-      }
+      await downloadTo(widget.magazine.pdfUrl, file);
 
       if (!mounted) return;
       setState(() {
@@ -103,12 +84,10 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
     HapticFeedback.lightImpact();
 
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/mag_${widget.magazine.id}.pdf');
+      final file = await _file();
 
       if (!await file.exists()) {
-        final response = await http.get(Uri.parse(widget.magazine.pdfUrl));
-        await file.writeAsBytes(response.bodyBytes);
+        await downloadTo(widget.magazine.pdfUrl, file);
       }
 
       if (!mounted) return;
