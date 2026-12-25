@@ -2,7 +2,20 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sqlClient as sql } from '../src/db/client.js'
 import type { AuthUser } from '../src/lib/auth.js'
 import { adsForDistrict, getArticle } from '../src/services/articles.js'
-import { addComment, deleteComment, listComments, listWishes, reviewWish, submitWish } from '../src/services/community.js'
+import {
+  addComment,
+  blockedUsers,
+  blockUser,
+  deleteComment,
+  keepComment,
+  listComments,
+  listWishes,
+  reportComment,
+  reportedComments,
+  reviewWish,
+  submitWish,
+  unblockUser,
+} from '../src/services/community.js'
 import { deleteArticle, removeContributor } from '../src/services/moderation.js'
 import { anyDistricts, cleanup, makeUser, TEST_SOURCE } from './helpers.js'
 
@@ -52,6 +65,39 @@ describe('comments', () => {
     await deleteComment(editor, mine.id)
     expect((await listComments(articleId, { limit: 20 })).items).toHaveLength(1)
     expect((await getArticle(articleId))?.commentCount).toBe(1)
+  })
+})
+
+describe('reporting and blocking', () => {
+  it('reported comments reach the editors until they are kept or deleted', async () => {
+    const c = await addComment(other, articleId, 'A rude comment')
+    const mine = async () => (await reportedComments()).find((x) => x.id === c.id)
+    await expect(reportComment(other, c.id, 'spam')).rejects.toMatchObject({ status: 400 })
+    await reportComment(reader, c.id, 'abuse')
+    await reportComment(reader, c.id, 'spam') // again: no second report
+    await reportComment(reporter, c.id, 'spam')
+    expect(await mine()).toMatchObject({ reports: 2, reasons: ['abuse', 'spam'], articleTitle: 'Original story', body: 'A rude comment' })
+    await keepComment(c.id)
+    expect(await mine()).toBeUndefined()
+    await expect(keepComment(c.id)).rejects.toMatchObject({ status: 404 })
+    await reportComment(editor, c.id, 'other')
+    expect(await mine()).toMatchObject({ reports: 1 })
+    await deleteComment(editor, c.id)
+    expect(await mine()).toBeUndefined()
+    await expect(reportComment(admin, c.id, 'spam')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('blocking hides a person only for the reader who blocked them', async () => {
+    const c = await addComment(other, articleId, 'Hello again')
+    const sees = async (viewerId?: string) => (await listComments(articleId, { limit: 20, viewerId })).items.some((x) => x.id === c.id)
+    await expect(blockUser(reader, reader.id)).rejects.toMatchObject({ status: 400 })
+    await blockUser(reader, other.id)
+    await blockUser(reader, other.id)
+    expect(await blockedUsers(reader)).toEqual([{ id: other.id, name: expect.stringMatching(/^reader-/) }])
+    expect([await sees(reader.id), await sees(editor.id), await sees()]).toEqual([false, true, true])
+    await unblockUser(reader, other.id)
+    expect(await sees(reader.id)).toBe(true)
+    await deleteComment(other, c.id)
   })
 })
 

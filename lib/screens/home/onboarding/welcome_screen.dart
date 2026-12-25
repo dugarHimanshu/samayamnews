@@ -1,6 +1,7 @@
 import 'package:news_app/utils/app_colors.dart';
 import 'dart:ui';
 
+import 'package:news_app/utils/web_links.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -143,15 +144,7 @@ class WelcomeScreen extends StatelessWidget {
                   // ======================================================
                   Padding(
                     padding: const EdgeInsets.only(bottom: 18),
-                    child: Text(
-                      'By continuing, you agree to our Terms & Privacy Policy.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w400,
-                        color: const Color(0xFF9A9A9A),
-                      ),
-                    ),
+                    child: const TermsNote(),
                   ),
                 ],
               ),

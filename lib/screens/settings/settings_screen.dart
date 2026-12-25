@@ -12,6 +12,8 @@ import '../../services/app_strings.dart';
 import '../../services/auth_service.dart';
 import '../../services/session_prefs.dart';
 import '../../utils/display_formatters.dart';
+import '../../utils/web_links.dart';
+import 'blocked_people_screen.dart';
 import '../home/onboarding/welcome_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -535,12 +537,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           leading: _plainIcon(Icons.shield_rounded, isDark),
                           title: const Text('Privacy Policy', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                           trailing: Icon(Icons.open_in_new_rounded, size: 18, color: isDark ? Colors.white54 : Colors.black45),
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Opening Privacy Policy...'), behavior: SnackBarBehavior.floating),
-                            );
-                          },
+                          onTap: () => openWebLink(context, WebLinks.privacy),
                         ),
+                        Divider(height: 1, indent: 70, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
+                        ListTile(
+                          leading: _plainIcon(Icons.gavel_rounded, isDark),
+                          title: const Text('Terms & Conditions', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                          trailing: Icon(Icons.open_in_new_rounded, size: 18, color: isDark ? Colors.white54 : Colors.black45),
+                          onTap: () => openWebLink(context, WebLinks.terms),
+                        ),
+                        if (Supabase.instance.client.auth.currentSession != null) ...[
+                          Divider(height: 1, indent: 70, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
+                          ListTile(
+                            leading: _plainIcon(Icons.person_off_rounded, isDark),
+                            title: const Text('Blocked people', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BlockedPeopleScreen())),
+                          ),
+                        ],
                         Divider(height: 1, indent: 70, color: isDark ? Colors.white12 : const Color(0xFFEEEEEE)),
                         ListTile(
                           leading: _plainIcon(Icons.delete_forever_rounded, isDark),

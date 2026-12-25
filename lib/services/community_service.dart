@@ -18,6 +18,35 @@ class NewsComment {
       );
 }
 
+/// Reasons a reader can pick when reporting a comment (server name → words shown).
+const reportReasons = {
+  'abuse': 'Abusive or hateful',
+  'spam': 'Spam or advertising',
+  'false_information': 'False information',
+  'sexual': 'Sexual content',
+  'other': 'Something else',
+};
+
+/// A comment with open reports, for editors and admins.
+class ReportedComment {
+  final String id, author, body, articleTitle;
+  final int reports;
+  final List<String> reasons;
+
+  ReportedComment.fromApi(Map<String, dynamic> j)
+      : id = j['id'].toString(),
+        author = (j['author'] ?? 'Reader').toString(),
+        body = (j['body'] ?? '').toString(),
+        articleTitle = (j['articleTitle'] ?? '').toString(),
+        reports = (j['reports'] as num?)?.toInt() ?? 1,
+        reasons = [for (final r in j['reasons'] as List? ?? const []) r.toString()];
+}
+
+class BlockedPerson {
+  final String id, name;
+  const BlockedPerson(this.id, this.name);
+}
+
 /// A birthday / wedding-anniversary wishes poster.
 class Wish {
   final String id;
@@ -89,6 +118,23 @@ class CommunityService {
       NewsComment.fromApi(Map<String, dynamic>.from(await _api.post('/articles/$articleId/comments', {'body': body}) as Map));
 
   Future<void> deleteComment(String id) => _api.delete('/comments/$id');
+
+  Future<void> reportComment(String id, String reason) => _api.post('/comments/$id/report', {'reason': reason});
+
+  Future<void> block(String userId) => _api.put('/me/blocks/$userId');
+  Future<void> unblock(String userId) => _api.delete('/me/blocks/$userId');
+
+  Future<List<BlockedPerson>> blockedPeople() async {
+    final res = await _api.get('/me/blocks') as Map;
+    return [for (final p in res['items'] as List) BlockedPerson((p as Map)['id'].toString(), (p['name'] ?? 'Reader').toString())];
+  }
+
+  Future<List<ReportedComment>> reportedComments() async {
+    final res = await _api.get('/editor/reported-comments') as Map;
+    return [for (final c in res['items'] as List) ReportedComment.fromApi(Map<String, dynamic>.from(c as Map))];
+  }
+
+  Future<void> keepComment(String id) => _api.post('/editor/reported-comments/$id/keep');
 
   // ---------------------------------------------------------------- wishes
 

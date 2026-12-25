@@ -491,6 +491,7 @@ class StoryTimelineInlineSection extends StatelessWidget {
           currentArticleId,
           availableArticles,
         );
+        if (items.length <= 1) return const SizedBox.shrink();
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final cardBg = isDark ? const Color(0xFF1A1C23) : const Color(0xFFF9FAFB);

@@ -11,7 +11,6 @@ import '../../services/news_service.dart';
 import '../../services/article_translator.dart';
 import '../../widgets/news/news_actions.dart';
 import '../../widgets/news/news_brand.dart';
-import '../../data/demo_news.dart';
 import '../../widgets/common/app_media_viewer.dart';
 import '../../widgets/timeline/story_timeline_sheet.dart';
 import '../../utils/display_formatters.dart';
@@ -348,7 +347,7 @@ class _NewsStoryPageState extends State<NewsStoryPage> {
                             // Story Timeline & Follow-up Developments
                             StoryTimelineInlineSection(
                               currentArticleId: widget.article.id,
-                              availableArticles: demoNews,
+                              availableArticles: NewsRepository.instance.articles,
                               selectedLanguage: _currentLanguage,
                             ),
                           ],

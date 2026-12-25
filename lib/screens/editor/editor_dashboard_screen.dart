@@ -2,6 +2,7 @@
 
 import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
+import '../admin/reported_comments_screen.dart';
 import '../admin/wishes_review_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -536,6 +537,11 @@ class _EditorDashboardScreenState extends State<EditorDashboardScreen>
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Reported comments',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportedCommentsScreen())),
+            icon: const Icon(Icons.flag_outlined, color: Colors.black54),
+          ),
           IconButton(
             tooltip: 'Wishes review',
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WishesReviewScreen())),

@@ -8,6 +8,7 @@ import 'ad_campaign_planner_screen.dart';
 import 'reporter_applications_screen.dart';
 import 'admin_news_list_screen.dart';
 import 'contributors_screen.dart';
+import 'reported_comments_screen.dart';
 import 'wishes_review_screen.dart';
 import '../../widgets/common/direct_upload_button.dart';
 
@@ -697,6 +698,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminNewsListScreen()));
               _loadEverything();
             },
+          ),
+          const SizedBox(height: 8),
+          _actionTile(
+            icon: Icons.flag_rounded,
+            title: 'Reported comments',
+            subtitle: 'Comments that readers reported. Keep or delete them.',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportedCommentsScreen())),
           ),
           const SizedBox(height: 8),
           _actionTile(

@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../data/demo_news.dart';
 import '../models/news_article.dart';
 import '../models/story_timeline.dart';
 
@@ -37,12 +36,6 @@ class StoryTimelineService extends ChangeNotifier {
         }
       }
 
-      // If no timelines exist yet, seed with demo topic threads
-      if (_timelinesById.isEmpty) {
-        _seedDefaultDemoTimelines();
-        await _saveToLocalPrefs();
-      }
-
       // Try fetching from Supabase table if it exists
       try {
         final response = await _supabase.from('story_timelines').select();
@@ -61,29 +54,6 @@ class StoryTimelineService extends ChangeNotifier {
     } catch (e) {
       debugPrint('StoryTimelineService load error: $e');
     }
-  }
-
-  void _seedDefaultDemoTimelines() {
-    // 1. ISRO Propulsion developments thread
-    final isroTimeline = StoryTimeline(
-      id: 'timeline_isro_propulsion',
-      title: 'ISRO Next-Gen Engine & Deep Space Missions',
-      mainArticleId: 'news_001_video',
-      articleIds: ['news_001_video', 'news_isro_followup'],
-      createdAt: DateTime.now().subtract(const Duration(days: 3)),
-    );
-
-    // 2. Hyderabad Mega Infrastructure Developments
-    final hydTimeline = StoryTimeline(
-      id: 'timeline_hyd_infrastructure',
-      title: 'Hyderabad ₹9,400 Cr Infrastructure & Industrial Corridor',
-      mainArticleId: 'news_001',
-      articleIds: ['news_001', 'news_001_followup'],
-      createdAt: DateTime.now().subtract(const Duration(days: 5)),
-    );
-
-    _timelinesById[isroTimeline.id] = isroTimeline;
-    _timelinesById[hydTimeline.id] = hydTimeline;
   }
 
   Future<void> _saveToLocalPrefs() async {
@@ -122,11 +92,8 @@ class StoryTimelineService extends ChangeNotifier {
     final timeline = getTimelineForArticle(articleId);
     if (timeline == null || timeline.articleIds.isEmpty) return [];
 
-    // Map all available articles by their ID with demoNews as universal fallback
+    // Map all available articles by their ID
     final articleMap = <String, NewsArticle>{};
-    for (final a in demoNews) {
-      articleMap[a.id] = a;
-    }
     for (final a in availableArticles) {
       articleMap[a.id] = a;
     }

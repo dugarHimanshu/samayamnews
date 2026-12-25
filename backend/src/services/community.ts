@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/client.js'
-import { articleStats, articles, comments, locations, media, profiles, wishes } from '../db/schema.js'
+import { articleStats, articles, commentReports, comments, locations, media, profiles, userBlocks, wishes } from '../db/schema.js'
 import type { AuthUser } from '../lib/auth.js'
 import { invalidate } from '../lib/cache.js'
 import { decodeCursor, encodeCursor } from '../lib/cursor.js'
@@ -19,7 +19,7 @@ function displayName(p: { fullName: string | null; email: string | null }) {
   return p.email ? p.email.split('@')[0]! : 'Reader'
 }
 
-export async function listComments(articleId: string, params: { cursor?: string; limit: number }) {
+export async function listComments(articleId: string, params: { cursor?: string; limit: number; viewerId?: string }) {
   const pos = decodeCursor<{ t: string; i: string }>(params.cursor)
   const rows = await db
     .select({ c: comments, p: { fullName: profiles.fullName, email: profiles.email } })
@@ -29,6 +29,9 @@ export async function listComments(articleId: string, params: { cursor?: string;
       and(
         eq(comments.articleId, articleId),
         isNull(comments.deletedAt),
+        params.viewerId
+          ? sql`NOT EXISTS (SELECT 1 FROM app.user_blocks b WHERE b.user_id = ${params.viewerId} AND b.blocked_id = ${comments.userId})`
+          : undefined,
         pos ? sql`(${comments.createdAt}, ${comments.id}) < (${pos.t}::timestamptz, ${pos.i}::uuid)` : undefined,
       ),
     )
@@ -70,9 +73,100 @@ export async function deleteComment(user: AuthUser, id: string) {
   if (c.userId !== user.id && !MODERATORS.includes(user.role)) throw forbidden('You can only delete your own comments')
   await db.transaction(async (tx) => {
     await tx.update(comments).set({ deletedAt: new Date(), deletedBy: user.id }).where(eq(comments.id, id))
+    await tx.update(commentReports).set({ resolvedAt: new Date() }).where(and(eq(commentReports.commentId, id), isNull(commentReports.resolvedAt)))
     await tx.update(articleStats).set({ comments: sql`greatest(${articleStats.comments} - 1, 0)` }).where(eq(articleStats.articleId, c.articleId))
   })
   invalidate('feed:')
+}
+
+// ------------------------------------------------------------------ reporting and blocking
+
+export const reportInput = z.object({ reason: z.enum(['abuse', 'spam', 'false_information', 'sexual', 'other']) })
+
+/** Reporting the same comment again changes nothing. Editors and admins see open reports in their list. */
+export async function reportComment(user: AuthUser, id: string, reason: z.infer<typeof reportInput>['reason']) {
+  const [c] = await db.select().from(comments).where(eq(comments.id, id)).limit(1)
+  if (!c || c.deletedAt) throw notFound('Comment not found')
+  if (c.userId === user.id) throw badRequest('You cannot report your own comment')
+  const [{ n }] = (await db.execute<{ n: number }>(
+    sql`SELECT count(*)::int AS n FROM app.comment_reports WHERE reporter_id = ${user.id} AND created_at > now() - interval '1 hour'`,
+  )) as unknown as [{ n: number }]
+  if (n >= 30) throw tooMany('report_rate', 'You have sent many reports. Please try again later.')
+  await db.insert(commentReports).values({ commentId: id, reporterId: user.id, reason }).onConflictDoNothing()
+}
+
+export interface ReportedComment {
+  id: string
+  articleId: string
+  articleTitle: string
+  userId: string
+  author: string
+  body: string
+  createdAt: string
+  reports: number
+  reasons: string[]
+}
+
+/** Comments with open reports: most reported first. */
+export async function reportedComments(): Promise<ReportedComment[]> {
+  const rows = await db
+    .select({
+      c: comments,
+      p: { fullName: profiles.fullName, email: profiles.email },
+      title: articles.title,
+      reports: sql<number>`count(*)::int`,
+      reasons: sql<string[]>`array_agg(DISTINCT ${commentReports.reason})`,
+    })
+    .from(commentReports)
+    .innerJoin(comments, eq(comments.id, commentReports.commentId))
+    .innerJoin(profiles, eq(profiles.id, comments.userId))
+    .innerJoin(articles, eq(articles.id, comments.articleId))
+    .where(and(isNull(commentReports.resolvedAt), isNull(comments.deletedAt)))
+    .groupBy(comments.id, profiles.id, articles.id)
+    .orderBy(desc(sql`count(*)`), desc(comments.createdAt))
+    .limit(100)
+  return rows.map(({ c, p, title, reports, reasons }) => ({
+    id: c.id,
+    articleId: c.articleId,
+    articleTitle: title,
+    userId: c.userId,
+    author: displayName(p),
+    body: c.body,
+    createdAt: c.createdAt.toISOString(),
+    reports,
+    reasons,
+  }))
+}
+
+/** The comment is fine: close its open reports. */
+export async function keepComment(id: string) {
+  const closed = await db
+    .update(commentReports)
+    .set({ resolvedAt: new Date() })
+    .where(and(eq(commentReports.commentId, id), isNull(commentReports.resolvedAt)))
+    .returning({ id: commentReports.commentId })
+  if (!closed.length) throw notFound('This comment has no open reports')
+}
+
+export async function blockUser(user: AuthUser, blockedId: string) {
+  if (blockedId === user.id) throw badRequest('You cannot block yourself')
+  const [p] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, blockedId)).limit(1)
+  if (!p) throw notFound('Reader not found')
+  await db.insert(userBlocks).values({ userId: user.id, blockedId }).onConflictDoNothing()
+}
+
+export async function unblockUser(user: AuthUser, blockedId: string) {
+  await db.delete(userBlocks).where(and(eq(userBlocks.userId, user.id), eq(userBlocks.blockedId, blockedId)))
+}
+
+export async function blockedUsers(user: AuthUser) {
+  const rows = await db
+    .select({ id: profiles.id, fullName: profiles.fullName, email: profiles.email })
+    .from(userBlocks)
+    .innerJoin(profiles, eq(profiles.id, userBlocks.blockedId))
+    .where(eq(userBlocks.userId, user.id))
+    .orderBy(desc(userBlocks.createdAt))
+  return rows.map((r) => ({ id: r.id, name: displayName(r) }))
 }
 
 // ------------------------------------------------------------------ birthday / anniversary wishes

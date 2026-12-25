@@ -3,6 +3,8 @@
 // The Like · Share (WhatsApp) · Comment bar shown on every news page, the WhatsApp
 // share helper, and the comments sheet.
 
+import 'dart:async';
+
 import 'package:news_app/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -213,6 +215,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
   String? _error;
   String? _myId;
   String? _myRole;
+  String? _message;
+  Timer? _messageTimer;
 
   bool get _signedIn => Supabase.instance.client.auth.currentSession != null;
 
@@ -230,6 +234,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
 
   @override
   void dispose() {
+    _messageTimer?.cancel();
     _input.dispose();
     super.dispose();
   }
@@ -282,7 +287,67 @@ class _CommentsSheetState extends State<CommentsSheet> {
     }
   }
 
-  void _snack(String m) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(m)));
+  Future<void> _report(NewsComment c) async {
+    if (!_signedIn) return _snack('Please sign in to report a comment.');
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Why are you reporting this comment?'),
+        children: [
+          for (final r in reportReasons.entries)
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+              onPressed: () => Navigator.pop(ctx, r.key),
+              child: Text(r.value, style: const TextStyle(fontSize: 15)),
+            ),
+        ],
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await CommunityService.instance.reportComment(c.id, reason);
+      _snack('Thank you. Our editors will check this comment.');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } catch (_) {
+      _snack('Could not send the report. Please try again.');
+    }
+  }
+
+  Future<void> _block(NewsComment c) async {
+    if (!_signedIn) return _snack('Please sign in to block a person.');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Block ${c.author}?'),
+        content: const Text('You will not see their comments any more. You can unblock them in Settings.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Block')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await CommunityService.instance.block(c.userId);
+      if (mounted) setState(() => _items.removeWhere((x) => x.userId == c.userId));
+      _snack('${c.author} is blocked.');
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } catch (_) {
+      _snack('Could not block this person. Please try again.');
+    }
+  }
+
+  /// The sheet covers the page's own snack bar, so messages are shown inside the sheet.
+  void _snack(String m) {
+    if (!mounted) return;
+    setState(() => _message = m);
+    _messageTimer?.cancel();
+    _messageTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _message = null);
+    });
+  }
 
   String _ago(DateTime t) {
     final d = DateTime.now().difference(t);
@@ -369,11 +434,28 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                         icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.black38),
                                         onPressed: () => _delete(c),
                                       ),
+                                    if (c.userId != _myId)
+                                      PopupMenuButton<VoidCallback>(
+                                        tooltip: 'Report or block',
+                                        icon: const Icon(Icons.more_vert_rounded, size: 20, color: Colors.black45),
+                                        onSelected: (action) => action(),
+                                        itemBuilder: (_) => [
+                                          PopupMenuItem(value: () => _report(c), child: const Text('Report comment')),
+                                          PopupMenuItem(value: () => _block(c), child: Text('Block ${c.author}', overflow: TextOverflow.ellipsis)),
+                                        ],
+                                      ),
                                   ],
                                 );
                               },
                             ),
             ),
+            if (_message != null)
+              Container(
+                width: double.infinity,
+                color: const Color(0xFF323232),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                child: Text(_message!, style: const TextStyle(color: Colors.white, fontSize: 13.5)),
+              ),
             const Divider(height: 1),
             SafeArea(
               top: false,
