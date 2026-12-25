@@ -78,6 +78,20 @@
       "when": 1798200000000,
       "tag": "0010_likes_article_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798300000000,
+      "tag": "0011_comment_reports_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798310000000,
+      "tag": "0012_hide_demo_stories",
+      "breakpoints": true
     }
   ]
 }

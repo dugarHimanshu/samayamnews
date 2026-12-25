@@ -1,7 +1,7 @@
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, or, sql } from 'drizzle-orm'
 import sharp, { type Metadata } from 'sharp'
 import { db } from '../db/client.js'
-import { bookmarks, comments, contributorApplications, devices, likes, media, profiles, wishes } from '../db/schema.js'
+import { bookmarks, commentReports, comments, contributorApplications, devices, likes, media, profiles, userBlocks, wishes } from '../db/schema.js'
 import { invalidate } from '../lib/cache.js'
 import { logger } from '../lib/logger.js'
 import { stripMp4Metadata } from '../lib/mp4.js'
@@ -101,6 +101,8 @@ export async function deleteAccount({ userId }: DeleteAccountJob) {
     await recountLikes(unliked.map((l) => l.id), tx)
   })
   await db.delete(devices).where(eq(devices.userId, userId))
+  await db.delete(commentReports).where(eq(commentReports.reporterId, userId))
+  await db.delete(userBlocks).where(or(eq(userBlocks.userId, userId), eq(userBlocks.blockedId, userId)))
   await db.delete(contributorApplications).where(eq(contributorApplications.userId, userId))
   await db.delete(wishes).where(eq(wishes.submittedBy, userId))
   await db.transaction(async (tx) => {

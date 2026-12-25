@@ -289,6 +289,42 @@ export const comments = app.table(
   (t) => [index('comments_article_idx').on(t.articleId, t.createdAt.desc(), t.id.desc()).where(sql`deleted_at IS NULL`)],
 )
 
+/** One report per reader per comment. Open until an editor keeps or deletes the comment. */
+export const commentReports = app.table(
+  'comment_reports',
+  {
+    commentId: uuid('comment_id')
+      .notNull()
+      .references(() => comments.id, { onDelete: 'cascade' }),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    resolvedAt: ts('resolved_at'),
+  },
+  (t) => [
+    primaryKey({ name: 'comment_reports_pk', columns: [t.commentId, t.reporterId] }),
+    index('comment_reports_open_idx').on(t.createdAt).where(sql`resolved_at IS NULL`),
+    index('comment_reports_reporter_idx').on(t.reporterId, t.createdAt),
+  ],
+)
+
+/** People whose comments a reader does not want to see. */
+export const userBlocks = app.table(
+  'user_blocks',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    blockedId: uuid('blocked_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: 'user_blocks_pk', columns: [t.userId, t.blockedId] })],
+)
+
 // ---------------------------------------------------------------- reader state
 
 export const bookmarks = app.table(
