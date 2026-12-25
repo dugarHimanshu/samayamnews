@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/news_article.dart';
 import '../models/story_timeline.dart';
@@ -13,7 +12,6 @@ class StoryTimelineService extends ChangeNotifier {
   static final StoryTimelineService instance = StoryTimelineService._();
 
   static const String _kStorageKey = 'samayam_story_timelines_v1';
-  final SupabaseClient _supabase = Supabase.instance.client;
 
   final Map<String, StoryTimeline> _timelinesById = {};
   bool _initialized = false;
@@ -34,19 +32,6 @@ class StoryTimelineService extends ChangeNotifier {
           final timeline = StoryTimeline.fromMap(Map<String, dynamic>.from(item as Map));
           _timelinesById[timeline.id] = timeline;
         }
-      }
-
-      // Try fetching from Supabase table if it exists
-      try {
-        final response = await _supabase.from('story_timelines').select();
-        final rows = List<Map<String, dynamic>>.from(response as List);
-        for (final row in rows) {
-          final timeline = StoryTimeline.fromMap(row);
-          _timelinesById[timeline.id] = timeline;
-        }
-        await _saveToLocalPrefs();
-      } catch (_) {
-        // Backend table is optional; local persistence acts as guaranteed storage
       }
 
       _initialized = true;
@@ -172,10 +157,6 @@ class StoryTimelineService extends ChangeNotifier {
     _timelinesById[timelineId] = newTimeline;
     await _saveToLocalPrefs();
 
-    // Sync to Supabase in background
-    try {
-      await _supabase.from('story_timelines').upsert(newTimeline.toMap());
-    } catch (_) {}
 
     notifyListeners();
   }
@@ -190,9 +171,6 @@ class StoryTimelineService extends ChangeNotifier {
     if (updatedList.length <= 1) {
       // If only one or zero articles left, remove the timeline
       _timelinesById.remove(timeline.id);
-      try {
-        await _supabase.from('story_timelines').delete().eq('id', timeline.id);
-      } catch (_) {}
     } else {
       final newMain = updatedList.contains(timeline.mainArticleId) ? timeline.mainArticleId : updatedList.first;
       final updatedTimeline = timeline.copyWith(
@@ -200,9 +178,6 @@ class StoryTimelineService extends ChangeNotifier {
         mainArticleId: newMain,
       );
       _timelinesById[timeline.id] = updatedTimeline;
-      try {
-        await _supabase.from('story_timelines').upsert(updatedTimeline.toMap());
-      } catch (_) {}
     }
 
     await _saveToLocalPrefs();
@@ -213,9 +188,6 @@ class StoryTimelineService extends ChangeNotifier {
   Future<void> deleteTimeline(String timelineId) async {
     _timelinesById.remove(timelineId);
     await _saveToLocalPrefs();
-    try {
-      await _supabase.from('story_timelines').delete().eq('id', timelineId);
-    } catch (_) {}
     notifyListeners();
   }
 }

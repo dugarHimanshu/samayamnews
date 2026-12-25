@@ -138,7 +138,7 @@ class _MagazineReaderPageState extends State<MagazineReaderPage> {
   void _handleShare() {
     SharePlus.instance.share(
       ShareParams(
-        text: 'Read "${widget.magazine.title}" (${widget.magazine.issue}) on Samayam News!\n${widget.magazine.pdfUrl}',
+        text: 'Read "${widget.magazine.title}" (${widget.magazine.issue}) on Minute 2 Minute (M2M)!\n${widget.magazine.pdfUrl}',
       ),
     );
   }

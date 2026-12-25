@@ -35,7 +35,7 @@ Future<void> shareNewsToWhatsApp(NewsArticle a, {String? title, String? summary}
   final text = [
     '*${(title ?? a.title).trim()}*',
     if ((summary ?? a.description).trim().isNotEmpty) (summary ?? a.description).trim(),
-    '— Samayam News',
+    '— Minute 2 Minute (M2M)',
   ].join('\n\n');
   Analytics.instance.track('share', a.id);
   final uri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(text)}');

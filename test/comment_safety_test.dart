@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:news_app/models/news_article.dart';
 import 'package:news_app/screens/admin/reported_comments_screen.dart';
+import 'package:news_app/screens/home/onboarding/welcome_screen.dart';
 import 'package:news_app/screens/settings/blocked_people_screen.dart';
 import 'package:news_app/utils/web_links.dart';
 import 'package:news_app/widgets/news/news_actions.dart';
@@ -117,5 +118,14 @@ void main() {
   testWidgets('the sign-in note shows both links', (tester) async {
     await showOn(tester, const Scaffold(body: TermsNote()));
     expect(find.textContaining('Terms & Privacy Policy', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('only sign-in choices that work are shown', (tester) async {
+    await showOn(tester, const WelcomeScreen());
+    expect(find.text('Continue with Email'), findsOneWidget);
+    expect(find.textContaining('Google'), findsNothing);
+    expect(find.textContaining('Mobile'), findsNothing);
+    expect(find.text('OR'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

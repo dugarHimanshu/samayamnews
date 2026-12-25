@@ -283,6 +283,11 @@ class _ReporterApplicationsScreenState extends State<ReporterApplicationsScreen>
           if (a.status == 'rejected' && (a.rejectionReason ?? '').isNotEmpty)
             _row(Icons.info_outline, 'Reason: ${a.rejectionReason}'),
           if (a.isPending) ...[
+            const SizedBox(height: 10),
+            const Text(
+              'The email is not checked by the app. Call the mobile number before you approve.',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.error),
+            ),
             const SizedBox(height: 12),
             Row(
               children: [

@@ -55,7 +55,7 @@ const List<_AboutTopic> _topics = [
       _AboutSection(
         heading: 'Our Mission',
         body:
-            'Samayam News is an independent regional and national digital news platform committed to delivering fast, verified, and accessible journalism in English, Hindi, and Telugu. We bring hyper-local stories from districts, mandals, and villages alongside national and global developments.',
+            'Minute 2 Minute (M2M) is an independent regional and national digital news platform committed to delivering fast, verified, and accessible journalism in English, Hindi, and Telugu. We bring hyper-local stories from districts, mandals, and villages alongside national and global developments.',
       ),
       _AboutSection(
         heading: 'What We Cover',
@@ -79,7 +79,7 @@ const List<_AboutTopic> _topics = [
       _AboutSection(
         heading: '1. Acceptance of Terms',
         body:
-            'These Terms & Conditions are issued by Sreeja Sree Publication (శ్రీజశ్రీ పబ్లికేషన్), the publisher of Samayam News and Minute2Minute Short News (M2M). By accessing or using the Samayam News mobile application, website, or related services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please discontinue use of the app.',
+            'These Terms & Conditions are issued by Sreeja Sree Publication (శ్రీజశ్రీ పబ్లికేషన్), the publisher of the Telugu daily Vekuva Samayam and Minute 2 Minute Short News (M2M). By accessing or using the M2M mobile application, website, or related services, you agree to be bound by these Terms & Conditions. If you do not agree with any part of these terms, please discontinue use of the app.',
       ),
       _AboutSection(
         heading: '2. User Accounts & Submissions',
@@ -212,12 +212,12 @@ const List<_AboutTopic> _topics = [
       _AboutSection(
         heading: 'Copyright Notice',
         body:
-            '© 2026 Samayam News Digital Media Pvt. Ltd. All rights reserved. All original articles, headlines, photographs, videos, graphics, audio, and software design elements published in the Samayam News app are protected under Indian and international copyright laws.',
+            '© 2026 Sreeja Sree Publication. All rights reserved. All original articles, headlines, photographs, videos, graphics, audio, and software design elements published in the Minute 2 Minute (M2M) app are protected under Indian and international copyright laws.',
       ),
       _AboutSection(
         heading: 'Permitted Personal Use',
         body:
-            'Readers may share article links using the in-app Share feature for personal, non-commercial purposes. Reproduction, republication, mirroring, or commercial distribution of any content without prior written consent from Samayam News is strictly prohibited.',
+            'Readers may share article links using the in-app Share feature for personal, non-commercial purposes. Reproduction, republication, mirroring, or commercial distribution of any content without prior written consent from Sreeja Sree Publication is strictly prohibited.',
       ),
       _AboutSection(
         heading: 'Copyright Concerns & Takedowns',
@@ -276,7 +276,7 @@ class AboutUsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SAMAYAM NEWS',
+                  'MINUTE 2 MINUTE (M2M)',
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,

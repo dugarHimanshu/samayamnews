@@ -45,9 +45,7 @@ class SubmissionService {
           ? 'image/png'
           : lower.endsWith('.webp')
               ? 'image/webp'
-              : lower.endsWith('.heic')
-                  ? 'image/heic'
-                  : 'image/jpeg';
+              : 'image/jpeg';
     }
     final ticket = await _api.post('/uploads', {
       'kind': isVideo ? 'video' : 'image',

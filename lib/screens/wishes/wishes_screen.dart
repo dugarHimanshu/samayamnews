@@ -348,7 +348,7 @@ class _SharableWishPosterState extends State<SharableWishPoster> {
   Future<void> _share() async {
     setState(() => _sharing = true);
     final w = widget.wish;
-    final text = '${_wishTitleTe(w.kind)}\n${w.recipientName}\n\n— M2M · Samayam News';
+    final text = '${_wishTitleTe(w.kind)}\n${w.recipientName}\n\n— Minute 2 Minute (M2M)';
     try {
       final boundary = _posterKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 3);

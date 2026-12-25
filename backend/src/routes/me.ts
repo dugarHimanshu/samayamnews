@@ -43,6 +43,7 @@ meRouter.patch('/me', async (req, res) => {
 
 /** Account deletion: mark now, clean up asynchronously (profile anonymised, auth user removed). */
 meRouter.delete('/me', async (req, res) => {
+  // The mark comes first: if the clean-up job cannot be saved now, the hourly sweep picks the account up.
   await db.update(profiles).set({ deletedAt: new Date() }).where(eq(profiles.id, req.user!.id))
   forgetUser(req.user!.id)
   await enqueue(QUEUES.deleteAccount, { userId: req.user!.id }, { retryLimit: 10 })

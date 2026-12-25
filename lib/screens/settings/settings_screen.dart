@@ -367,7 +367,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         (route) => false,
       );
     } catch (_) {
-      if (mounted) setState(() => _isDeleting = false);
+      if (!mounted) return;
+      setState(() => _isDeleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your account could not be deleted. Check your internet and try again.')),
+      );
     }
   }
 
@@ -562,7 +566,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
-                            'Permanently wipe your account, preferences, and submissions',
+                            'Delete your account, saved stories, likes, comments and wishes',
                             style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white60 : Colors.black45),
                           ),
                           onTap: _confirmDeleteAccount,
@@ -577,7 +581,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // App version
                 Center(
                   child: Text(
-                    'Samayam News • Version 1.0.0',
+                    'Minute 2 Minute (M2M) • Version 1.0.0',
                     style: TextStyle(
                       fontSize: 11,
                       color: isDark ? Colors.white38 : Colors.black38,

@@ -1843,7 +1843,7 @@ class _MagazineFeedCardState extends State<_MagazineFeedCard> {
   void _share() {
     SharePlus.instance.share(
       ShareParams(
-        text: 'Read "${widget.magazine.title}" on Samayam News!\n${widget.magazine.pdfUrl}',
+        text: 'Read "${widget.magazine.title}" on Minute 2 Minute (M2M)!\n${widget.magazine.pdfUrl}',
       ),
     );
   }

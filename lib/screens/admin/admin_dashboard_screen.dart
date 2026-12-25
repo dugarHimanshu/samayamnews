@@ -123,6 +123,38 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
   }
 
+  Future<void> _setBlocked(Map<String, dynamic> user, bool blocked) async {
+    final name = user['full_name']?.toString().trim().isNotEmpty == true ? user['full_name'].toString() : (user['email'] ?? 'this person').toString();
+    if (blocked) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Block $name?'),
+          content: const Text(
+            'They cannot sign in, comment or send news any more. News waiting for review is withdrawn. Published news and earlier comments stay.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Block'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    try {
+      await _adminService.setBlocked(user['id'].toString(), blocked);
+      if (!mounted) return;
+      await _loadEverything();
+      _showMessage(blocked ? '$name is blocked.' : '$name can sign in again, as a reader.');
+    } catch (e) {
+      if (mounted) _showMessage(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
   // ============================================================
   // USER DETAILS
   // ============================================================
@@ -221,6 +253,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                   ),
                 ),
+                if (role != 'admin' && role != 'editor') ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        _setBlocked(user, user['blocked'] != true);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      ),
+                      child: Text(user['blocked'] == true ? 'UNBLOCK' : 'BLOCK FROM THE APP', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -268,7 +318,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void _showRoleEditor(Map<String, dynamic> user) {
     final currentRole = user['role']?.toString() ?? 'freelancer';
 
-    const roles = ['freelancer', 'employee', 'editor', 'admin'];
+    const roles = ['reader', 'freelancer', 'employee', 'editor', 'admin'];
 
     showModalBottomSheet<void>(
       context: context,
@@ -385,6 +435,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         return 'Employee';
       case 'freelancer':
         return 'Correspondent';
+      case 'reader':
+        return 'Reader';
       default:
         return role;
     }
@@ -890,7 +942,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    _prettyRole(role),
+                    user['blocked'] == true ? 'Blocked' : _prettyRole(role),
                     style: const TextStyle(
                       fontSize: 8.5,
                       fontWeight: FontWeight.w700,

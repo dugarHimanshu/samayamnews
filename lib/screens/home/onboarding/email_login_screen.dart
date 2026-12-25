@@ -323,6 +323,21 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
       );
   }
 
+  /// The app cannot send reset emails yet, so say who can help.
+  void _passwordHelp() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Forgot your password?'),
+        content: const SelectableText(
+          'Write to sreejasreepublication@gmail.com from the email address of your account, or call 9642113695. '
+          'We will check that the account is yours and help you set a new password.',
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -583,7 +598,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: TextButton(
-                                  onPressed: _isLoading ? null : () {},
+                                  onPressed: _isLoading ? null : _passwordHelp,
                                   style: TextButton.styleFrom(
                                     padding: EdgeInsets.zero,
                                     minimumSize: Size.zero,

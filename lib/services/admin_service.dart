@@ -53,6 +53,7 @@ class AdminService {
           'email': u['email'],
           'full_name': u['fullName'],
           'role': u['role'],
+          'blocked': u['disabledAt'] != null,
           'language': u['language'],
           'state': state?.nameEn,
           'district': district?.nameEn,
@@ -95,6 +96,15 @@ class AdminService {
     if (body.isEmpty) return;
     try {
       await _api.patch('/admin/users/$userId', body);
+    } on ApiException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
+  /// Blocks a person from signing in, or lets them back in as a reader.
+  Future<void> setBlocked(String userId, bool blocked) async {
+    try {
+      await _api.post('/admin/users/$userId/${blocked ? 'remove' : 'restore'}');
     } on ApiException catch (e) {
       throw Exception(e.message);
     }

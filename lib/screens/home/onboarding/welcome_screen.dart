@@ -7,8 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'email_login_screen.dart';
 import '../../contributor/reporter_registration_screen.dart';
-import 'mobile_login_screen.dart';
-import 'google_login_screen.dart';
 import 'language_selection_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -96,9 +94,14 @@ class WelcomeScreen extends StatelessWidget {
                       children: [
                         const Icon(Icons.bolt_rounded, size: 16, color: AppColors.yellow),
                         const SizedBox(width: 5),
-                        Text(
-                          'Your world · Your language · Your news',
-                          style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFF3A3A3A), letterSpacing: 0.2),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Your world · Your language · Your news',
+                              style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFF3A3A3A), letterSpacing: 0.2),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -201,21 +204,6 @@ class WelcomeScreen extends StatelessWidget {
           child: Column(
             children: [
               _LoginButton(
-                icon: Icons.g_mobiledata_rounded,
-                label: 'Continue with Google',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const GoogleLoginScreen(),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 9),
-
-              _LoginButton(
                 icon: Icons.email_outlined,
                 label: 'Continue with Email',
                 onTap: () {
@@ -223,21 +211,6 @@ class WelcomeScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (context) => const EmailLoginScreen(),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 9),
-
-              _LoginButton(
-                icon: Icons.phone_outlined,
-                label: 'Continue with Mobile',
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const MobileLoginScreen(),
                     ),
                   );
                 },

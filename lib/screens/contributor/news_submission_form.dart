@@ -454,6 +454,8 @@ class _NewsSubmissionFormState extends State<NewsSubmissionForm> {
       final picked = await _imagePicker.pickImage(
         source: source,
         imageQuality: 90,
+        maxWidth: 2400, // the server shows 1080 at most and refuses very large photos
+        maxHeight: 2400,
       );
 
       if (picked == null) return;
